@@ -1569,16 +1569,7 @@ function sihuaFeigongAnalysis(lnSiHua) {
   if (laiyin) {
     out.push({ title: "來因宮在" + laiyin.title + "（四化飛宮）", text: "生年天干" + currentChart.yearGan + "干所在的宮為來因宮，落在" + laiyin.title + "（" + laiyin.gan + laiyin.zhi + "宮）。" + (LAIYIN_TEXT[laiyin.title] || "") + "論命先看生年四化之來因宮，再看大限四化，最後看流年四化。" });
   }
-  // 前世緣：生年四化著落點生肖
   const birthHua = SI_HUA_TABLE[currentChart.yearGan];
-  const qianParts = [];
-  birthHua.forEach((star, i) => {
-    const target = palaceOfStar(star);
-    if (target) qianParts.push(star + huaNames[i] + "落在" + target.title + "（" + target.zhi + SHENGXIAO[target.zhi] + "）");
-  });
-  if (qianParts.length) {
-    out.push({ title: "前世緣（四化飛宮）", text: "依《四化飛宮》的說法，生年四化著落點的生肖屬前世緣：" + qianParts.join("、") + "。生年天干來因宮著落點的生肖也屬前世緣。前世因果的說法主張化孽海為善緣，多結善緣。" });
-  }
   // 殺破狼格
   const mingThree = palThree(ming);
   const splCount = ["紫微", "破軍", "七殺", "貪狼"].filter(n => mingThree.some(q => palHas(q, n))).length;
@@ -1809,7 +1800,6 @@ function renderReport(dxPalaceIdx, lnYear, lnGan, lnZhiIdx, lnSiHua) {
   const lbItems = lubinzhaoAnalysis();
   const shItems = sihuaFeigongAnalysis(lnSiHua);
   const zyItems = ziyunAnalysis(lnSiHua, dxPalaceIdx);
-  const qianshiItem = shItems.find(z => z.title.indexOf("前世緣") === 0);
 
   // 過去：完整內容（詳細）
   const pastFull = `
@@ -1822,8 +1812,6 @@ function renderReport(dxPalaceIdx, lnYear, lnGan, lnZhiIdx, lnSiHua) {
         const pal = currentChart.palaces[d.palaceIdx];
         return `<p><strong>${d.startAge} 到 ${d.endAge} 歲（虛歲），大限在「${pal.title}」（${pal.gan}${pal.zhi}宮）：</strong>主星有${starNames(pal)}。這十年的重心在「${pal.title}」相關事務上，也就是${PALACE_AREA[pal.title] || "該宮相關事務"}。${sihuaLandingText(pal.gan, "大限")}</p>`;
       }).join("") : `<p>目前還在第一個大限（${dxList[0].startAge} 到 ${dxList[0].endAge} 歲），過去的大限還沒有，可以先看現在這一段，對照目前的狀況準不準。</p>`}
-      ${qianshiItem ? `<p><strong>前世緣（四化飛宮）：</strong>${qianshiItem.text}</p>` : ""}
-      <p>關於前世，中州派與陸斌兆的書沒有寫前世的說法；《四化飛宮》有寫生年四化前世緣的說法，詳見下方四化飛宮看法一段。</p>
     </div>
   `;
 
@@ -1888,7 +1876,6 @@ function renderReport(dxPalaceIdx, lnYear, lnGan, lnZhiIdx, lnSiHua) {
       const pal = currentChart.palaces[d.palaceIdx];
       return `<p>${d.startAge} 到 ${d.endAge} 歲，大限在「${pal.title}」，主星有${starNames(pal)}。重點：${PALACE_AREA[pal.title] || "該宮相關事務"}。</p>`;
     }).join("") : `<p>目前還在第一個大限（${dxList[0].startAge} 到 ${dxList[0].endAge} 歲），過去的大限還沒有，可以先看現在這一段，對照目前的狀況準不準。</p>`}
-    ${qianshiItem ? `<p><strong>前世緣：</strong>四化飛宮的書有寫生年四化前世緣的說法，詳細請按下面看詳細。</p>` : ""}
   `;
   const presentSummary = `
     <p><strong>目前虛歲 ${curAge} 歲，正在 ${dxPalace.daxianRange}（虛歲）這個大限裡面，大限在「${dxPalace.title}」。</strong></p>
