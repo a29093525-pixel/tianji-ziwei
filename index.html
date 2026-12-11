@@ -308,8 +308,115 @@
       grid-row: auto;
     }
   }
+  .view-switch {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+  }
+  .btn-view {
+    flex: 1 1 220px;
+    min-height: 64px;
+    font-size: 1.15em;
+    padding: 14px 18px;
+    background: var(--primary-light);
+    color: var(--ink);
+    border: 2px solid var(--border);
+    border-radius: 12px;
+  }
+  .btn-view[aria-pressed="true"] {
+    background: var(--primary);
+    border-color: var(--accent);
+    color: #fff8e7;
+  }
+  .time-tabs {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+  }
+  .time-tab {
+    flex: 1 1 120px;
+    min-height: 72px;
+    font-size: 1.3em;
+    padding: 14px 10px;
+    background: var(--primary-light);
+    color: var(--ink);
+    border: 2px solid var(--border);
+    border-radius: 12px;
+  }
+  .time-tab[aria-pressed="true"] {
+    background: var(--primary);
+    border-color: var(--accent);
+    color: #fff8e7;
+  }
+  .summary-box {
+    background: var(--primary-light);
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+    margin-bottom: 12px;
+  }
+  .summary-box h3 {
+    margin: 0 0 6px;
+    color: var(--accent);
+    font-size: 1.15em;
+  }
+  .summary-box p { margin: 8px 0; }
+  .detail-toggle {
+    width: 100%;
+    min-height: 56px;
+    font-size: 1.1em;
+    margin-bottom: 12px;
+    background: var(--primary-light);
+    color: var(--ink);
+    border: 2px solid var(--border);
+    border-radius: 10px;
+  }
+  .report-note {
+    color: var(--muted);
+    font-size: 0.95em;
+    margin-top: 14px;
+  }
+  .palace-picker {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .palace-pick {
+    min-height: 68px;
+    text-align: left;
+    padding: 10px 12px;
+    background: var(--primary-light);
+    color: var(--ink);
+    border: 2px solid var(--border);
+    border-radius: 10px;
+    font-size: 1em;
+    line-height: 1.5;
+  }
+  .palace-pick[aria-pressed="true"] {
+    background: var(--primary);
+    border-color: var(--accent);
+    color: #fff8e7;
+  }
+  .palace-detail {
+    background: var(--primary-light);
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+  }
+  .palace-detail h3 {
+    margin: 0 0 8px;
+    color: var(--accent);
+    font-size: 1.25em;
+  }
+  .palace-detail .stars-major { font-size: 1.05em; }
+  .palace-detail p { margin: 8px 0; }
   @media print {
     .toolbar, .input-card, .chart-controls, .no-print, .watermark { display: none !important; }
+    .view-switch, .time-tabs, .detail-toggle, .palace-picker { display: none !important; }
+    .report-panel, .report-detail { display: block !important; }
     body { background: #fff; color: #000; }
     .card { border: none; box-shadow: none; padding: 0; }
   }
@@ -417,8 +524,13 @@
   </div>
 
   <div id="resultArea" style="display:none;">
+    <div class="view-switch" role="group" aria-label="看命盤的方式">
+      <button type="button" class="btn-view" id="viewSingleBtn" aria-pressed="true" onclick="setViewMode('single')">一個宮位一個宮位看</button>
+      <button type="button" class="btn-view" id="viewFullBtn" aria-pressed="false" onclick="setViewMode('full')">全部一起看</button>
+    </div>
     <div class="card">
-      <h2>第二步：傳統十二宮命盤（點擊任一宮位查看三方四正）</h2>
+      <h2>第二步：傳統十二宮命盤</h2>
+      <p id="palaceHint"></p>
       <div class="chart-controls">
         <label>切換十年大限：
           <select id="daxianSelect" onchange="renderGridAndReport()"></select>
@@ -431,6 +543,7 @@
         <textarea id="copyBox" class="no-print" readonly style="display:none;width:100%;height:180px;"></textarea>
       </div>
       <div class="palace-grid" id="palaceGrid"></div>
+      <div id="palaceSingle"></div>
     </div>
 
     <div class="card">
@@ -593,6 +706,11 @@ const STAR_MEANINGS = {
 
 let currentChart = null;
 let selectedPalaceIdx = 0;
+let viewMode = "single"; // single: 一個宮位一個宮位看；full: 全部一起看
+let reportTab = "past"; // past: 過去；present: 現在；future: 未來
+let detailOpen = { past: false, present: false, future: false };
+let lastReportArgs = null;
+let lastFullReportHtml = "";
 
 function initSelectors() {
   const ySel = document.getElementById("birthYear");
@@ -868,6 +986,62 @@ function generateChart() {
   renderGridAndReport();
 }
 
+function setViewMode(mode) {
+  viewMode = mode;
+  const s = document.getElementById("viewSingleBtn");
+  const f = document.getElementById("viewFullBtn");
+  if (s) s.setAttribute("aria-pressed", mode === "single" ? "true" : "false");
+  if (f) f.setAttribute("aria-pressed", mode === "full" ? "true" : "false");
+  renderGridAndReport();
+}
+
+function selectPalace(idx) {
+  selectedPalaceIdx = idx;
+  renderGridAndReport();
+}
+
+function renderPalaceSingle(centerHtml, dxPalaceIdx, lnYear, lnGan, lnZhiIdx, lnSiHua, douJunPos) {
+  const single = document.getElementById("palaceSingle");
+  const p = currentChart.palaces[selectedPalaceIdx];
+  const picker = PALACE_NAMES.map(title => {
+    const pal = currentChart.palaces.find(x => x.title === title);
+    const stars = pal.major.map(s => s.name).join("、") || "空宮";
+    return `<button type="button" class="palace-pick" aria-pressed="${pal.idx === selectedPalaceIdx}" onclick="selectPalace(${pal.idx})">${pal.title}（${pal.gan}${pal.zhi}）<br><span style="font-weight:normal;">${stars}</span></button>`;
+  }).join("");
+
+  const majorHtml = p.major.map(s => {
+    let hTag = s.hua ? `<span class="tag tag-hua">${s.hua}</span>` : "";
+    let lnIdx = lnSiHua.indexOf(s.name);
+    let lnTag = lnIdx !== -1 ? `<span class="tag tag-liunian">流${HUA_LABELS[lnIdx][1]}</span>` : "";
+    return `<div>${s.name}[${s.brightness}]${hTag}${lnTag}</div>`;
+  }).join("") || `<div style="color:var(--muted);font-weight:normal;">（空宮借對宮）</div>`;
+
+  let badges = "";
+  if (p.isShen) badges += `<span class="tag tag-shen">身宮</span>`;
+  if (p.idx === dxPalaceIdx) badges += `<span class="tag tag-daxian">大限命</span>`;
+  if (p.idx === lnZhiIdx) badges += `<span class="tag tag-liunian">流年太歲</span>`;
+  if (p.idx === douJunPos) badges += `<span class="tag tag-liunian">斗君</span>`;
+
+  const opp = currentChart.palaces[mod12(p.idx + 6)];
+  const he1 = currentChart.palaces[mod12(p.idx + 4)];
+  const he2 = currentChart.palaces[mod12(p.idx + 8)];
+  const triadNames = (pal) => pal.major.map(s => s.name).join("、") || "空宮";
+  const triadHtml = `<p><strong>三方四正：</strong>對宮「${opp.title}」（${triadNames(opp)}）、三合「${he1.title}」（${triadNames(he1)}）、「${he2.title}」（${triadNames(he2)}）。看一個宮位時，也要一起看這三個宮位的星曜。</p>`;
+
+  single.innerHTML = `
+    <div class="summary-box" style="text-align:center;">${centerHtml}</div>
+    <div class="palace-picker" role="group" aria-label="選擇一個宮位">${picker}</div>
+    <div class="palace-detail">
+      <h3>${p.title}（${p.gan}${p.zhi}宮） ${badges}</h3>
+      <div class="stars-major">${majorHtml}</div>
+      <div class="stars-minor">${p.minor.join(" ")}</div>
+      <div class="stars-bad">${p.bad.join(" ")}</div>
+      <p><strong>大限：</strong>${p.daxianRange}（虛歲）</p>
+      ${triadHtml}
+      ${getPalaceInterpretation(p.idx)}
+    </div>`;
+}
+
 function renderGridAndReport() {
   if (!currentChart) return;
   const dxPalaceIdx = parseInt(document.getElementById("daxianSelect").value, 10);
@@ -895,64 +1069,80 @@ function renderGridAndReport() {
     mod12(selectedPalaceIdx + 6)
   ];
 
-  const grid = document.getElementById("palaceGrid");
-  grid.innerHTML = "";
-
-  // 中宮資訊
-  const centerDiv = document.createElement("div");
-  centerDiv.className = "center-info";
-  centerDiv.innerHTML = `
+  // 中宮資訊（一個一個看與全部一起看共用）
+  const centerHtml = `
     <h3>${currentChart.displayName}（${currentChart.gender === "M" ? "乾造男命" : "坤造女命"}）</h3>
     <p><strong>國曆：</strong>${currentChart.solar.year} 年 ${currentChart.solar.month} 月 ${currentChart.solar.day} 日 ${ZHI[currentChart.hourIdx]}時</p>
     <p><strong>農曆：</strong>${currentChart.yearGan}${currentChart.yearZhi}年 ${currentChart.lunar.isLeap ? "閏" : ""}${currentChart.lunar.month}月 ${currentChart.lunar.day}日</p>
     <p><strong>五行局：</strong>${currentChart.juName} ｜ <strong>命主：</strong>${currentChart.mingZhu} ｜ <strong>身主：</strong>${currentChart.shenZhu}</p>
     <p><strong>當前檢視流年：</strong>${lnYear}（${lnGan}${lnZhi}）年 ｜ <strong>流年四化：</strong>${lnSiHua[0]}祿、${lnSiHua[1]}權、${lnSiHua[2]}科、${lnSiHua[3]}忌</p>
   `;
-  grid.appendChild(centerDiv);
 
-  gridMap.forEach(cell => {
-    const p = currentChart.palaces[cell.pos];
-    const div = document.createElement("div");
-    div.className = "palace";
-    if (cell.pos === selectedPalaceIdx) div.classList.add("active");
-    else if (triads.includes(cell.pos)) div.classList.add("triad");
+  const grid = document.getElementById("palaceGrid");
+  const single = document.getElementById("palaceSingle");
+  const hint = document.getElementById("palaceHint");
 
-    div.style.gridRow = cell.r;
-    div.style.gridColumn = cell.c;
-    div.onclick = () => { selectedPalaceIdx = cell.pos; renderGridAndReport(); };
+  if (viewMode === "full") {
+    grid.style.display = "";
+    single.style.display = "none";
+    if (hint) hint.textContent = "點一個宮位可以看三方四正，點亮的宮位是三方四正的組合。";
+    grid.innerHTML = "";
 
-    const majorHtml = p.major.map(s => {
-      let hTag = s.hua ? `<span class="tag tag-hua">${s.hua}</span>` : "";
-      let lnIdx = lnSiHua.indexOf(s.name);
-      let lnTag = lnIdx !== -1 ? `<span class="tag tag-liunian">流${HUA_LABELS[lnIdx][1]}</span>` : "";
-      return `<div>${s.name}[${s.brightness}]${hTag}${lnTag}</div>`;
-    }).join("") || `<div style="color:var(--muted);font-weight:normal;">（空宮借對宮）</div>`;
+    // 中宮資訊
+    const centerDiv = document.createElement("div");
+    centerDiv.className = "center-info";
+    centerDiv.innerHTML = centerHtml;
+    grid.appendChild(centerDiv);
 
-    const minorHtml = p.minor.join(" ");
-    const badHtml = p.bad.join(" ");
+    gridMap.forEach(cell => {
+      const p = currentChart.palaces[cell.pos];
+      const div = document.createElement("div");
+      div.className = "palace";
+      if (cell.pos === selectedPalaceIdx) div.classList.add("active");
+      else if (triads.includes(cell.pos)) div.classList.add("triad");
 
-    let badges = "";
-    if (p.isShen) badges += `<span class="tag tag-shen">身宮</span>`;
-    if (cell.pos === dxPalaceIdx) badges += `<span class="tag tag-daxian">大限命</span>`;
-    if (cell.pos === lnZhiIdx) badges += `<span class="tag tag-liunian">流年太歲</span>`;
-    if (cell.pos === douJunPos) badges += `<span class="tag tag-liunian">斗君</span>`;
+      div.style.gridRow = cell.r;
+      div.style.gridColumn = cell.c;
+      div.onclick = () => { selectedPalaceIdx = cell.pos; renderGridAndReport(); };
 
-    div.innerHTML = `
-      <div>
-        <div class="palace-top">
-          <div class="stars-major">${majorHtml}</div>
-          <div>${badges}</div>
+      const majorHtml = p.major.map(s => {
+        let hTag = s.hua ? `<span class="tag tag-hua">${s.hua}</span>` : "";
+        let lnIdx = lnSiHua.indexOf(s.name);
+        let lnTag = lnIdx !== -1 ? `<span class="tag tag-liunian">流${HUA_LABELS[lnIdx][1]}</span>` : "";
+        return `<div>${s.name}[${s.brightness}]${hTag}${lnTag}</div>`;
+      }).join("") || `<div style="color:var(--muted);font-weight:normal;">（空宮借對宮）</div>`;
+
+      const minorHtml = p.minor.join(" ");
+      const badHtml = p.bad.join(" ");
+
+      let badges = "";
+      if (p.isShen) badges += `<span class="tag tag-shen">身宮</span>`;
+      if (cell.pos === dxPalaceIdx) badges += `<span class="tag tag-daxian">大限命</span>`;
+      if (cell.pos === lnZhiIdx) badges += `<span class="tag tag-liunian">流年太歲</span>`;
+      if (cell.pos === douJunPos) badges += `<span class="tag tag-liunian">斗君</span>`;
+
+      div.innerHTML = `
+        <div>
+          <div class="palace-top">
+            <div class="stars-major">${majorHtml}</div>
+            <div>${badges}</div>
+          </div>
+          <div class="stars-minor">${minorHtml}</div>
+          <div class="stars-bad">${badHtml}</div>
         </div>
-        <div class="stars-minor">${minorHtml}</div>
-        <div class="stars-bad">${badHtml}</div>
-      </div>
-      <div class="palace-bottom">
-        <span>${p.gan}${p.zhi} ｜ ${p.daxianRange}</span>
-        <span class="palace-name">${p.title}</span>
-      </div>
-    `;
-    grid.appendChild(div);
-  });
+        <div class="palace-bottom">
+          <span>${p.gan}${p.zhi} ｜ ${p.daxianRange}</span>
+          <span class="palace-name">${p.title}</span>
+        </div>
+      `;
+      grid.appendChild(div);
+    });
+  } else {
+    grid.style.display = "none";
+    single.style.display = "";
+    if (hint) hint.textContent = "下面十二個宮位，一次看一個。點一個宮位，只看那一個宮位的星曜和解讀。";
+    renderPalaceSingle(centerHtml, dxPalaceIdx, lnYear, lnGan, lnZhiIdx, lnSiHua, douJunPos);
+  }
 
   renderReport(dxPalaceIdx, lnYear, lnGan, lnZhiIdx, lnSiHua);
 }
@@ -1529,13 +1719,13 @@ function ziyunAnalysis(lnSiHua, dxPalaceIdx) {
 
 const PALACE_AREA = {
   "命宮": "性格、人生方向與整體運勢",
-  "兄弟宮": "兄弟姊妹、手足關係與合作夥伴",
+  "兄弟": "兄弟姊妹、手足關係與合作夥伴",
   "夫妻宮": "感情、婚姻與伴侶關係",
   "子女宮": "子女、晚輩與桃花",
   "財帛宮": "賺錢、理財與金錢進出",
   "疾厄宮": "身體健康與體質",
   "遷移宮": "外出發展、人際際遇與貴人",
-  "僕役宮": "朋友、下屬與人際往來",
+  "奴僕": "朋友、下屬與人際往來",
   "官祿宮": "事業、工作與職場發展",
   "田宅宮": "房子、家庭與不動產",
   "福德宮": "精神生活、興趣享受與內心安定",
@@ -1559,7 +1749,26 @@ function sihuaLandingText(gan, label) {
   return label + "四化：" + parts.join("、") + "。" + note;
 }
 
+function setReportTab(tab) {
+  reportTab = tab;
+  if (lastReportArgs) renderReport(lastReportArgs.dxPalaceIdx, lastReportArgs.lnYear, lastReportArgs.lnGan, lastReportArgs.lnZhiIdx, lastReportArgs.lnSiHua);
+}
+
+function toggleDetail(tab) {
+  detailOpen[tab] = !detailOpen[tab];
+  if (lastReportArgs) renderReport(lastReportArgs.dxPalaceIdx, lastReportArgs.lnYear, lastReportArgs.lnGan, lastReportArgs.lnZhiIdx, lastReportArgs.lnSiHua);
+}
+
+function htmlToPlainText(html) {
+  return html.replace(/<br\s*\/?>/gi, "\n")
+    .replace(/<\/(p|h3|div)>/gi, "\n")
+    .replace(/<[^>]+>/g, "")
+    .replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'")
+    .replace(/\n[ \t]+/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+}
+
 function renderReport(dxPalaceIdx, lnYear, lnGan, lnZhiIdx, lnSiHua) {
+  lastReportArgs = { dxPalaceIdx, lnYear, lnGan, lnZhiIdx, lnSiHua };
   const keyPalaces = [
     { name: "命宮（先天個性與人生格局核心）", title: "命宮" },
     { name: "身宮（後天努力方向與中晚年重心）", isShen: true },
@@ -1571,10 +1780,8 @@ function renderReport(dxPalaceIdx, lnYear, lnGan, lnZhiIdx, lnSiHua) {
     { name: "遷移宮（外出發展、人際際遇與貴人運）", title: "遷移" }
   ];
 
-  let html = "";
-
   // 開頭提醒：先看過去對照準不準
-  html += `
+  const tipHtml = `
     <div class="report-tip"><strong>建議先看過去這一段，對照自己過去的人生準不準，覺得準再看現在和未來。</strong></div>
   `;
 
@@ -1593,8 +1800,8 @@ function renderReport(dxPalaceIdx, lnYear, lnGan, lnZhiIdx, lnSiHua) {
   const zyItems = ziyunAnalysis(lnSiHua, dxPalaceIdx);
   const qianshiItem = shItems.find(z => z.title.indexOf("前世緣") === 0);
 
-  // 過去：先天格局與過去每一個大限對照
-  html += `
+  // 過去：完整內容（詳細）
+  const pastFull = `
     <div class="report-section">
       <h3>過去：先天格局與過去每一個大限對照</h3>
       <p>下面把出生到現在之前每一個大限一個一個列出來，請對照自己過去的人生準不準。覺得準，再看現在和未來。</p>
@@ -1609,8 +1816,8 @@ function renderReport(dxPalaceIdx, lnYear, lnGan, lnZhiIdx, lnSiHua) {
     </div>
   `;
 
-  // 現在：當前大限與流年
-  html += `
+  // 現在：完整內容（詳細）
+  const presentFull = `
     <div class="report-section">
       <h3>現在：當前十年大限與 ${lnYear}（${lnGan}${ZHI[lnZhiIdx]}）流年運勢</h3>
       <p><strong>目前虛歲 ${curAge} 歲，正在 ${dxPalace.daxianRange}（虛歲）這個大限裡面，大限落於「${dxPalace.title}」：</strong>這十年的運勢重心會圍繞在「${dxPalace.title}」相關事務上，也就是${PALACE_AREA[dxPalace.title] || "該宮相關事務"}。${sihuaLandingText(dxPalace.gan, "大限")}${getPalaceInterpretation(dxPalaceIdx)}</p>
@@ -1618,56 +1825,44 @@ function renderReport(dxPalaceIdx, lnYear, lnGan, lnZhiIdx, lnSiHua) {
     </div>
   `;
 
-  // 未來：往後大限走向
-  if (futureDx.length) {
-    html += `
-      <div class="report-section">
-        <h3>未來：往後大限走向</h3>
-        ${futureDx.map(d => `<p><strong>${d.label}：</strong>大限落於「${currentChart.palaces[d.palaceIdx].title}」，主星有${starNames(currentChart.palaces[d.palaceIdx])}。這十年的運勢重心會轉到「${currentChart.palaces[d.palaceIdx].title}」相關事務上，宜提前留意該宮主星的吉凶變化，順勢調整方向。</p>`).join("")}
-        <p>中州派不承認宿命，不說某年一定會怎樣，只說某年會發生一些什麼性質的事。以上走向是性質上的提醒，實際結果仍要看當時大限與流年的星曜會合，加上自己的努力。</p>
-      </div>
-    `;
-  }
+  // 未來：完整內容（詳細）
+  const futureFull = futureDx.length ? `
+    <div class="report-section">
+      <h3>未來：往後大限走向</h3>
+      ${futureDx.map(d => `<p><strong>${d.label}：</strong>大限落於「${currentChart.palaces[d.palaceIdx].title}」，主星有${starNames(currentChart.palaces[d.palaceIdx])}。這十年的運勢重心會轉到「${currentChart.palaces[d.palaceIdx].title}」相關事務上，宜提前留意該宮主星的吉凶變化，順勢調整方向。</p>`).join("")}
+      <p>中州派不承認宿命，不說某年一定會怎樣，只說某年會發生一些什麼性質的事。以上走向是性質上的提醒，實際結果仍要看當時大限與流年的星曜會合，加上自己的努力。</p>
+    </div>
+  ` : "";
 
-  // 中州派看法
+  // 各家學派看法
   const zz = zhongzhouAnalysis();
-  html += `
+  const schoolsFull = `
     <div class="report-section">
       <h3>中州派看法</h3>
       ${zz.map(z => `<p><strong>${z.title}：</strong>${z.text}</p>`).join("")}
     </div>
-  `;
-
-  // 陸斌兆看法
-  html += `
     <div class="report-section">
       <h3>陸斌兆看法</h3>
       ${lbItems.map(z => `<p><strong>${z.title}：</strong>${z.text}</p>`).join("")}
     </div>
-  `;
-
-  // 四化飛宮看法
-  html += `
     <div class="report-section">
       <h3>四化飛宮看法</h3>
       ${shItems.map(z => `<p><strong>${z.title}：</strong>${z.text}</p>`).join("")}
     </div>
-  `;
-
-  // 紫雲派看法
-  html += `
     <div class="report-section">
       <h3>紫雲派看法</h3>
       ${zyItems.map(z => `<p><strong>${z.title}：</strong>${z.text}</p>`).join("")}
     </div>
   `;
 
+  // 重點宮位解讀
+  let keysFull = "";
   keyPalaces.forEach(item => {
     const target = item.isShen
       ? currentChart.palaces[currentChart.shenPos]
       : currentChart.palaces.find(x => x.title === item.title);
     if (!target) return;
-    html += `
+    keysFull += `
       <div class="report-section">
         <h3>${item.name} — 位於「${target.gan}${target.zhi}」宮</h3>
         ${getPalaceInterpretation(target.idx)}
@@ -1675,7 +1870,53 @@ function renderReport(dxPalaceIdx, lnYear, lnGan, lnZhiIdx, lnSiHua) {
     `;
   });
 
-  document.getElementById("reportContent").innerHTML = html;
+  // 摘要：先看大概，再點看詳細
+  const pastSummary = `
+    <p><strong>先天命宮在「${mingPalace.gan}${mingPalace.zhi}」宮，主星有${starNames(mingPalace)}；身宮在「${shenPalace.title}」，主星有${starNames(shenPalace)}。</strong></p>
+    ${pastDx.length ? pastDx.map(d => {
+      const pal = currentChart.palaces[d.palaceIdx];
+      return `<p>${d.startAge} 到 ${d.endAge} 歲，大限在「${pal.title}」，主星有${starNames(pal)}。重點：${PALACE_AREA[pal.title] || "該宮相關事務"}。</p>`;
+    }).join("") : `<p>目前還在第一個大限（${dxList[0].startAge} 到 ${dxList[0].endAge} 歲），過去的大限還沒有，可以先看現在這一段，對照目前的狀況準不準。</p>`}
+    ${qianshiItem ? `<p><strong>前世緣：</strong>四化飛宮的書有寫生年四化前世緣的說法，詳細請按下面看詳細。</p>` : ""}
+  `;
+  const presentSummary = `
+    <p><strong>目前虛歲 ${curAge} 歲，正在 ${dxPalace.daxianRange}（虛歲）這個大限裡面，大限在「${dxPalace.title}」。</strong></p>
+    <p>今年 ${lnYear}（${lnGan}${ZHI[lnZhiIdx]}）流年，太歲在「${lnPalace.title}」，流年四化：${lnSiHua[0]}祿、${lnSiHua[1]}權、${lnSiHua[2]}科、${lnSiHua[3]}忌。重點：${PALACE_AREA[dxPalace.title] || "該宮相關事務"}。</p>
+  `;
+  const futureSummary = futureDx.length ? futureDx.map(d => {
+    const pal = currentChart.palaces[d.palaceIdx];
+    return `<p>${d.startAge} 到 ${d.endAge} 歲，大限在「${pal.title}」，主星有${starNames(pal)}。重點：${PALACE_AREA[pal.title] || "該宮相關事務"}。</p>`;
+  }).join("") : `<p>目前大限已經是最後一個，往後的大限請參考現在這一段。</p>`;
+
+  // 完整報告（全部一起看與複製用）
+  lastFullReportHtml = tipHtml + pastFull + presentFull + futureFull + schoolsFull + keysFull;
+
+  const el = document.getElementById("reportContent");
+  if (viewMode === "full") {
+    el.innerHTML = lastFullReportHtml;
+    return;
+  }
+
+  const tabBtn = (id, label) => `<button type="button" class="time-tab" aria-pressed="${reportTab === id}" onclick="setReportTab('${id}')">${label}</button>`;
+  const panel = (id, heading, summary, detail) => `
+    <div class="report-panel" style="display:${reportTab === id ? "block" : "none"};">
+      <div class="summary-box"><h3>${heading}</h3>${summary}</div>
+      <button type="button" class="detail-toggle" onclick="toggleDetail('${id}')">${detailOpen[id] ? "收起詳細" : "看詳細"}</button>
+      <div class="report-detail" style="display:${detailOpen[id] ? "block" : "none"};">${detail}</div>
+    </div>`;
+  const futureDetail = futureFull || `<div class="report-section"><h3>未來：往後大限走向</h3><p>目前大限已經是最後一個，往後的大限請參考現在這一段。</p></div>`;
+
+  el.innerHTML = tipHtml + `
+    <div class="time-tabs" role="group" aria-label="報告時段">
+      ${tabBtn("past", "過去")}
+      ${tabBtn("present", "現在")}
+      ${tabBtn("future", "未來")}
+    </div>
+    ${panel("past", "過去：先天格局與過去大限對照", pastSummary, pastFull)}
+    ${panel("present", "現在：當前大限與流年", presentSummary, presentFull)}
+    ${panel("future", "未來：往後大限走向", futureSummary, futureDetail)}
+    <p class="report-note">各家學派看法（中州派、陸斌兆、四化飛宮、紫雲派）和重點宮位解讀，請按上面的「全部一起看」，一次看完整報告。</p>
+  `;
 }
 
 function copyReportText() {
@@ -1684,7 +1925,7 @@ function copyReportText() {
 國曆：${currentChart.solar.year}/${currentChart.solar.month}/${currentChart.solar.day} ${ZHI[currentChart.hourIdx]}時｜五行局：${currentChart.juName}
 
 `;
-  const body = document.getElementById("reportContent").innerText;
+  const body = lastFullReportHtml ? htmlToPlainText(lastFullReportHtml) : document.getElementById("reportContent").innerText;
   const text = title + body;
   const msg = document.getElementById("copyMsg");
   const box = document.getElementById("copyBox");
