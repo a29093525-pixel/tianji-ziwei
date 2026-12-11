@@ -7,40 +7,25 @@
 <meta name="claude:search" content="線上紫微斗數排盤網頁。輸入國曆或農曆生辰，顯示十二宮命盤、大限流年與白話解讀，可複製文字報告。">
 <style>
   :root {
-    --bg: #f6f3ed;
-    --card: #ffffff;
-    --ink: #1f2421;
-    --muted: #5a625e;
-    --primary: #7c2d12;
-    --primary-light: #fef2ee;
-    --accent: #b45309;
-    --border: #d6cfc2;
-    --highlight: #fffbeb;
-    --highlight-border: #d97706;
-    --good: #15803d;
-    --bad: #b91c1c;
-    --font-size: 16px;
-    color-scheme: light;
+    --bg: #0d0b09;
+    --card: #1c1813;
+    --ink: #f3ead3;
+    --muted: #cbbfa5;
+    --primary: #d43d2a;
+    --primary-light: #2a1f18;
+    --accent: #d4af37;
+    --border: #6b5a3a;
+    --highlight: #3a2a12;
+    --highlight-border: #d4af37;
+    --good: #7bc47f;
+    --bad: #f08080;
+    --font-size: 20px;
+    color-scheme: dark;
     box-sizing: border-box;
     padding-top: env(safe-area-inset-top, 0px);
     padding-bottom: env(safe-area-inset-bottom, 0px);
   }
   html { scroll-padding-top: env(safe-area-inset-top, 0px); }
-  body.high-contrast {
-    --bg: #000000;
-    --card: #111111;
-    --ink: #ffffff;
-    --muted: #e5e7eb;
-    --primary: #facc15;
-    --primary-light: #1f1f1f;
-    --accent: #38bdf8;
-    --border: #facc15;
-    --highlight: #262626;
-    --highlight-border: #38bdf8;
-    --good: #4ade80;
-    --bad: #f87171;
-    --font-size: 20px;
-  }
   * { box-sizing: border-box; }
   body {
     margin: 0;
@@ -51,15 +36,11 @@
     line-height: 1.65;
   }
   header {
-    background: var(--primary);
-    color: #fff;
+    background: linear-gradient(180deg, #8b1e12 0%, #5c130c 100%);
+    color: #f8ecd0;
     padding: 20px 16px;
     text-align: center;
     border-bottom: 3px solid var(--accent);
-  }
-  body.high-contrast header {
-    background: #111;
-    color: #facc15;
   }
   header h1 {
     margin: 0 0 6px;
@@ -91,12 +72,12 @@
     border-radius: 12px;
     padding: 20px;
     margin-bottom: 20px;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+    box-shadow: 0 2px 8px rgba(0,0,0,0.35);
   }
   .card h2 {
     margin: 0 0 16px;
     font-size: 1.3em;
-    color: var(--primary);
+    color: var(--accent);
     border-bottom: 2px solid var(--border);
     padding-bottom: 8px;
   }
@@ -130,19 +111,15 @@
   button:hover { opacity: 0.88; }
   .btn-primary {
     background: var(--primary);
-    color: #fff;
+    color: #fff8e7;
     border-color: var(--primary);
     padding: 12px 28px;
     font-size: 1.1em;
   }
-  body.high-contrast .btn-primary {
-    background: #facc15;
-    color: #000;
-  }
   .btn-secondary {
     background: var(--primary-light);
-    color: var(--primary);
-    border-color: var(--primary);
+    color: var(--accent);
+    border-color: var(--accent);
   }
   .actions {
     margin-top: 18px;
@@ -213,7 +190,7 @@
   }
   .center-info h3 {
     margin: 0 0 8px;
-    color: var(--primary);
+    color: var(--accent);
     font-size: 1.35em;
   }
   .center-info p {
@@ -229,7 +206,7 @@
   }
   .stars-major {
     font-weight: bold;
-    color: var(--primary);
+    color: var(--accent);
     font-size: 0.95em;
   }
   .stars-minor {
@@ -249,9 +226,9 @@
     margin-left: 2px;
   }
   .tag-hua { background: #dc2626; color: #fff; }
-  .tag-shen { background: var(--accent); color: #fff; }
+  .tag-shen { background: var(--accent); color: #1a1206; }
   .tag-daxian { background: #1d4ed8; color: #fff; }
-  .tag-liunian { background: #047857; color: #fff; }
+  .tag-liunian { background: #059669; color: #fff; }
   .palace-bottom {
     display: flex;
     justify-content: space-between;
@@ -263,14 +240,10 @@
   }
   .palace-name {
     font-weight: bold;
-    background: var(--primary);
-    color: #fff;
+    background: var(--accent);
+    color: #1a1206;
     padding: 2px 6px;
     border-radius: 4px;
-  }
-  body.high-contrast .palace-name {
-    background: #facc15;
-    color: #000;
   }
   .report-section {
     border-left: 4px solid var(--primary);
@@ -281,12 +254,41 @@
   }
   .report-section h3 {
     margin: 0 0 6px;
-    color: var(--primary);
+    color: var(--accent);
     font-size: 1.15em;
   }
   .report-section p {
     margin: 6px 0;
   }
+  .watermark {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.05;
+  }
+  .watermark svg { width: min(80vmin, 560px); height: auto; }
+  header, .toolbar, .container { position: relative; z-index: 1; }
+  .seal {
+    display: inline-block;
+    border: 2px solid #f8ecd0;
+    border-radius: 4px;
+    padding: 2px 8px;
+    margin-left: 10px;
+    font-size: 0.55em;
+    vertical-align: middle;
+    letter-spacing: 4px;
+    transform: rotate(3deg);
+  }
+  .name-field label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .name-field .bagua { flex: none; width: 30px; height: 30px; }
   @media (max-width: 768px) {
     .palace-grid {
       grid-template-columns: repeat(2, 1fr);
@@ -298,31 +300,54 @@
     }
   }
   @media print {
-    .toolbar, .input-card, .chart-controls, .no-print { display: none !important; }
+    .toolbar, .input-card, .chart-controls, .no-print, .watermark { display: none !important; }
     body { background: #fff; color: #000; }
     .card { border: none; box-shadow: none; padding: 0; }
   }
 </style>
 </head>
 <body>
+<div class="watermark" aria-hidden="true">
+  <svg viewBox="0 0 200 200" focusable="false">
+    <circle cx="100" cy="100" r="90" fill="none" stroke="#d4af37" stroke-width="2"/>
+    <path d="M100,10 A90,90 0 0,1 100,190 A45,45 0 0,1 100,100 A45,45 0 0,0 100,10 Z" fill="#d4af37"/>
+    <circle cx="100" cy="145" r="13" fill="#0d0b09"/>
+    <circle cx="100" cy="55" r="13" fill="#d4af37"/>
+  </svg>
+</div>
 
 <header>
-  <h1>天機紫微斷生死</h1>
+  <h1>天機紫微斷生死<span class="seal" aria-hidden="true">天機</span></h1>
   <p>《紫微斗數全書》古法排盤與全白話命理諮詢系統</p>
 </header>
 
 <div class="toolbar">
   <button type="button" class="btn-secondary" onclick="loadSample('male')">載入男命測試範例</button>
   <button type="button" class="btn-secondary" onclick="loadSample('female')">載入女命測試範例</button>
-  <button type="button" class="btn-secondary" id="contrastBtn" onclick="toggleContrast()">切換高對比大字模式</button>
 </div>
 
 <div class="container">
   <div class="card input-card">
     <h2>第一步：輸入顧客基本生辰資料</h2>
     <div class="form-grid">
-      <div>
-        <label for="userName">顧客姓名（可留空匿名）</label>
+      <div class="name-field">
+        <label for="userName"><span>顧客姓名（可留空匿名）</span>
+<svg class="bagua" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+            <g fill="none" stroke="#d4af37" stroke-width="2" stroke-linecap="round">
+              <polygon points="59.7,43.5 43.5,59.7 20.5,59.7 4.3,43.5 4.3,20.5 20.5,4.3 43.5,4.3 59.7,20.5"/>
+              <circle cx="32" cy="32" r="9"/>
+              <g transform="rotate(0 32 32)"><line x1="26" y1="12" x2="38" y2="12"/><line x1="26" y1="16" x2="38" y2="16"/><line x1="26" y1="20" x2="38" y2="20"/></g>
+              <g transform="rotate(45 32 32)"><line x1="26" y1="12" x2="38" y2="12"/><line x1="26" y1="16" x2="38" y2="16"/><line x1="26" y1="20" x2="30.5" y2="20"/><line x1="33.5" y1="20" x2="38" y2="20"/></g>
+              <g transform="rotate(90 32 32)"><line x1="26" y1="12" x2="30.5" y2="12"/><line x1="33.5" y1="12" x2="38" y2="12"/><line x1="26" y1="16" x2="38" y2="16"/><line x1="26" y1="20" x2="30.5" y2="20"/><line x1="33.5" y1="20" x2="38" y2="20"/></g>
+              <g transform="rotate(135 32 32)"><line x1="26" y1="12" x2="38" y2="12"/><line x1="26" y1="16" x2="30.5" y2="16"/><line x1="33.5" y1="16" x2="38" y2="16"/><line x1="26" y1="20" x2="30.5" y2="20"/><line x1="33.5" y1="20" x2="38" y2="20"/></g>
+              <g transform="rotate(180 32 32)"><line x1="26" y1="12" x2="30.5" y2="12"/><line x1="33.5" y1="12" x2="38" y2="12"/><line x1="26" y1="16" x2="30.5" y2="16"/><line x1="33.5" y1="16" x2="38" y2="16"/><line x1="26" y1="20" x2="30.5" y2="20"/><line x1="33.5" y1="20" x2="38" y2="20"/></g>
+              <g transform="rotate(225 32 32)"><line x1="26" y1="12" x2="30.5" y2="12"/><line x1="33.5" y1="12" x2="38" y2="12"/><line x1="26" y1="16" x2="30.5" y2="16"/><line x1="33.5" y1="16" x2="38" y2="16"/><line x1="26" y1="20" x2="38" y2="20"/></g>
+              <g transform="rotate(270 32 32)"><line x1="26" y1="12" x2="38" y2="12"/><line x1="26" y1="16" x2="30.5" y2="16"/><line x1="33.5" y1="16" x2="38" y2="16"/><line x1="26" y1="20" x2="38" y2="20"/></g>
+              <g transform="rotate(315 32 32)"><line x1="26" y1="12" x2="30.5" y2="12"/><line x1="33.5" y1="12" x2="38" y2="12"/><line x1="26" y1="16" x2="38" y2="16"/><line x1="26" y1="20" x2="38" y2="20"/></g>
+            </g>
+            <circle cx="32" cy="32" r="2.5" fill="#d4af37"/>
+          </svg>
+        </label>
         <input type="text" id="userName" placeholder="請輸入姓名或暱稱">
       </div>
       <div>
@@ -584,12 +609,6 @@ function initSelectors() {
 function toggleLeapOption() {
   const type = document.getElementById("calType").value;
   document.getElementById("leapBox").style.display = (type === "lunar") ? "block" : "none";
-}
-
-function toggleContrast() {
-  document.body.classList.toggle("high-contrast");
-  const isHC = document.body.classList.contains("high-contrast");
-  document.getElementById("contrastBtn").textContent = isHC ? "切換標準典雅模式" : "切換高對比大字模式";
 }
 
 function loadSample(type) {
