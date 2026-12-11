@@ -543,7 +543,7 @@ const SI_HUA_TABLE = {
   "己": ["武曲","貪狼","天梁","文曲"],
   "庚": ["太陽","武曲","太陰","天同"],
   "辛": ["巨門","太陽","文曲","文昌"],
-  "壬": ["天梁","紫微","左輔","武曲"],
+  "壬": ["天梁","紫微","天府","武曲"], // 依全書「壬梁紫府武」及中州派，壬年化科為天府，非通行之左輔
   "癸": ["破軍","巨門","太陰","貪狼"]
 };
 const HUA_LABELS = ["化祿","化權","化科","化忌"];
@@ -641,6 +641,7 @@ function resetForm() {
 }
 
 function mod12(n) { return ((n % 12) + 12) % 12; }
+function mod10(n) { return ((n % 10) + 10) % 10; }
 
 function generateChart() {
   const rawName = document.getElementById("userName").value.trim().replace(/[<>&]/g, "");
@@ -668,7 +669,7 @@ function generateChart() {
   const effMonth = lunar.isLeap ? (lunar.month === 12 ? 1 : lunar.month + 1) : lunar.month;
 
   // 年干支
-  const yearGanIdx = mod12(lunar.year - 4) % 10;
+  const yearGanIdx = mod10(lunar.year - 4);
   const yearZhiIdx = mod12(lunar.year - 4);
   const yearGan = GAN[yearGanIdx];
   const yearZhi = ZHI[yearZhiIdx];
@@ -845,7 +846,7 @@ function generateChart() {
   const lnSel = document.getElementById("liunianSelect");
   lnSel.innerHTML = "";
   for (let yr = 2024; yr <= 2035; yr++) {
-    const g = GAN[mod12(yr - 4) % 10];
+    const g = GAN[mod10(yr - 4)];
     const z = ZHI[mod12(yr - 4)];
     const opt = document.createElement("option");
     opt.value = yr;
@@ -862,7 +863,7 @@ function renderGridAndReport() {
   if (!currentChart) return;
   const dxPalaceIdx = parseInt(document.getElementById("daxianSelect").value, 10);
   const lnYear = parseInt(document.getElementById("liunianSelect").value, 10);
-  const lnGan = GAN[mod12(lnYear - 4) % 10];
+  const lnGan = GAN[mod10(lnYear - 4)];
   const lnZhiIdx = mod12(lnYear - 4);
   const lnZhi = ZHI[lnZhiIdx];
   const lnSiHua = SI_HUA_TABLE[lnGan];
@@ -972,6 +973,108 @@ function getPalaceInterpretation(pIdx) {
   return `<p>${starDesc}</p><p><strong>輔煞星曜影響：</strong>${auxNote}</p>`;
 }
 
+const ZHONGZHOU_STARS = {
+  "紫微": "中州派說紫微是帝曜，有氣派與領導力，最喜百官朝拱，最忌群臣遠離。若無輔弼昌曲魁鉞會照，稱為在野孤君，落落寡合，思想卻超脫獨特。",
+  "天機": "中州派說天機是謀士軍師，機變靈活，守命不宜經商創業，只宜從事策劃性的僚幕工作。抵抗煞忌的力量薄弱，最嫌化忌。",
+  "太陽": "中州派說太陽化貴，喜歡百官朝拱，最忌巨門掩蓋陽光。卯宮旭日東昇最有朝氣，午宮日麗中天權祿重，戌亥子丑落陷則光輝不足。",
+  "武曲": "中州派說武曲化財，性剛，最不宜再見火鈴同度，否則易因一時衝動生災厄。喜天府天相文昌文曲會合。",
+  "天同": "中州派說天同化福，畏火鈴卻不畏擎羊，午宮見擎羊稱為馬頭帶箭，反而可握軍警大權。僅亥宮不喜化忌。",
+  "廉貞": "中州派說廉貞是次桃花，化囚，聰敏而主觀極強，帶點輕佻幽默。會空劫時一板一眼，適合理工科技研究，也宜從事建築。",
+  "天府": "中州派說天府是財帛的府庫，有如中央銀行行長，善於運用與儲藏財帛，領導力偏向守成，缺乏開創性，只宜就原有局面發展。最喜寅申，最不喜居酉。",
+  "太陰": "中州派說太陰化富，喜祿存化祿會合。陷宮不嫌化忌，廟旺宮位反怕化忌。凡太陰守命，論斷時最宜兼視福德宮。",
+  "貪狼": "中州派說貪狼是正桃花，擅長交際，多方面才藝，好動圓滑，但常易沉溺嗜好。遇火鈴為火貪格或鈴貪格，主財祿豐厚有突破性發展。",
+  "巨門": "中州派說巨門化暗，主是非口才，最喜化權。居子午二宮稱為石中隱玉，才華藏而不露，是為美格。與太陽會照可解巨門之暗。",
+  "天相": "中州派說天相化印，公正謹慎，最佳僚幕人才，逢吉則吉逢凶則凶。見化祿及天梁夾為財蔭夾印主富貴，見化忌及擎羊夾為刑忌夾印則要留意刑傷官非。",
+  "天梁": "中州派說天梁化蔭，主壽，解厄制化。命身宮主懶散拖延人生欠積極，但逢凶化吉遇難呈祥。最不宜見祿存或化祿。",
+  "七殺": "中州派說七殺化權，為帝皇身邊將星，主肅殺，人生寂寞多無知己。最喜紫微天府提拔，可平步青雲。從商僅宜實業，不可投機。",
+  "破軍": "中州派說破軍是開路先鋒，能攻而不能守，脾氣暴躁但正直剛烈。一生事業變動必大，皆有去舊更新的性質。最喜見祿，稱為有根。"
+};
+
+function zhongzhouAnalysis() {
+  const P = currentChart.palaces;
+  const out = [];
+  const ming = P.find(p => p.title === "命宮");
+  const shen = P[currentChart.shenPos];
+  const has = (pal, name) => pal && pal.major.some(s => s.name === name);
+  const aux = (pal, name) => pal && (pal.minor.some(s => s.startsWith(name)) || pal.bad.some(s => s.startsWith(name)));
+  const three = (pal) => [pal.idx, (pal.idx + 6) % 12, (pal.idx + 4) % 12, (pal.idx + 8) % 12].map(i => P[i]);
+  const anyThree = (pal, name) => three(pal).some(q => has(q, name) || aux(q, name));
+  const byZhi = (z) => P.find(p => p.zhi === z);
+  // 命宮與身宮主星的中州派說法
+  const seen = new Set();
+  [ming, shen].forEach(pal => {
+    pal.major.forEach(s => {
+      if (ZHONGZHOU_STARS[s.name] && !seen.has(s.name)) {
+        seen.add(s.name);
+        out.push({ title: s.name + "（中州派）", text: ZHONGZHOU_STARS[s.name] });
+      }
+    });
+  });
+  // 格局
+  if (has(ming, "紫微") && has(ming, "天府") && (anyThree(ming, "天魁") || anyThree(ming, "天鉞") || anyThree(ming, "文昌") || anyThree(ming, "文曲") || anyThree(ming, "左輔") || anyThree(ming, "右弼"))) {
+    out.push({ title: "君臣慶會格（中州派）", text: "紫微天府同度，得天魁天鉞、文昌文曲、左輔右弼會照，稱為君臣慶會，古人稱道才擅經邦。君主仍是紫微而不是天府。" });
+  }
+  if (has(ming, "紫微") && !has(ming, "天府") && !anyThree(ming, "左輔") && !anyThree(ming, "右弼") && !anyThree(ming, "文昌") && !anyThree(ming, "文曲") && !anyThree(ming, "天魁") && !anyThree(ming, "天鉞")) {
+    out.push({ title: "在野孤君（中州派）", text: "紫微無百官朝拱，稱為在野孤君，落落寡合。若再逢空劫四煞，思想超脫，現代可發展為思想獨特的創作或研究；若與太陰相會，超脫思想反而不發揮，容易喜弄權術。" });
+  }
+  const tanPal = P.find(p => has(p, "貪狼") && (aux(p, "火星") || aux(p, "鈴星")));
+  if (tanPal) {
+    const which = aux(tanPal, "火星") ? "火貪格" : "鈴貪格";
+    out.push({ title: which + "（中州派）", text: "貪狼遇" + (aux(tanPal, "火星") ? "火星" : "鈴星") + "，主財祿豐厚有突破性發展，以火貪格為上格，鈴貪次之。" });
+  }
+  if (has(ming, "巨門") && (ming.zhi === "子" || ming.zhi === "午")) {
+    out.push({ title: "石中隱玉格（中州派）", text: "巨門居子午二宮，令人減少自我表現的慾望，才華藏而不露，是為美格。" });
+  }
+  if (has(ming, "天同") && ming.zhi === "午" && aux(ming, "擎羊")) {
+    out.push({ title: "馬頭帶箭格（中州派）", text: "天同在午宮與擎羊同度，反主可握軍警大權。" });
+  }
+  if (has(ming, "太陽") && ming.zhi === "辰") {
+    out.push({ title: "日月並明格（中州派）", text: "太陽在辰宮安命，對宮太陰，二者皆入旺宮，為典型的日月並明格局。" });
+  }
+  if (has(ming, "太陽") && ming.zhi === "戌") {
+    out.push({ title: "日月反背格（中州派）", text: "太陽在戌宮安命，太陰太陽皆在陷宮，為典型的日月反背格，宜留意眼目與男性六親。" });
+  }
+  if (ming.major.length === 0 && ming.zhi === "丑" && has(byZhi("未"), "天同") && has(byZhi("未"), "巨門") && has(byZhi("卯"), "太陽") && has(byZhi("亥"), "太陰")) {
+    out.push({ title: "明珠出海格（中州派）", text: "丑宮安命借未宮天同巨門，卯宮太陽為日照雷門，亥宮太陰為月朗天門，皆能解同巨的陰暗，甚至可使之變為明朗。" });
+  }
+  if (has(ming, "廉貞") && has(ming, "貪狼")) {
+    out.push({ title: "廉貞貪狼（中州派）", text: "廉貞貪狼星系感情重、物慾亦重，帶有強烈追求肉慾的色彩，成為桃花星系。宜福德宮堅強有力，則可有主張，不致隨波逐流。" });
+  }
+  if (has(ming, "太陽") && has(ming, "天梁")) {
+    out.push({ title: "太陽天梁（中州派）", text: "太陽天梁本帶孤克忌的性質，中州派有太陽天梁主別離的說法，對六親須留意。卯宮發射性強，酉宮收斂性強。" });
+  }
+  if (has(ming, "天同") && has(ming, "巨門")) {
+    out.push({ title: "天同巨門（中州派）", text: "天同巨門化祿化權僅主增加獨立性；天同化忌令太陽天梁不利於六親，人際關係疏離；巨門化忌則令太陽天梁生事端，一生易受是非糾紛困擾。" });
+  }
+  if (has(ming, "武曲") && has(ming, "天相")) {
+    out.push({ title: "武曲天相（中州派）", text: "武曲天相對宮必為破軍，會照紫微獨坐及廉貞天府。見財蔭夾印主富貴，見刑忌夾印則要留意刑傷官非。" });
+  }
+  if (has(ming, "紫微") && has(ming, "破軍")) {
+    out.push({ title: "紫微破軍（中州派）", text: "紫微破軍見煞忌刑曜有動盪性質；若為左輔右弼所夾，或會文昌文曲天魁天鉞，則具有安定性質。紫微化科時始覺安定。" });
+  }
+  const jiYueTongLiang = ["天機", "太陰", "天同", "天梁"].filter(n => anyThree(ming, n)).length;
+  if (jiYueTongLiang >= 3) {
+    out.push({ title: "機月同梁（中州派）", text: "天機、太陰、天同、天梁四曜的組合，為中州派著名星系，主思想細膩，宜學術、策劃、文化方面發展。" });
+  }
+  if (has(ming, "廉貞") && has(ming, "天府")) {
+    out.push({ title: "廉貞天府（中州派）", text: "廉貞天府最重感情與理智的調和。若原局感情與理智已平衡，便為良好結構；若不平衡，行運時須注意，不可再加深感情與理智的矛盾，否則運限中會發生事端。" });
+  }
+  if (has(ming, "廉貞") && has(ming, "七殺")) {
+    out.push({ title: "雄宿干元格（中州派）", text: "廉貞七殺同度，見化祿化權化科無煞忌沖會，喜見文昌文曲，因廉貞陰火鍛煉七殺陰金。最怕火星同躔，是為破格。" });
+  }
+  // 中州派四化差異提醒
+  if (currentChart.yearGan === "戊") {
+    out.push({ title: "中州派四化提醒", text: "戊年生人，中州派戊干化科為太陽，與本站依全書所用的右弼化科不同。看流年四化時，兩派說法請分開參考。" });
+  }
+  if (currentChart.yearGan === "庚") {
+    out.push({ title: "中州派四化提醒", text: "庚年生人，中州派庚干化科為天府，與本站依全書所用的太陰化科不同。看流年四化時，兩派說法請分開參考。" });
+  }
+  if (out.length === 0) {
+    out.push({ title: "中州派", text: "命宮身宮沒有中州派特別點出的星系組合，請參考各宮解讀與大限流年。" });
+  }
+  return out;
+}
+
 function renderReport(dxPalaceIdx, lnYear, lnGan, lnZhiIdx, lnSiHua) {
   const keyPalaces = [
     { name: "命宮（先天個性與人生格局核心）", title: "命宮" },
@@ -986,14 +1089,53 @@ function renderReport(dxPalaceIdx, lnYear, lnGan, lnZhiIdx, lnSiHua) {
 
   let html = "";
 
-  // 當前大限與流年總評
   const dxPalace = currentChart.palaces[dxPalaceIdx];
   const lnPalace = currentChart.palaces[lnZhiIdx];
+  const mingPalace = currentChart.palaces.find(p => p.title === "命宮");
+  const shenPalace = currentChart.palaces[currentChart.shenPos];
+  const dxList = currentChart.daxianList;
+  const curDxIdx = dxList.findIndex(d => d.palaceIdx === dxPalaceIdx);
+  const earlyDx = dxList.slice(0, 2);
+  const futureDx = curDxIdx >= 0 ? dxList.slice(curDxIdx + 1, curDxIdx + 3) : [];
+  const starNames = (pal) => pal.major.map(s => s.name + (s.hua ? "（" + s.hua + "）" : "")).join("、") || "無正曜，借對宮星曜看";
+
+  // 過去：先天格局與早年經歷
   html += `
     <div class="report-section">
-      <h3>當前十年大限與 ${lnYear}（${lnGan}${ZHI[lnZhiIdx]}）流年運勢總評</h3>
+      <h3>過去：先天格局與早年經歷</h3>
+      <p><strong>先天命宮落於「${mingPalace.gan}${mingPalace.zhi}」宮，主星有${starNames(mingPalace)}：</strong>這是與生俱來的性格與人生格局基礎。${getPalaceInterpretation(mingPalace.idx)}</p>
+      <p><strong>身宮落於「${shenPalace.title}」，主星有${starNames(shenPalace)}：</strong>身宮代表後天努力的方向與中晚年重心，早年就開始發揮影響。</p>
+      ${earlyDx.map(d => `<p><strong>早年大限 ${d.label}：</strong>大限落於「${currentChart.palaces[d.palaceIdx].title}」，主星有${starNames(currentChart.palaces[d.palaceIdx])}。這段時期是人生打基礎的階段，性格與習慣多半在這時成型。</p>`).join("")}
+      <p>關於前世，本站所依據的書籍沒有寫前世的說法，所以這一段只寫先天命格與早年經歷，不寫前世。</p>
+    </div>
+  `;
+
+  // 現在：當前大限與流年
+  html += `
+    <div class="report-section">
+      <h3>現在：當前十年大限與 ${lnYear}（${lnGan}${ZHI[lnZhiIdx]}）流年運勢</h3>
       <p><strong>當前十年大限（${dxPalace.daxianRange}）落於「${dxPalace.title}」：</strong>這十年的運勢重心會圍繞在「${dxPalace.title}」相關事務上。${getPalaceInterpretation(dxPalaceIdx)}</p>
       <p><strong>${lnYear} 流年太歲落於本命「${lnPalace.title}」：</strong>今年度（流年四化為${lnSiHua[0]}化祿、${lnSiHua[1]}化權、${lnSiHua[2]}化科、${lnSiHua[3]}化忌）主要牽動「${lnPalace.title}」的變化，建議順勢把握化祿與化科帶來的機會，對化忌所在宮位則宜保守謹慎。</p>
+    </div>
+  `;
+
+  // 未來：往後大限走向
+  if (futureDx.length) {
+    html += `
+      <div class="report-section">
+        <h3>未來：往後大限走向</h3>
+        ${futureDx.map(d => `<p><strong>${d.label}：</strong>大限落於「${currentChart.palaces[d.palaceIdx].title}」，主星有${starNames(currentChart.palaces[d.palaceIdx])}。這十年的運勢重心會轉到「${currentChart.palaces[d.palaceIdx].title}」相關事務上，宜提前留意該宮主星的吉凶變化，順勢調整方向。</p>`).join("")}
+        <p>中州派不承認宿命，不說某年一定會怎樣，只說某年會發生一些什麼性質的事。以上走向是性質上的提醒，實際結果仍要看當時大限與流年的星曜會合，加上自己的努力。</p>
+      </div>
+    `;
+  }
+
+  // 中州派看法
+  const zz = zhongzhouAnalysis();
+  html += `
+    <div class="report-section">
+      <h3>中州派看法</h3>
+      ${zz.map(z => `<p><strong>${z.title}：</strong>${z.text}</p>`).join("")}
     </div>
   `;
 
