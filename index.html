@@ -2632,12 +2632,14 @@ renderPeopleSelect();
 ["birthYear", "birthMonth", "birthDay", "birthHour", "daxianSelect", "liunianSelect", "peopleSelect"].forEach(cycleSelect);
 
 // 旁白焦點管理：選完下拉選單後，焦點留在同一個欄位，旁白唸出選好的值，例如 1988。
-// 桌機：用鍵盤方向鍵選時，每按一次就觸發一次 change，60 毫秒後把焦點放回同一個欄位，
-// 這樣焦點不會跳走，旁白會唸出選好的值。不能自動跳到下一個欄位，因為每按一次就觸發一次 change，跳走會卡住。
-// iOS：不要在 change 時呼叫 focus()。iOS 轉輪還開著的時候 change 就會觸發，這時候呼叫 focus()
-// 會打斷轉輪，iOS 會把旁白焦點放回頁面最前面的姓名欄位。iOS 關掉轉輪後本來就會把焦點還給
-// 同一個欄位，所以 iOS 只用旁白狀態報出選好的值，不動焦點。
-const IS_IOS = /iPhone|iPad|iPod/.test(navigator.userAgent || "") || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform || ""));
+// 桌機：用鍵盤方向鍵選時，每按一次就觸發一次 change，先用旁白狀態報出選好的值，
+// 60 毫秒後再把焦點放回同一個欄位，這樣焦點不會跳走。不能自動跳到下一個欄位，
+// 因為每按一次就觸發一次 change，跳走會卡住。
+// iOS：change 時什麼都不做。iOS 轉輪還開著的時候選項一變就會觸發 change，這時候
+// 不管是呼叫 focus() 還是改旁白狀態的文字，都會打斷轉輪，iOS 會把旁白焦點放回
+// 頁面最前面的姓名欄位。iOS 關掉轉輪後本來就會把焦點還給同一個欄位，旁白也會
+// 唸出那個欄位和選好的值，所以讓原生轉輪自己處理就好。
+const IS_IOS = /iPhone|iPad|iPod/.test(navigator.userAgent || "") || /^iP/.test(navigator.platform || "") || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform || ""));
 function announceSelect(el) {
   const st = document.getElementById("selectStatus");
   if (!st) return;
@@ -2648,8 +2650,8 @@ function keepFocus(id) {
   const el = document.getElementById(id);
   if (!el) return;
   el.addEventListener("change", function () {
-    announceSelect(el);
     if (IS_IOS) return;
+    announceSelect(el);
     setTimeout(function () { el.focus(); }, 60);
   });
 }
