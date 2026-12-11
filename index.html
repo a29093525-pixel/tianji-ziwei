@@ -2097,6 +2097,28 @@ function topicSections(curAge, thisYear) {
   const birthJiPal = currentChart.palaces.find(p => p.major.some(s => s.name === birthJiStar));
   const uniqYears = (arr) => [...new Set(arr)].sort((a, b) => a - b);
   const yrsShort = (years) => years.map(y => y + "年").join("、");
+  const ageOf = (y) => y + "年（虛歲" + (y - currentChart.lunar.year + 1) + "歲）";
+  const yrsAge = (years) => years.map(ageOf).join("、");
+  // 大限白話詳細：大限干的四化落點用白話講順的事和辛苦的事，不寫星名、不寫化祿化忌
+  const dxPlainT = (pal) => {
+    const hua = SI_HUA_TABLE[pal.gan];
+    if (!hua) return { good: null, hard: null };
+    const luPal = palaceOfStar(hua[0]);
+    const jiPal = palaceOfStar(hua[3]);
+    const areaT = (t) => PALACE_AREA[t] || PALACE_AREA[t + "宮"] || "該宮相關事務";
+    return { good: luPal ? areaT(luPal.title) : null, hard: jiPal ? areaT(jiPal.title) : null };
+  };
+  const dxLong = (d, what) => {
+    if (!d) return "";
+    const pal = currentChart.palaces[d.palaceIdx];
+    const h = dxPlainT(pal);
+    return `虛歲${d.startAge}到${d.endAge}歲，大限在「${pal.title}」，${what}是重心。${h.good ? h.good + "方面比較順利。" : ""}${h.hard ? h.hard + "方面比較辛苦，要多留意。" : ""}${palHasTrouble(pal) ? "那十年波折比較多，遇到事情要多忍耐。" : ""}`;
+  };
+  const dxForDetail = (title, near) => {
+    const d = dxState(title, curAge) === "current" ? daxianOf(title) : (near || daxianOf(title));
+    if (!d || d.startAge - curAge > 20) return null;
+    return d;
+  };
   // 未來的大限太遠（超過二十年）講了也沒用，改講流年的年份
   const dxNear = (title) => {
     const d = daxianOf(title);
@@ -2153,7 +2175,16 @@ function topicSections(curAge, thisYear) {
     else if (loveTaiSui.length || hlTaiSui.length || txTaiSui.length || loveLuYears.length) loveFuture = "未來：明年感情有動靜，遇到對象的機會比平常大。";
     else loveFuture = "未來：明年感情變化不大，維持現狀就好。";
   }
-  const loveBody = `<p>${loveNow}</p><p>${lovePast}</p><p>${loveFuture}</p>`;
+  const loveDxD = dxForDetail("夫妻", loveDxN);
+  const loveParas = [];
+  const loveLead = dxLong(loveDxD, "感情");
+  if (loveLead) loveParas.push(loveLead);
+  loveParas.push(ten
+    ? `遇到對象機會最大的年份是${loveYears.length ? yrsAge(loveYears) + "。" : "這十年沒有特別明顯的年份。"}`
+    : `${loveYears.length ? "明年" + yrsAge(loveYears) + "感情有動靜，遇到對象的機會比平常大。" : "明年感情沒有特別的動靜。"}`);
+  if (loveJiYears.length) loveParas.push(`感情要多留意的年份是${yrsAge(loveJiYears)}，容易吵架，要多讓一步。`);
+  const loveDetail = `<div class="topic-detail">` + loveParas.map((p, i) => `<p>${i === 0 ? "<strong>詳細：</strong>" : ""}${p}</p>`).join("") + `</div>`;
+  const loveBody = `<p>${loveNow}</p><p>${lovePast}</p><p>${loveFuture}</p>` + loveDetail;
 
   // ---- 婚姻 ----
   let marryNow;
@@ -2175,7 +2206,16 @@ function topicSections(curAge, thisYear) {
     else if (loveTaiSui.length || hlTaiSui.length || txTaiSui.length || loveLuYears.length) marryFuture = "未來：明年結婚的事有動靜。";
     else marryFuture = "未來：明年結婚的事變化不大。";
   }
-  const marryBody = `<p>${marryNow}</p><p>${marryPast}</p><p>${marryFuture}</p>`;
+  const marryParas = [];
+  const marryLead = dxLong(loveDxD, "婚姻");
+  if (marryLead) marryParas.push(marryLead);
+  marryParas.push(ten
+    ? `最有可能結婚的年份是${loveYears.length ? yrsAge(loveYears) + "。" : "這十年沒有明顯的結婚時機，先不用急。"}`
+    : `${loveYears.length ? "明年" + yrsAge(loveYears) + "結婚的事有動靜。" : "明年結婚的事沒有特別的動靜。"}`);
+  if (loveJiYears.length) marryParas.push(`夫妻要多留意的年份是${yrsAge(loveJiYears)}，容易吵架，結婚的事先緩一緩。`);
+  if (jobParts.length) marryParas.push(`對方做${jobParts[0]}，兩個人在工作上可以互相幫忙。`);
+  const marryDetail = `<div class="topic-detail">` + marryParas.map((p, i) => `<p>${i === 0 ? "<strong>詳細：</strong>" : ""}${p}</p>`).join("") + `</div>`;
+  const marryBody = `<p>${marryNow}</p><p>${marryPast}</p><p>${marryFuture}</p>` + marryDetail;
 
   // ---- 父母 ----
   const fumuDx = daxianOf("父母");
@@ -2202,7 +2242,16 @@ function topicSections(curAge, thisYear) {
     else if (fumuTaiSui.length) parentsFuture = "未來：明年父母的事比較多，多回家看看。";
     else parentsFuture = "未來：明年父母方面變化不大。";
   }
-  const parentsBody = `<p>${parentsNow}</p><p>${parentsPast}</p><p>${parentsFuture}</p>`;
+  const fumuDxD = dxForDetail("父母", fumuDxN);
+  const parentsParas = [];
+  const parentsLead = dxLong(fumuDxD, "父母");
+  if (parentsLead) parentsParas.push(parentsLead);
+  parentsParas.push(ten
+    ? `父母的事比較多的年份是${fumuTaiSui.length ? yrsAge(fumuTaiSui) + "，那幾年多回家看看。" : "這十年沒有特別多的年份。"}`
+    : `${fumuTaiSui.length ? "明年" + yrsAge(fumuTaiSui) + "父母的事比較多，多回家看看。" : "明年父母方面沒有特別的事。"}`);
+  if (fumuJiYears.length) parentsParas.push(`父母身體要多留意的年份是${yrsAge(fumuJiYears)}，有不舒服要去看醫生。`);
+  const parentsDetail = `<div class="topic-detail">` + parentsParas.map((p, i) => `<p>${i === 0 ? "<strong>詳細：</strong>" : ""}${p}</p>`).join("") + `</div>`;
+  const parentsBody = `<p>${parentsNow}</p><p>${parentsPast}</p><p>${parentsFuture}</p>` + parentsDetail;
 
   // ---- 子女 ----
   const zinuDx = daxianOf("子女");
@@ -2229,7 +2278,16 @@ function topicSections(curAge, thisYear) {
     else if (zinuTaiSui.length) childrenFuture = "未來：明年子女的事比較多。";
     else childrenFuture = "未來：明年子女方面變化不大。";
   }
-  const childrenBody = `<p>${childrenNow}</p><p>${childrenPast}</p><p>${childrenFuture}</p>`;
+  const zinuDxD = dxForDetail("子女", zinuDxN);
+  const childrenParas = [];
+  const childrenLead = dxLong(zinuDxD, "子女");
+  if (childrenLead) childrenParas.push(childrenLead);
+  childrenParas.push(ten
+    ? `子女的事比較多的年份是${zinuTaiSui.length ? yrsAge(zinuTaiSui) + "。" : "這十年沒有特別多的年份。"}`
+    : `${zinuTaiSui.length ? "明年" + yrsAge(zinuTaiSui) + "子女的事比較多。" : "明年子女方面沒有特別的事。"}`);
+  if (zinuJiYears.length) childrenParas.push(`帶小孩要多費心的年份是${yrsAge(zinuJiYears)}。`);
+  const childrenDetail = `<div class="topic-detail">` + childrenParas.map((p, i) => `<p>${i === 0 ? "<strong>詳細：</strong>" : ""}${p}</p>`).join("") + `</div>`;
+  const childrenBody = `<p>${childrenNow}</p><p>${childrenPast}</p><p>${childrenFuture}</p>` + childrenDetail;
 
   // ---- 事業 ----
   const guanluDx = daxianOf("官祿");
@@ -2262,7 +2320,17 @@ function topicSections(curAge, thisYear) {
     else if (guanluTaiSui.length || qianyiTaiSui.length) careerFuture = "未來：明年工作變動大。";
     else careerFuture = "未來：明年工作變化不大。";
   }
-  const careerBody = `<p>${careerNow}</p><p>${careerPast}</p><p>${careerFuture}</p>`;
+  const guanluDxD = dxForDetail("官祿", guanluDxN);
+  const careerParas = [];
+  const careerLead = dxLong(guanluDxD, "事業");
+  if (careerLead) careerParas.push(careerLead);
+  careerParas.push(ten
+    ? `升遷、加薪機會最大的年份是${goodYears.length ? yrsAge(goodYears) + "。" : "這十年沒有特別明顯的年份。"}`
+    : `${goodYears.length ? "明年" + yrsAge(goodYears) + "工作有好機會，升遷、加薪要把握。" : "明年工作沒有特別的好機會。"}`);
+  if (guanluJiYears.length) careerParas.push(`工作壓力大的年份是${yrsAge(guanluJiYears)}，那幾年不要衝動換工作。`);
+  if (guanluTaiSui.length || qianyiTaiSui.length) careerParas.push(`工作變動大的年份是${yrsAge(uniqYears([...guanluTaiSui, ...qianyiTaiSui]))}，想換工作的念頭比較強，換之前先想清楚。`);
+  const careerDetail = `<div class="topic-detail">` + careerParas.map((p, i) => `<p>${i === 0 ? "<strong>詳細：</strong>" : ""}${p}</p>`).join("") + `</div>`;
+  const careerBody = `<p>${careerNow}</p><p>${careerPast}</p><p>${careerFuture}</p>` + careerDetail;
 
   // ---- 財富 ----
   const caiboDx = daxianOf("財帛");
@@ -2289,7 +2357,16 @@ function topicSections(curAge, thisYear) {
     else if (caiboJiYears.length) wealthFuture = "未來：明年花錢要小心，不要借錢給人，不要亂投資。";
     else wealthFuture = "未來：明年錢方面變化不大。";
   }
-  const wealthBody = `<p>${wealthNow}</p><p>${wealthPast}</p><p>${wealthFuture}</p>`;
+  const caiboDxD = dxForDetail("財帛", caiboDxN);
+  const wealthParas = [];
+  const wealthLead = dxLong(caiboDxD, "賺錢");
+  if (wealthLead) wealthParas.push(wealthLead);
+  wealthParas.push(ten
+    ? `財運比較好的年份是${caiboLuYears.length ? yrsAge(caiboLuYears) + "，賺錢機會多。" : "這十年沒有特別好的年份。"}`
+    : `${caiboLuYears.length ? "明年" + yrsAge(caiboLuYears) + "財運比較好，賺錢機會多。" : "明年錢方面沒有特別的機會。"}`);
+  if (caiboJiYears.length) wealthParas.push(`花錢要小心的年份是${yrsAge(caiboJiYears)}，不要借錢給人，不要亂投資。`);
+  const wealthDetail = `<div class="topic-detail">` + wealthParas.map((p, i) => `<p>${i === 0 ? "<strong>詳細：</strong>" : ""}${p}</p>`).join("") + `</div>`;
+  const wealthBody = `<p>${wealthNow}</p><p>${wealthPast}</p><p>${wealthFuture}</p>` + wealthDetail;
 
   // ---- 健康 ----
   const jierDx = daxianOf("疾厄");
@@ -2317,7 +2394,16 @@ function topicSections(curAge, thisYear) {
     if (warnYears.length) healthFuture = "未來：明年身體要多留意，" + (allBody || "全身") + "要小心，有不舒服要去看醫生。";
     else healthFuture = "未來：明年身體方面變化不大，有不舒服還是要去看醫生。";
   }
-  const healthBody = `<p>${healthNow}</p><p>${healthPast}</p><p>${healthFuture}</p>`;
+  const jierDxD = dxForDetail("疾厄", jierDxN);
+  const healthParas = [];
+  const healthLead = dxLong(jierDxD, "身體保養");
+  if (healthLead) healthParas.push(healthLead);
+  healthParas.push(`要多留意的部位是${allBody || "全身"}。`);
+  healthParas.push(ten
+    ? `身體要多留意的年份是${warnYears.length ? yrsAge(warnYears) + "，那幾年" + (allBody || "全身") + "要小心，有不舒服要去看醫生。" : "這十年沒有特別要留意的年份，有不舒服還是要去看醫生。"}`
+    : `${warnYears.length ? "明年" + yrsAge(warnYears) + "身體要多留意，有不舒服要去看醫生。" : "明年身體沒有特別要留意的地方，有不舒服還是要去看醫生。"}`);
+  const healthDetail = `<div class="topic-detail">` + healthParas.map((p, i) => `<p>${i === 0 ? "<strong>詳細：</strong>" : ""}${p}</p>`).join("") + `</div>`;
+  const healthBody = `<p>${healthNow}</p><p>${healthPast}</p><p>${healthFuture}</p>` + healthDetail;
 
   // ---- 住宅 ----
   const tianzhaiDx = daxianOf("田宅");
@@ -2342,7 +2428,17 @@ function topicSections(curAge, thisYear) {
     if (tianzhaiTaiSui.length || tianzhaiLuYears.length) homeFuture = "未來：明年買房子、搬家的事有動靜，適合" + homeType + "，方位偏" + homeDir + "。";
     else homeFuture = "未來：明年買房子的事變化不大。";
   }
-  const homeBody = `<p>${homeNow}</p><p>${homePast}</p><p>${homeFuture}</p>`;
+  const tianzhaiDxD = dxForDetail("田宅", tianzhaiDxN);
+  const homeParas = [];
+  const homeLead = dxLong(tianzhaiDxD, "買房子、搬家");
+  if (homeLead) homeParas.push(homeLead);
+  homeParas.push(`適合${homeType}，方位偏${homeDir}。`);
+  homeParas.push(ten
+    ? `買房子、搬家的事比較多的年份是${tianzhaiTaiSui.length ? yrsAge(tianzhaiTaiSui) + "。" : "這十年沒有特別多的年份。"}`
+    : `${(tianzhaiTaiSui.length || tianzhaiLuYears.length) ? "明年" + yrsAge(uniqYears([...tianzhaiTaiSui, ...tianzhaiLuYears])) + "買房子、搬家的事有動靜。" : "明年買房子的事沒有特別的動靜。"}`);
+  if (ten && tianzhaiLuYears.length) homeParas.push(`買房子運氣比較好的年份是${yrsAge(tianzhaiLuYears)}。`);
+  const homeDetail = `<div class="topic-detail">` + homeParas.map((p, i) => `<p>${i === 0 ? "<strong>詳細：</strong>" : ""}${p}</p>`).join("") + `</div>`;
+  const homeBody = `<p>${homeNow}</p><p>${homePast}</p><p>${homeFuture}</p>` + homeDetail;
 
   return section("topic-love", "感情", loveBody)
     + section("topic-marriage", "婚姻", marryBody)
@@ -2463,6 +2559,19 @@ function renderReport(dxPalaceIdx, lnYear, lnGan, lnZhiIdx, lnSiHua) {
 
   // 整體總評：只有五行，每行一句話，只講結果，不解釋星曜
   const areaOf = (title) => PALACE_AREA[title] || PALACE_AREA[title + "宮"] || "該宮相關事務";
+  // 大限白話詳細：大限干的四化落點用白話講順的事和辛苦的事，不寫星名、不寫化祿化忌
+  const dxPlain = (pal) => {
+    const hua = SI_HUA_TABLE[pal.gan];
+    if (!hua) return { good: null, hard: null };
+    const luPal = palaceOfStar(hua[0]);
+    const jiPal = palaceOfStar(hua[3]);
+    return { good: luPal ? areaOf(luPal.title) : null, hard: jiPal ? areaOf(jiPal.title) : null };
+  };
+  const dxDetailText = (d) => {
+    const pal = currentChart.palaces[d.palaceIdx];
+    const h = dxPlain(pal);
+    return `<p><strong>${d.startAge} 到 ${d.endAge} 歲（虛歲），大限在「${pal.title}」：</strong>這十年的重心在${areaOf(pal.title)}。${h.good ? h.good + "方面比較順利。" : ""}${h.hard ? h.hard + "方面比較辛苦，要多留意。" : ""}${palHasTrouble(pal) ? "這個大限波折比較多，遇到事情要多忍耐。" : ""}</p>`;
+  };
   const PATTERN_TITLES = ["君臣慶會格", "在野孤君", "火貪格", "鈴貪格", "石中隱玉格", "馬頭帶箭格", "日月並明格", "日月反背格", "明珠出海格", "廉貞貪狼", "太陽天梁", "天同巨門", "武曲天相", "紫微破軍", "機月同梁", "廉貞天府", "雄宿干元格"];
   const normPattern = (t) => stripSchool(t).replace("帶劍", "帶箭").replace("乾元", "干元").replace(/正格$/, "格").replace(/偏格$/, "格");
   const patternItem = [...zz, ...lbItems, ...qsItems].find(z => PATTERN_TITLES.includes(normPattern(z.title)));
@@ -2517,27 +2626,61 @@ function renderReport(dxPalaceIdx, lnYear, lnGan, lnZhiIdx, lnSiHua) {
       <p>下面把出生到現在之前每一個大限一個一個列出來，請對照自己過去的人生準不準。覺得準，再看現在和未來。</p>
       <p><strong>先天個性：</strong>你是個${mingTraits.length ? mingTraits.join("、") : "有自己的想法"}的人。</p>
       <p><strong>後天重心：</strong>${shenText}。</p>
-      ${pastDx.length ? pastDx.map(d => {
-        const pal = currentChart.palaces[d.palaceIdx];
-        return `<p><strong>${d.startAge} 到 ${d.endAge} 歲（虛歲），大限在「${pal.title}」：</strong>這十年的重心在${areaOf(pal.title)}。${palHasTrouble(pal) ? "那十年" + pal.title + "相關的事比較辛苦，要多花心思。" : ""}</p>`;
-      }).join("") : `<p>目前還在第一個大限（${dxList[0].startAge} 到 ${dxList[0].endAge} 歲），過去的大限還沒有，可以先看現在這一段，對照目前的狀況準不準。</p>`}
+      ${pastDx.length ? pastDx.map(d => dxDetailText(d)).join("") : `<p>目前還在第一個大限（${dxList[0].startAge} 到 ${dxList[0].endAge} 歲），過去的大限還沒有，可以先看現在這一段，對照目前的狀況準不準。</p>`}
     </div>
   `;
 
   // 現在：完整內容（詳細），只講結果，不解釋星曜
+  const dxHuaNow = dxPlain(dxPalace);
+  const lnHuaLuPal = palaceOfStar(lnSiHua[0]);
+  const lnHuaJiPal = palaceOfStar(lnSiHua[3]);
+  const goodNow = [...new Set([dxHuaNow.good, lnHuaLuPal ? areaOf(lnHuaLuPal.title) : null].filter(Boolean))];
+  const hardNow = [...new Set([dxHuaNow.hard, lnHuaJiPal ? areaOf(lnHuaJiPal.title) : null].filter(Boolean))];
+  const twelveNow = PALACE_NAMES.map(t => {
+    const p = palByTitle(t);
+    const parts = [];
+    if (p.idx === dxPalaceIdx) parts.push("是這十年的重心");
+    if (p.idx === lnZhiIdx) parts.push("是今年的重心");
+    if (p.major.some(s => s.hua === "化祿")) parts.push("比較順利");
+    if (p.major.some(s => s.hua === "化忌")) parts.push("要多留意");
+    if (palHasTrouble(p) && !parts.includes("要多留意")) parts.push("要多花心思，比較辛苦");
+    if (!parts.length) parts.push("比較平穩");
+    return `<p>「${p.title}」（${areaOf(p.title)}）：${parts.join("，")}。</p>`;
+  }).join("");
   const presentFull = `
     <div class="report-section">
       <h3 id="detail-h-present" tabindex="-1">現在：當前十年大限與 ${lnYear}（${lnGan}${ZHI[lnZhiIdx]}）流年運勢</h3>
-      <p><strong>目前虛歲 ${curAge} 歲，正在 ${dxPalace.daxianRange}（虛歲）這個大限裡面，大限在「${dxPalace.title}」：</strong>這十年的運勢重心在${areaOf(dxPalace.title)}。${palHasTrouble(dxPalace) ? "這十年" + dxPalace.title + "相關的事比較辛苦，要多花心思。" : ""}</p>
-      <p><strong>${lnYear} 流年（${lnGan}${ZHI[lnZhiIdx]}年，虛歲 ${lnYear - currentChart.lunar.year + 1} 歲），太歲在「${lnPalace.title}」：</strong>${lnPalace.title}相關的事是今年的重心。${lnJiPal && lnJiPal.idx !== lnZhiIdx ? lnJiPal.title + "相關的事要保守一點。" : "今年整體比較平穩。"}</p>
+      <p><strong>目前虛歲 ${curAge} 歲，正在 ${dxPalace.daxianRange}（虛歲）這個大限裡面，大限在「${dxPalace.title}」：</strong>這十年的運勢重心在${areaOf(dxPalace.title)}。${dxHuaNow.good ? dxHuaNow.good + "方面比較順利。" : ""}${dxHuaNow.hard ? dxHuaNow.hard + "方面比較辛苦，要多留意。" : ""}${palHasTrouble(dxPalace) ? "這個大限本身波折比較多，遇到事情要多忍耐。" : ""}</p>
+      <p><strong>${lnYear} 流年（${lnGan}${ZHI[lnZhiIdx]}年，虛歲 ${lnYear - currentChart.lunar.year + 1} 歲），太歲在「${lnPalace.title}」：</strong>${lnPalace.title}相關的事是今年的重心。${lnHuaLuPal ? areaOf(lnHuaLuPal.title) + "方面今年比較順利。" : ""}${lnHuaJiPal ? areaOf(lnHuaJiPal.title) + "方面今年要保守一點。" : ""}</p>
+      <p><strong>現在好的地方：</strong>${goodNow.length ? goodNow.join("、") + "方面比較順利。" : "沒有特別順的地方，維持平穩就好。"}</p>
+      <p><strong>現在不好的地方：</strong>${hardNow.length ? hardNow.join("、") + "方面要多留意。" : "沒有特別不好的地方。"}</p>
+      <p><strong>現在十二宮的狀況：</strong></p>
+      ${twelveNow}
     </div>
   `;
 
   // 未來：完整內容（詳細），只講結果，不解釋星曜
+  const yearAge = (y) => `${y} 年（虛歲 ${y - currentChart.lunar.year + 1} 歲）`;
+  const futureYearsOf = (title) => {
+    const pal = palByTitle(title);
+    return pal ? liunianYearsOf(pal.idx, thisYear, 20) : [];
+  };
+  const futureDxDetail = futureDx.map(d => dxDetailText(d)).join("");
+  const futureYearsGroups = [
+    ["感情、婚姻有動靜", futureYearsOf("夫妻")],
+    ["工作變動比較大", futureYearsOf("官祿")],
+    ["錢的事比較多", futureYearsOf("財帛")],
+    ["買房子、搬家的事比較多", futureYearsOf("田宅")],
+    ["身體要多留意", futureYearsOf("疾厄")]
+  ].filter(g => g[1].length);
+  const futureYearsHtml = futureYearsGroups.length
+    ? `<p><strong>未來二十年要注意的年份：</strong></p>` + futureYearsGroups.map(g => `<p>${g[0]}的年份：${g[1].map(yearAge).join("、")}。</p>`).join("")
+    : "";
   const futureFull = futureDx.length ? `
     <div class="report-section">
       <h3 id="detail-h-future" tabindex="-1">未來：往後大限走向</h3>
-      ${futureDx.map(d => `<p><strong>${d.label}：</strong>大限在「${currentChart.palaces[d.palaceIdx].title}」，這十年的重心轉到${areaOf(currentChart.palaces[d.palaceIdx].title)}。</p>`).join("")}
+      ${futureDxDetail}
+      ${futureYearsHtml}
       <p>以上走向是性質上的提醒，不說某年一定會怎樣，只說某年會發生一些什麼性質的事。實際結果還要看當時的狀況，加上自己的努力。</p>
     </div>
   ` : "";
