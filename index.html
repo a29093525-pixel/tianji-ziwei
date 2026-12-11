@@ -425,7 +425,7 @@
     </div>
 
     <div class="card">
-      <h2>第三步：《紫微斗數全書》白話深度命盤解讀報告</h2>
+      <h2>第三步：各家學派白話深度命盤解讀報告</h2>
       <div id="reportContent"></div>
     </div>
   </div>
@@ -1075,6 +1075,449 @@ function zhongzhouAnalysis() {
   return out;
 }
 
+const SHENGXIAO = { "子": "鼠", "丑": "牛", "寅": "虎", "卯": "兔", "辰": "龍", "巳": "蛇", "午": "馬", "未": "羊", "申": "猴", "酉": "雞", "戌": "狗", "亥": "豬" };
+const NEI_PALACES = ["命宮", "財帛", "疾厄", "官祿", "田宅", "福德"];
+
+function palaceOfStar(name) {
+  for (const p of currentChart.palaces) {
+    if (p.major.some(s => s.name === name)) return p;
+    const auxNames = [...p.minor, ...p.bad].map(s => s.replace(/\(.*\)/, ""));
+    if (auxNames.includes(name)) return p;
+  }
+  return null;
+}
+function palHas(pal, name) { return pal && pal.major.some(s => s.name === name); }
+function palAux(pal, name) { return pal && (pal.minor.some(s => s.startsWith(name)) || pal.bad.some(s => s.startsWith(name))); }
+function palHasHua(pal, name, hua) { return pal && pal.major.some(s => s.name === name && s.hua === hua); }
+function palThree(pal) { return [pal.idx, (pal.idx + 6) % 12, (pal.idx + 4) % 12, (pal.idx + 8) % 12].map(i => currentChart.palaces[i]); }
+function palAnyThree(pal, name) { return palThree(pal).some(q => palHas(q, name) || palAux(q, name)); }
+function palByZhi(z) { return currentChart.palaces.find(p => p.zhi === z); }
+function palByTitle(t) { return currentChart.palaces.find(p => p.title === t); }
+
+const LB_STARS = {
+  "紫微": "陸斌兆說紫微是帝曜，分三類看：得百官朝拱為賢明之君，群臣遠離為勞累的孤君，見火鈴羊陀空劫則容易性格暴烈、人生艱苦辛勞。百官共有十八顆，左輔右弼最增領導力，天魁天鉞最增機遇。",
+  "天機": "陸斌兆說天機是謀臣軍師，機變多端，好動好勤好學，但容易見異思遷博而不精，最喜科文諸曜（文昌、文曲、化科、天才、龍池、鳳閣）相會，才智才有發揮空間。",
+  "太陽": "陸斌兆說太陽是中天主星，化貴，為父星及子星，女命為父星、夫星及子星。宜日生人（寅卯辰巳午未時），不宜夜生人。在事業宮性質最優良，比在命宮還好。",
+  "武曲": "陸斌兆說武曲是求財之星，積極奮鬥；天府是儲財之星，不主生財；太陰主計劃生財，運籌帷幄。武曲最喜化祿，最忌化忌，但用金屬利器生財者化忌反而不一定失敗。",
+  "天同": "陸斌兆說天同是福星，福為辛勞過後的清福。午宮見擎羊為馬頭帶箭格，主為國效勞掌握兵符大權，現代亦能在工業實業中闖出局面。",
+  "廉貞": "陸斌兆說廉貞是次桃花，化囚，輕佻幽默風趣，重男女感情之樂。廉貞七殺未宮同度為雄宿乾元格，陰火鍛煉陰金。",
+  "天府": "陸斌兆說天府是財帛的庫府，儲財保守穩定。紫微天府同度得六吉會照稱為君臣相會，主大富大貴，但兩曜一主進攻一主保守，魄力有餘決斷不足，較適宜擔任公職統領部門。",
+  "太陰": "陸斌兆說太陰是月之精，化富，為母星妻星女星，喜夜生人。最喜化祿化權化科祿存會照，太陰主富主藏主靜，與化祿祿存氣味相投。",
+  "貪狼": "陸斌兆說貪狼是正桃花，遇火鈴為火貪格或鈴貪格，主財祿豐厚有突破性發展，辰戌為上格，丑未次之。見羊陀化忌則容易橫發橫破，先得後失。",
+  "巨門": "陸斌兆說巨門化暗，主口舌是非明爭暗鬥，最喜化權為人師表。巨門與太陽相會是最佳結構，但太陽必須入廟乘旺才吉。",
+  "天相": "陸斌兆說天相化印，能善能惡，視執印人而定，逢吉則吉遇凶則凶。夾宮比三方四正重要，化祿天梁夾為財蔭夾印主富貴，化忌擎羊夾為刑忌夾印要留意刑傷。",
+  "天梁": "陸斌兆說天梁化蔭，主壽，解厄制化。命身宮主有名士風味，隨便懶散拖延，但逢凶化吉遇難呈祥，一生每多災險。天梁太陽卯宮日照雷門遠優於酉宮。",
+  "七殺": "陸斌兆說七殺是大將星曜，佐助紫微天府。七殺寅宮獨坐紫微天府申宮拱照為仰斗格，七殺申宮獨坐紫微天府寅宮拱照為朝斗格，主貴人提攜，宜實業工廠發展。",
+  "破軍": "陸斌兆說破軍是先鋒敢死隊，破壞而後建設，去舊換新。破軍化祿稱為有根，後隊補充接濟源源不絕。最喜自身化祿，最畏化忌。"
+};
+
+function lubinzhaoAnalysis() {
+  const P = currentChart.palaces;
+  const out = [];
+  const ming = palByTitle("命宮");
+  const shen = P[currentChart.shenPos];
+  const seen = new Set();
+  [ming, shen].forEach(pal => {
+    pal.major.forEach(s => {
+      if (LB_STARS[s.name] && !seen.has(s.name)) {
+        seen.add(s.name);
+        out.push({ title: s.name + "（陸斌兆）", text: LB_STARS[s.name] });
+      }
+    });
+  });
+  // 紫微三類
+  if (palHas(ming, "紫微")) {
+    const baiGuan = ["左輔", "右弼", "文昌", "文曲", "天魁", "天鉞", "祿存", "天馬"].filter(n => palAnyThree(ming, n)).length;
+    const badMeet = ["火星", "鈴星", "擎羊", "陀羅", "地劫", "天空"].some(n => palAnyThree(ming, n));
+    if (baiGuan >= 3) {
+      out.push({ title: "紫微賢明之君（陸斌兆）", text: "紫微得百官朝拱（三合會照左輔、右弼、文昌、文曲、天魁、天鉞、祿存、天馬），為賢明之君，最能表現帝曜的威勢和魄力，領導能力強，事業容易有傑出表現。" });
+    } else if (baiGuan === 0 && !badMeet) {
+      out.push({ title: "紫微群臣遠離（陸斌兆）", text: "紫微不見吉星，只是光頭的一個紫微，稱為群臣遠離，凡事親力親為，成就又不大，事倍功半，人緣也比較差，宜多借重他人助力。" });
+    }
+    if (badMeet) {
+      out.push({ title: "紫微見煞（陸斌兆）", text: "紫微會火鈴羊陀空劫，容易性格暴烈自私、手段激烈，人生較艱苦辛勞，不得安閒，想法也容易不隨俗，精神上比較孤獨，宜多修養、少衝動。" });
+    }
+  }
+  // 雄宿乾元格與廉貞清白格
+  if (palHas(ming, "廉貞") && palHas(ming, "七殺") && ming.zhi === "未") {
+    out.push({ title: "雄宿乾元格（陸斌兆）", text: "廉貞七殺在未宮同度，見化祿化權化科無煞忌沖會，為雄宿乾元格，陰火鍛煉陰金，魄力雄厚，事業心強。" });
+  }
+  if (palHas(ming, "廉貞") && ming.zhi === "申" && palHas(palByTitle("夫妻"), "七殺") && palByTitle("夫妻").zhi === "午") {
+    out.push({ title: "雄宿乾元格辨正（陸斌兆）", text: "廉貞在申宮獨坐、七殺在夫妻宮午宮，有人說這也是雄宿乾元格，但陸斌兆反對此說，因為夫妻宮和個人品稟潛能無關，不能說是命宮的陰火冶煉夫妻宮的陰金，所以不入格，宜看廉貞清白格。" });
+  }
+  if (palHas(ming, "廉貞") && ming.zhi === "寅" && currentChart.yearGan === "甲") {
+    out.push({ title: "廉貞清白格（陸斌兆）", text: "甲年生人，廉貞在寅宮守命，廉貞化祿且祿存同度，為清白上格，事業鼎盛，有氣魄，可富可貴，而不落於好色風流的陷阱中。" });
+  }
+  if (palHas(ming, "廉貞") && ming.zhi === "寅" && ["丙", "辛", "乙", "戊"].includes(currentChart.yearGan)) {
+    out.push({ title: "廉貞清白格（陸斌兆）", text: "廉貞在寅宮守命，見擎羊或陀羅，借助羊陀之煞氣增加人生艱苦，不流於好色懈怠，而是積權奮鬥，所以屬清白格。" });
+  }
+  if (palHas(ming, "廉貞") && ming.zhi === "申" && ["己", "庚", "癸"].includes(currentChart.yearGan)) {
+    out.push({ title: "廉貞清白格（陸斌兆）", text: "廉貞在申宮守命，得祿存同度或拱照，屬清白格，集中精神於開創事業，無暇玩弄男女私情。" });
+  }
+  // 君臣相會
+  if (palHas(ming, "紫微") && palHas(ming, "天府")) {
+    const jiCount = ["左輔", "右弼", "天魁", "天鉞", "文昌", "文曲", "天相", "武曲"].filter(n => palAnyThree(ming, n)).length;
+    if (jiCount >= 3) {
+      out.push({ title: "君臣相會格（陸斌兆）", text: "紫微天府同度，得左輔右弼天相武曲文昌文曲天魁天鉞會照，稱為君臣相會，主大富大貴。但陸斌兆提醒，紫微天府性質矛盾，一主進攻一主保守，魄力有餘決斷不足，較適宜擔任公職統領部門。" });
+    }
+  }
+  // 太陰宮名
+  const taiyinPal = P.find(p => palHas(p, "太陰"));
+  if (taiyinPal) {
+    if (taiyinPal.zhi === "亥") out.push({ title: "太陰月朗天明（陸斌兆）", text: "太陰在亥宮，名為月朗天明，主大富，或得意外財，多計謀，善策劃。" });
+    else if (taiyinPal.zhi === "戌") out.push({ title: "太陰月照寒潭（陸斌兆）", text: "太陰在戌宮，名為天助，是月照寒潭格，正是玉兔揚輝的時候，為上格。" });
+    else if (taiyinPal.zhi === "子") out.push({ title: "太陰天姬（陸斌兆）", text: "太陰在子宮，名為天姬，女命榮華，男命富貴，有人緣，深思慮，善計謀。" });
+    else if (taiyinPal.zhi === "辰" && ["文昌", "擎羊", "陀羅"].some(n => palAnyThree(taiyinPal, n))) {
+      out.push({ title: "太陰陰精入土格（陸斌兆）", text: "太陰在辰宮，會屬金星曜（文昌、擎羊、陀羅），若再見三吉化，為陰精入土格，可掌握軍警大權，在艱苦中有成，亦宜經營實業。" });
+    }
+  }
+  // 太陽宮名與日夜生人
+  const taiyangPal = P.find(p => palHas(p, "太陽"));
+  if (taiyangPal) {
+    const sunNames = { "寅": "天桑，旭日正當東昇，主為人福厚名顯", "卯": "天烏，主為人英明俊偉，有大丈夫氣概，多藝多才", "辰": "天爽，日出龍門，主人少年顯達，權名遠揚", "午": "日麗中天，主人福厚祿重，志高氣壯", "亥": "玉璽，日月反背，反成大局，少年立功勳" };
+    if (sunNames[taiyangPal.zhi]) {
+      out.push({ title: "太陽" + taiyangPal.zhi + "宮（陸斌兆）", text: "太陽在" + taiyangPal.zhi + "宮，名為" + sunNames[taiyangPal.zhi] + "。" });
+    }
+    if (palHas(ming, "太陽")) {
+      const dayBorn = [2, 3, 4, 5, 6, 7].includes(currentChart.hourIdx);
+      out.push({ title: "太陽日夜生人（陸斌兆）", text: dayBorn ? "太陽守命的日生人（寅卯辰巳午未時出生），人生比夜生人更有活力，刑傷克害也較小。" : "太陽守命的夜生人（申酉戌亥子丑時出生），太陽光輝不足，宜多借重吉星吉化，活力與刑傷方面要多留意。" });
+    }
+    if (palHas(palByTitle("官祿"), "太陽")) {
+      out.push({ title: "太陽在事業宮（陸斌兆）", text: "太陽為官祿主，在事業宮性質最優良，比在命宮還好，因為在命宮多多少少對男親有點刑克，在事業宮則同時得太陽的好處，卻沒有太陽的缺點。" });
+    }
+  }
+  // 馬頭帶箭
+  const wuPal = palByZhi("午");
+  const ziPal = palByZhi("子");
+  if (ming.zhi === "午" && ming.major.length === 0 && palAux(ming, "擎羊") && palHasHua(ziPal, "天同", "化祿") && palHas(ziPal, "太陰")) {
+    out.push({ title: "馬頭帶箭格正格（陸斌兆）", text: "命宮在午宮無正曜，只有擎羊獨守，對宮天同化祿太陰同度，為馬頭帶箭格的正格，主為國效勞掌握兵符大權，現代亦能在工業實業中闖出局面，勞而有成。" });
+  } else if (palHasHua(wuPal, "天同", "化祿") && palHas(wuPal, "太陰") && palAux(wuPal, "擎羊")) {
+    out.push({ title: "馬頭帶箭格偏格（陸斌兆）", text: "午宮天同化祿太陰擎羊同度，為馬頭帶箭格的偏格，主為國效勞掌握兵符大權，現代亦能在工業實業中闖出局面。" });
+  } else if (palHasHua(wuPal, "貪狼", "化祿") && palAux(wuPal, "擎羊")) {
+    out.push({ title: "馬頭帶箭格偏格（陸斌兆）", text: "午宮貪狼化祿擎羊同度，為馬頭帶箭格的偏格，主掌握軍權，亦能在工業實業中闖出局面。" });
+  }
+  // 天同反背
+  if (currentChart.yearGan === "丁" && ming.zhi === "辰" && palHasHua(ming, "天同", "化權") && palAnyThree(ming, "太陰") && palHasHua(palThree(ming)[1], "太陰", "化祿")) {
+    out.push({ title: "天同反背格（陸斌兆）", text: "丁年生人，命宮在辰，天同化權，見太陰化祿、天機化科、巨門化忌，主經歷困苦艱難考驗而有大成就，否極泰來。" });
+  }
+  // 貪狼格局
+  const tanPal = P.find(p => palHas(p, "貪狼"));
+  if (tanPal) {
+    if (palAux(tanPal, "火星") || palAux(tanPal, "鈴星")) {
+      const which = palAux(tanPal, "火星") ? "火貪格" : "鈴貪格";
+      const grade = (tanPal.zhi === "辰" || tanPal.zhi === "戌") ? "為上格" : ((tanPal.zhi === "丑" || tanPal.zhi === "未") ? "為次格" : "");
+      const badWarn = (palAux(tanPal, "擎羊") || palAux(tanPal, "陀羅") || tanPal.major.some(s => s.hua === "化忌")) ? "但三方見羊陀化忌，則要防橫發橫破，先得後失，尤其不利投機。" : "";
+      out.push({ title: which + "（陸斌兆）", text: "貪狼遇" + (palAux(tanPal, "火星") ? "火星" : "鈴星") + "，主財祿豐厚有突破性發展，" + grade + "，火貪格比鈴貪格為佳。" + badWarn });
+    }
+    if (tanPal.zhi === "亥" && palHas(tanPal, "廉貞") && palAux(tanPal, "陀羅")) {
+      out.push({ title: "泛水桃花（陸斌兆）", text: "亥宮廉貞貪狼陀羅同度，稱為泛水桃花，主因色招災，宜潔身自愛，感情上多謹慎。" });
+    }
+    if (tanPal.zhi === "子" && tanPal.major.length === 1 && palAux(tanPal, "擎羊")) {
+      out.push({ title: "泛水桃花（陸斌兆）", text: "子宮貪狼獨坐擎羊同度，稱為泛水桃花，主因色招災，宜潔身自愛，感情上多謹慎。" });
+    }
+    if (tanPal.zhi === "寅" && tanPal.major.length === 1 && palAux(tanPal, "陀羅")) {
+      out.push({ title: "風流綵杖（陸斌兆）", text: "寅宮貪狼獨坐陀羅同度，稱為風流綵杖，主因色招災，但當中帶有感情成分，宜多謹慎。" });
+    }
+    if (palHas(tanPal, "紫微")) {
+      out.push({ title: "桃花犯主（陸斌兆）", text: "紫微貪狼同度，稱為桃花犯主，桃花性質受帝曜控制，暴發的性質受到約制；若再見擎羊陀羅，則容易迷花戀色，宜多留意。" });
+    }
+    if (palAnyThree(tanPal, "武曲")) {
+      out.push({ title: "貪狼武曲先貧後富（陸斌兆）", text: "貪狼會武曲，有先貧後富的性質，早歲艱苦，經奮鬥而後有成，三十歲後可發。" });
+    }
+  }
+  // 石中隱玉
+  if (palHas(ming, "巨門") && (ming.zhi === "子" || ming.zhi === "午")) {
+    const top = palHasHua(ming, "巨門", "化權") || palHasHua(ming, "巨門", "化祿") ? "化權或化祿為上格" : (palAux(ming, "祿存") ? "祿存同宮為次格" : "");
+    out.push({ title: "石中隱玉格（陸斌兆）", text: "巨門在子午二宮，稱為石中隱玉格，才華藏而不露，必須花時間相處和觀察才能發掘優點。" + top + "，可富貴雙全，但以不走最高峰為宜，寧可居副手手握實權。" });
+  }
+  // 巨門太陽
+  if (palHas(ming, "巨門") && palHas(ming, "太陽")) {
+    if (ming.zhi === "寅") out.push({ title: "太陽巨門寅宮（陸斌兆）", text: "太陽巨門在寅宮同度為上格，旭日東昇之象，命造有大氣魄，有恆心，可以成就大事業，更見諸吉曜吉化尤佳，亦利於在外國人的圈子中成名獲益。" });
+    else if (ming.zhi === "申") out.push({ title: "太陽巨門申宮（陸斌兆）", text: "太陽巨門在申宮同度，雖吉，但嫌欠缺恆心，做事容易三分鐘熱度，早年反有一點成績，只是不能繼續進步，宜培養恆心。" });
+  }
+  // 天相夾印
+  const xiangPal = P.find(p => palHas(p, "天相"));
+  if (xiangPal) {
+    const nb = [P[(xiangPal.idx + 11) % 12], P[(xiangPal.idx + 1) % 12]];
+    const hasLiang = nb.some(q => palHas(q, "天梁"));
+    const hasLu = nb.some(q => q.major.some(s => s.hua === "化祿"));
+    const hasJi = nb.some(q => q.major.some(s => s.hua === "化忌"));
+    const hasYang = nb.some(q => palAux(q, "擎羊"));
+    if (hasLiang && hasLu) {
+      out.push({ title: "財蔭夾印格（陸斌兆）", text: "天相受化祿和天梁在左右鄰宮相夾，稱為財蔭夾印格，主富貴榮華享受快樂，正宗為巨門化祿夾宮。" });
+    }
+    if (hasJi && hasYang) {
+      out.push({ title: "刑忌夾印格（陸斌兆）", text: "天相受化忌和擎羊夾宮，稱為刑忌夾印格，主刑傷克害災厄破敗，見火鈴空劫天刑大耗更要留意，須視大限流年而定，不可一概而論。" });
+    }
+  }
+  // 天梁太陽
+  const liangTaiyang = P.find(p => palHas(p, "天梁") && palHas(p, "太陽"));
+  if (liangTaiyang) {
+    if (liangTaiyang.zhi === "卯") out.push({ title: "太陽天梁卯宮（陸斌兆）", text: "太陽天梁在卯宮，為日照雷門，陽光正漸漸熾熱，前景遠大，二曜都是貴星，主名不主利，宜專業工作成名，最喜文昌文曲天才化科龍池鳳閣。" });
+    else if (liangTaiyang.zhi === "酉") out.push({ title: "太陽天梁酉宮（陸斌兆）", text: "太陽天梁在酉宮，日落西山，已經漸漸失輝，學有所成，但聲名遠非卯宮之盛，宜專業工作成名。" });
+  }
+  if (palHas(ming, "天梁") && (ming.zhi === "午" || ming.zhi === "未")) {
+    out.push({ title: "天梁午未宮（陸斌兆）", text: "天梁在午宮或未宮，主性情爽直，喜指示他人之錯誤，鋒芒太露。見吉星為政清廉經商誠實，見煞星或祿存同度則不宜批評他人，否則易遭他人怨忌。" });
+  }
+  // 七殺仰斗朝斗
+  const qiPal = P.find(p => palHas(p, "七殺"));
+  if (qiPal) {
+    if (qiPal.zhi === "寅" && palHas(palByZhi("申"), "紫微") && palHas(palByZhi("申"), "天府")) {
+      out.push({ title: "七殺仰斗格（陸斌兆）", text: "七殺在寅宮獨坐，紫微天府在申宮拱照，稱為七殺仰斗格，主貴人提攜，宜實業工廠發展。" });
+    }
+    if (qiPal.zhi === "申" && palHas(palByZhi("寅"), "紫微") && palHas(palByZhi("寅"), "天府")) {
+      out.push({ title: "七殺朝斗格（陸斌兆）", text: "七殺在申宮獨坐，紫微天府在寅宮拱照，稱為七殺朝斗格，主貴人提攜，宜實業工廠發展。" });
+    }
+    if (palHas(qiPal, "廉貞") && qiPal.zhi === "午") {
+      out.push({ title: "雄宿乾元格（陸斌兆）", text: "七殺在午宮守命，廉貞在申宮守福德，亦屬雄宿乾元格，以心性之火燒煉命格之金，可以說得通。" });
+    }
+  }
+  // 破軍
+  const poPal = P.find(p => palHas(p, "破軍"));
+  if (poPal) {
+    if ((poPal.zhi === "子" || poPal.zhi === "午") && poPal.major.length === 1 && poPal.major.some(s => s.hua === "化祿" || s.hua === "化權" || s.hua === "化科") && !["火星", "鈴星", "擎羊", "陀羅", "地劫", "天空"].some(n => palAnyThree(poPal, n))) {
+      out.push({ title: "英星入廟格（陸斌兆）", text: "破軍在子午二宮獨坐入廟，得吉化，三方四正不見煞忌，稱為英星入廟格，主突破有成而得富貴。" });
+    }
+    if (palHas(poPal, "紫微") && poPal.zhi === "未") {
+      out.push({ title: "紫微破軍未宮（陸斌兆）", text: "紫微破軍在未宮同度，紫微入廟破軍也入廟，大吉大利，突破開創之力極強，更會吉曜吉化，可以大富大貴。" });
+    }
+    if (poPal.major.length === 1 && (poPal.zhi === "辰" || poPal.zhi === "戌")) {
+      out.push({ title: "破軍辰戌宮（陸斌兆）", text: "破軍在辰戌宮獨坐，對宮紫微天相拱照，主精神壓力較大，宜心境平和，則可解決很多精神上、健康上、人事上的問題。" });
+    }
+    if (palHas(poPal, "武曲") && poPal.zhi === "巳" && palHasHua(poPal, "破軍", "化祿")) {
+      out.push({ title: "武曲破軍巳宮（陸斌兆）", text: "武曲破軍在巳宮同度，破軍化祿，主群雄敬服，立威邊夷。" });
+    }
+  }
+  // 武曲
+  const wuPal2 = P.find(p => palHas(p, "武曲"));
+  if (wuPal2) {
+    if (wuPal2.major.length === 1 && (wuPal2.zhi === "辰" || wuPal2.zhi === "戌")) {
+      out.push({ title: "武曲辰戌獨坐（陸斌兆）", text: "武曲在辰戌二宮獨坐入廟，最容易成上格，財源最為豐厚，容易建立名聲，會輔弼魁鉞昌曲及三吉化最是上格。" });
+    }
+    if (palHas(wuPal2, "破軍") && (wuPal2.zhi === "巳" || wuPal2.zhi === "亥")) {
+      out.push({ title: "武曲破軍巳亥宮（陸斌兆）", text: "武曲破軍在巳亥宮同度，星系力量較弱，宜培養一技之長，有專門技能則一生不憂，在哪裡都能生活順遂。" });
+    }
+    if (palHasHua(ming, "武曲", "化忌")) {
+      out.push({ title: "武曲化忌在命宮（陸斌兆）", text: "武曲化忌在命宮，最不宜從事財務、經濟、金融投資等生意；但若是利用金屬利器生財，如軍警、工業實業、保安等，反而不一定失敗，甚至可能以武曲化忌為事業順利的徵兆。" });
+    }
+  }
+  if (out.length === 0) {
+    out.push({ title: "陸斌兆", text: "命宮身宮沒有陸斌兆特別點出的星系組合，請參考各宮解讀與大限流年。" });
+  }
+  return out;
+}
+
+const MING_FLY = {
+  "命宮": { "化祿": "聰明清秀，人緣佳，衣食不缺，樂天命，好客好學藝，助人為樂。", "化權": "自視高任性，機智有才幹，主觀強，愛出風頭，做事有責任。", "化科": "聰明清秀，人緣佳，衣食不缺，樂天命，好客好學藝，助人為樂。", "化忌": "坎坷不順，固執己見，心煩，易犯小人，少運不佳，四十歲前守財不牢。" },
+  "兄弟": { "化祿": "相處不錯，好客喜廣交朋友。", "化權": "多爭執，喜管束兄弟。", "化科": "相處不錯，好客喜廣交朋友。", "化忌": "較無緣不易溝通，欠債忌，宜精神來往，不利金錢物質來往，若來往易損財。" },
+  "夫妻": { "化祿": "相處不錯互相尊重，祿為給對方。", "化權": "主爭執，喜管束對方，給對方施壓力。", "化科": "相處不錯互相尊重，科偏向惜情珍惜對方。", "化忌": "虧欠對方，多餘的關心，愛惜太太，不重事業重夫妻，易有口角。" },
+  "子女": { "化祿": "與子女相處不錯互相尊重，重交際應酬，適合公關行業。", "化權": "管束子女不易溝通，主張以柔克剛。", "化科": "與子女相處不錯互相尊重，重交際應酬。", "化忌": "關心子女，欠子女債，欠桃花債，不宜股東，與子女不易溝通。" },
+  "財帛": { "化祿": "重賺錢，較吉，賺得到錢。", "化權": "重賺錢，較吉，賺得到錢。", "化科": "重賺錢，較吉，賺得到錢。", "化忌": "賺錢辛苦，無享受，賺不到錢。" },
+  "疾厄": { "化祿": "能者多勞，不能清閒。", "化權": "能者多勞，不能清閒，責任重無法清閒。", "化科": "能者多勞，不能清閒。", "化忌": "自愛型，心結打不開，自己虧欠自己，主觀強孤高。" },
+  "遷移": { "化祿": "喜出外，易出外，易得人緣貴人桃花，有食祿。", "化權": "出外不順，易有是非，注意意外災厄。", "化科": "喜出外，易出外，易得人緣貴人桃花，有食祿。", "化忌": "出外不順，易有是非，注意意外災厄。" },
+  "奴僕": { "化祿": "較好。", "化權": "多是非爭執，喜管束朋友。", "化科": "較好。", "化忌": "多是非爭執，喜管束朋友。" },
+  "官祿": { "化祿": "比較順利，輕鬆行業。", "化權": "工作上責任重，或有陞遷象。", "化科": "比較順利，輕鬆行業。", "化忌": "沖夫妻，夫妻易聚少離多，重事業不重夫妻，事業障礙多難實現，上班不易陞遷。" },
+  "田宅": { "化祿": "在家裡較清閒，重食祿，喜在家。", "化權": "在家無法清閒，勞碌付出，掌權當老大，家族成員相處易爭執。", "化科": "在家裡較清閒，重食祿，喜在家。", "化忌": "家務事多，較有是非口角，在家心情較煩。" },
+  "福德": { "化祿": "有享受，重精神食祿，重面子。", "化權": "有主觀，較操勞，能者多勞，高級享受。", "化科": "有享受，重精神食祿，重面子。", "化忌": "無法享受，損財，勞心。" },
+  "父母": { "化祿": "孝敬父母長輩，對父母好，尊敬上司。", "化權": "管束父母，對父母不敬，給父母上司壓力。", "化科": "孝敬父母長輩，對父母好，尊敬上司。", "化忌": "關心父母，依賴父母，相處易有是非，虧欠父母。" }
+};
+
+const LAIYIN_TEXT = {
+  "命宮": "靠自己，自己操縱命運好壞。",
+  "兄弟": "靠兄弟或眾生，須借他人力量。",
+  "夫妻": "靠夫妻；未婚借人緣桃花，廣結人緣。",
+  "子女": "借公關人緣，易有外緣干擾，多應酬。",
+  "財帛": "自立格，四化喜入內局實，外局虛。",
+  "疾厄": "自立格，自己操縱命運。",
+  "遷移": "出外，靠公關人緣。",
+  "奴僕": "借眾生緣，借他人力量，寄人籬下格，要看人臉色，要懂得廣結眾生緣。",
+  "官祿": "自力格，喜入內局，易有外緣干擾。",
+  "田宅": "靠自己及祖蔭，入內局佳有祖蔭，外局不佳沒祖蔭。",
+  "福德": "靠自己及祖蔭。",
+  "父母": "靠上司長輩或父母袒蔭，要廣結上司長輩之緣，入內局得父母之蔭，入外局不佳。"
+};
+
+function sihuaFeigongAnalysis(lnSiHua) {
+  const P = currentChart.palaces;
+  const out = [];
+  const ming = palByTitle("命宮");
+  // 命宮四化飛入十二宮
+  const mingHua = SI_HUA_TABLE[ming.gan];
+  const huaNames = ["化祿", "化權", "化科", "化忌"];
+  mingHua.forEach((star, i) => {
+    const target = palaceOfStar(star);
+    if (target && MING_FLY[target.title]) {
+      out.push({ title: "命宮四化" + huaNames[i] + "入" + target.title + "宮（四化飛宮）", text: "命宮宮干" + ming.gan + "干，" + star + huaNames[i] + "落在" + target.title + "（" + target.gan + target.zhi + "宮）。" + MING_FLY[target.title][huaNames[i]] });
+    }
+  });
+  // 來因宮
+  const order = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 0, 1];
+  let laiyin = null;
+  for (const idx of order) {
+    if (P[idx].gan === currentChart.yearGan) { laiyin = P[idx]; break; }
+  }
+  if (laiyin) {
+    out.push({ title: "來因宮在" + laiyin.title + "（四化飛宮）", text: "生年天干" + currentChart.yearGan + "干所在的宮為來因宮，落在" + laiyin.title + "（" + laiyin.gan + laiyin.zhi + "宮）。" + (LAIYIN_TEXT[laiyin.title] || "") + "論命先看生年四化之來因宮，再看大限四化，最後看流年四化。" });
+  }
+  // 前世緣：生年四化著落點生肖
+  const birthHua = SI_HUA_TABLE[currentChart.yearGan];
+  const qianParts = [];
+  birthHua.forEach((star, i) => {
+    const target = palaceOfStar(star);
+    if (target) qianParts.push(star + huaNames[i] + "落在" + target.title + "（" + target.zhi + SHENGXIAO[target.zhi] + "）");
+  });
+  if (qianParts.length) {
+    out.push({ title: "前世緣（四化飛宮）", text: "依《四化飛宮》的說法，生年四化著落點的生肖屬前世緣：" + qianParts.join("、") + "。生年天干來因宮著落點的生肖也屬前世緣。前世因果的說法主張化孽海為善緣，多結善緣。" });
+  }
+  // 殺破狼格
+  const mingThree = palThree(ming);
+  const splCount = ["紫微", "破軍", "七殺", "貪狼"].filter(n => mingThree.some(q => palHas(q, n))).length;
+  if (splCount >= 3) {
+    out.push({ title: "殺破狼格（四化飛宮）", text: "命宮三合會照紫微、破軍、七殺、貪狼，稱為殺破狼格，作事有衝勁有魄力，喜愛當老闆，不喜歡一般的上班，容易先做了再說，逢生年權加強。" });
+  }
+  // 生年祿忌內外
+  const luStar = birthHua[0], jiStar = birthHua[3];
+  const luPal = palaceOfStar(luStar), jiPal = palaceOfStar(jiStar);
+  if (luPal && jiPal) {
+    const luNei = NEI_PALACES.includes(luPal.title), jiNei = NEI_PALACES.includes(jiPal.title);
+    if (luPal.idx === jiPal.idx) {
+      out.push({ title: "生年祿忌同宮（四化飛宮）", text: "生年化祿與化忌同在" + luPal.title + "，祿忌同宮為雙忌論，不好不利，宜參考大限。" });
+    } else if (!luNei && jiNei) {
+      out.push({ title: "生年祿忌內外（四化飛宮）", text: "生年化祿" + luStar + "在外局" + luPal.title + "，化忌" + jiStar + "在內局" + jiPal.title + "，祿在外忌在內為實有，是富格。" });
+    } else if (luNei && !jiNei) {
+      out.push({ title: "生年祿忌內外（四化飛宮）", text: "生年化祿" + luStar + "在內局" + luPal.title + "，化忌" + jiStar + "在外局" + jiPal.title + "，祿在內忌在外為虛空，宜留意財來財去。" });
+    }
+  }
+  // 祿存節儉
+  const luCunPal = palaceOfStar("祿存");
+  if (luCunPal) {
+    const whoMap = { "命宮": "本人", "福德": "本人", "疾厄": "本人", "夫妻": "夫妻", "父母": "父母", "兄弟": "兄弟", "子女": "子女" };
+    const who = whoMap[luCunPal.title] || ("本人在" + luCunPal.title + "方面");
+    out.push({ title: "祿存星（四化飛宮）", text: "祿存星在" + luCunPal.title + "，祿存屬節儉，為財王星，不主偏財，主" + who + "較節儉，守財，辛勞節儉，因賺錢較辛勞，故主節儉。" });
+  }
+  // 夫妻宮四化看配偶職業
+  const fuqi = palByTitle("夫妻");
+  if (fuqi) {
+    const fuHua = SI_HUA_TABLE[fuqi.gan];
+    const jobMap = { "父母": "公家機構上班", "疾厄": "私人機構上班或自由業", "子女": "公關行業、教育人員行業、外動之工作", "田宅": "店面行業，內勤工作" };
+    fuHua.forEach((star, i) => {
+      const target = palaceOfStar(star);
+      if (target && jobMap[target.title]) {
+        out.push({ title: "夫妻宮四化看配偶職業（四化飛宮）", text: "夫妻宮宮干" + fuqi.gan + "干，" + star + huaNames[i] + "落在" + target.title + "，配偶容易從事" + jobMap[target.title] + "。" });
+      }
+    });
+    if (["甲", "乙"].includes(fuqi.gan)) {
+      out.push({ title: "夫妻宮甲乙干（四化飛宮）", text: "夫妻宮坐甲干或乙干，初戀不易結合，宜多留意。" });
+    }
+    if (fuqi.gan === "庚") {
+      out.push({ title: "夫妻宮庚干（四化飛宮）", text: "夫妻宮坐庚干，容易有結過婚或有婚姻對待或離婚的情形，結婚後有外遇及桃花，或結婚對象為年長者，宜多留意。" });
+    }
+    if (palAux(fuqi, "地劫") || palAux(fuqi, "天空") || palAux(palByTitle("官祿"), "地劫") || palAux(palByTitle("官祿"), "天空")) {
+      out.push({ title: "夫妻官祿見空劫（四化飛宮）", text: "夫妻宮或官祿宮有地空地劫，婚姻容易受劫，主張找的對象為長子、長女及有宗教信仰。" });
+    }
+  }
+  // 財帛宮四化看賺錢實虛
+  const caibo = palByTitle("財帛");
+  if (caibo) {
+    const cbHua = SI_HUA_TABLE[caibo.gan];
+    cbHua.forEach((star, i) => {
+      const target = palaceOfStar(star);
+      if (target) {
+        const shiXu = NEI_PALACES.includes(target.title) ? "入六內為實" : "入六外為虛";
+        out.push({ title: "財帛宮四化" + huaNames[i] + "入" + target.title + "宮（四化飛宮）", text: "財帛宮宮干" + caibo.gan + "干，" + star + huaNames[i] + "落在" + target.title + "，" + shiXu + "。" });
+      }
+    });
+  }
+  // 兄友線生年科祿
+  const xiongdi = palByTitle("兄弟"), nupu = palByTitle("奴僕");
+  const birthKeLu = [birthHua[0], birthHua[2]];
+  if ([xiongdi, nupu].some(p => p && birthKeLu.some(star => palaceOfStar(star) === p))) {
+    out.push({ title: "兄友線生年科祿（四化飛宮）", text: "兄友線有生年科、祿，宜服務業，好客惜情。" });
+  }
+  // 太陽太陰化忌流年
+  if (lnSiHua && (lnSiHua[3] === "太陽" || lnSiHua[3] === "太陰")) {
+    out.push({ title: "流年太陽太陰化忌（四化飛宮）", text: "今年流年化忌為" + lnSiHua[3] + "，太陽太陰主兒女私情，流年走到容易有失戀現象，感情上宜多留意。" });
+  }
+  // 命宮遷移宮天機太陰化祿喜歡旅遊
+  const qianyi = palByTitle("遷移");
+  if ((palHasHua(ming, "天機", "化祿") || palHasHua(ming, "太陰", "化祿") || palHasHua(qianyi, "天機", "化祿") || palHasHua(qianyi, "太陰", "化祿"))) {
+    out.push({ title: "天機太陰化祿喜旅遊（四化飛宮）", text: "命宮或遷移宮有天機或太陰化祿，喜歡旅遊，接近大自然，大限到同體論。" });
+  }
+  if (out.length === 0) {
+    out.push({ title: "四化飛宮", text: "命宮四化沒有特別點出的飛宮組合，請參考各宮解讀與大限流年。" });
+  }
+  return out;
+}
+
+function ziyunAnalysis(lnSiHua, dxPalaceIdx) {
+  const P = currentChart.palaces;
+  const out = [];
+  const ming = palByTitle("命宮");
+  const shen = P[currentChart.shenPos];
+  out.push({ title: "三層結構（紫雲派）", text: "紫雲派說斗數是三層結構：本命命盤是根本，是骨架；大限命盤是肌肉、神經；流年命盤是表面皮膚及五官。基本的第一層是本命命盤，而實際表現的是流年命盤所顯示的。" });
+  out.push({ title: "四化星的意義（紫雲派）", text: "化祿是順利、享受、得到；化權是堅定、執著、權力；化科是名聲、學問；化忌是困難、阻礙、不輕鬆。四化星的重點在化上，化是變成的意思，或是說加強某一方面的徵兆。" });
+  // 星群
+  const groups = { "紫微": "紫微、武曲、廉貞、天府、天相一組", "武曲": "紫微、武曲、廉貞、天府、天相一組", "廉貞": "紫微、武曲、廉貞、天府、天相一組", "天府": "紫微、武曲、廉貞、天府、天相一組", "天相": "紫微、武曲、廉貞、天府、天相一組", "貪狼": "貪狼、七殺、破軍一組", "七殺": "貪狼、七殺、破軍一組", "破軍": "貪狼、七殺、破軍一組", "天機": "天機、太陰、天同、天梁一組", "太陰": "天機、太陰、天同、天梁一組", "天同": "天機、太陰、天同、天梁一組", "天梁": "天機、太陰、天同、天梁一組", "太陽": "太陽、巨門一組", "巨門": "太陽、巨門一組" };
+  const mingStars = ming.major.map(s => s.name);
+  if (mingStars.length) {
+    out.push({ title: "命宮星群（紫雲派）", text: "命宮主星" + mingStars.join("、") + "屬於" + (groups[mingStars[0]] || "") + "。紫雲派說十四顆主星大致分成四組星群，第一組和第二組容易彼此同宮或會照，後兩組也有彼此會照的情形，三方四正要全面參考。" });
+  }
+  // 身宮加強修正
+  out.push({ title: "身宮的作用（紫雲派）", text: "身宮在" + shen.title + "，有加強作用或修正作用。加強作用是指一生所注意的重點就是在身宮的位置；修正作用是指個人的性格將逐漸隨年歲成長逐漸有身宮星曜特性轉變。" + (ming.major.length === 0 && shen.major.length > 0 ? "命宮是空的沒有十四主星，但身宮有星，可能早在二十餘歲，身宮星曜就會逐漸發生作用。" : "") });
+  out.push({ title: "宮位的意志（紫雲派）", text: "紫雲派說有些宮位可由自己意志決定，有些則是自然決定的。自然決定者如兄弟宮、子女宮、疾厄宮、僕役宮、父母宮；自己意志決定者如夫妻宮、財帛宮、遷移宮、事業宮、福德宮；出生無法決定但後來卻可以自由意志決定的是田宅宮。" });
+  // 格局發動需四化引動：巨門火星擎羊
+  const juPal = P.find(p => palHas(p, "巨門"));
+  if (juPal && palAnyThree(juPal, "火星") && palAnyThree(juPal, "擎羊")) {
+    const juJi = palThree(juPal).some(q => palHasHua(q, "巨門", "化忌"));
+    out.push({ title: "巨門火星擎羊（紫雲派）", text: juJi ? "巨門火星擎羊三星會照，又逢巨門化忌引動，容易說話尖酸刻薄，疑神疑鬼，不信任別人，愛挑毛病，宜多留意言語。" : "巨門火星擎羊三星會照，不逢化忌，主說話有力，敢言，常為眾人的意見領袖。紫雲派提醒，格局的發生效果要以四化星引動才算，否則也是沒有作用。" });
+  }
+  // 星曜階級現代觀
+  if (mingStars.some(n => ["七殺", "破軍", "貪狼"].includes(n))) {
+    out.push({ title: "殺破狼的現代看法（紫雲派）", text: "古賦把殺破狼看作最低階層販夫走卒，但紫雲派說今天來看，殺破狼可能反而比紫微天府者成就大，星性不該有絕對吉凶，吉凶是相對於所處的環境而言。" });
+  }
+  if (ming.major.length >= 0 && (palAux(ming, "地劫") || palAux(ming, "天空"))) {
+    out.push({ title: "命宮見空劫的現代看法（紫雲派）", text: "古賦認為命逢地劫地空為破格，但紫雲派說命中有劫空，對數字的領悟力或空間思考力多較好，對於數學物理等需抽象思考的學科反而有較出色的表現，適合充當智庫或創意點子的來源。" });
+  }
+  // 連的觀念：當前大限與下一大限化忌落點
+  const dxList = currentChart.daxianList;
+  const curIdx = dxList.findIndex(d => d.palaceIdx === dxPalaceIdx);
+  if (curIdx >= 0 && curIdx + 1 < dxList.length) {
+    const curGan = P[dxList[curIdx].palaceIdx].gan;
+    const nextGan = P[dxList[curIdx + 1].palaceIdx].gan;
+    const curJi = palaceOfStar(SI_HUA_TABLE[curGan][3]);
+    const nextJi = palaceOfStar(SI_HUA_TABLE[nextGan][3]);
+    const curLu = palaceOfStar(SI_HUA_TABLE[curGan][0]);
+    const nextLu = palaceOfStar(SI_HUA_TABLE[nextGan][0]);
+    if (curJi && nextJi && curJi.idx === nextJi.idx) {
+      out.push({ title: "連忌提醒（紫雲派）", text: "當前大限與下一個大限的化忌都落在" + curJi.title + "，紫雲派說宮位甚怕連忌作用，若在親情宮位方面則最易肇禍，宜提前留意該宮的變化。" });
+    }
+    if (curLu && nextLu && curLu.idx === nextLu.idx) {
+      out.push({ title: "連祿提醒（紫雲派）", text: "當前大限與下一個大限的化祿都落在" + curLu.title + "，紫雲派說一個宮位連續被化祿打到，有雪中送炭及錦上添花的作用。" });
+    }
+  }
+  // 重點宮位：流年四化引動最激烈的宮
+  if (lnSiHua) {
+    const focusParts = [];
+    lnSiHua.forEach((star, i) => {
+      const target = palaceOfStar(star);
+      if (target) focusParts.push(star + ["化祿", "化權", "化科", "化忌"][i] + "在" + target.title);
+    });
+    if (focusParts.length) {
+      out.push({ title: "今年重點宮位（紫雲派）", text: "今年流年四化：" + focusParts.join("、") + "。紫雲派說哪一個宮位被引動的情形較激烈，則以之為重點宮位；一個宮位若引動雙祿夾祿，八成是重點宮位。" });
+    }
+  }
+  // 時間觀念
+  out.push({ title: "時間的觀念（紫雲派）", text: "紫雲派說有些事是一生性的，例如父母、兄弟姊妹、子女、身體的體質，一生只能發生一次者，一旦被定位則無法有巨大的改變。十年二十年的事，例如感情婚姻、事業選擇、房屋居住，大限的宮位就十分重要。短期的事如求學、求職，流年變化很重要，頂多參考一下大限。" });
+  // 太歲入卦法說明
+  out.push({ title: "太歲入卦法（紫雲派）", text: "紫雲派說命盤上凡是和他人有關係時，必須要有此人的資料才能做合理的推算。太歲入卦法是以對方的生肖代入命盤，根據位置的三合、星曜性質、四化星來推定與命盤主人間的關係。本站目前只輸入一個人的生辰，若要看與某人的關係，請打電話預約諮詢。" });
+  // 星曜速記
+  const memo = { "紫微": "紫微用「自」字記：自製、自我、自尊、自重、自以為是。", "天機": "天機用「機」字記：機動、機靈、動機、靈機一動、臨機應變、機敏、機謀。", "破軍": "破軍用「奇」字記：奇怪、稀奇、奇計、奇人、奇特、奇兵、奇跡、出奇制勝。", "天梁": "天梁用「老」字記：老人、老氣、老成、老實、老謀深算、老練、敬老尊賢。" };
+  mingStars.forEach(n => {
+    if (memo[n]) out.push({ title: "星曜速記：" + n + "（紫雲派）", text: memo[n] });
+  });
+  return out;
+}
+
 function renderReport(dxPalaceIdx, lnYear, lnGan, lnZhiIdx, lnSiHua) {
   const keyPalaces = [
     { name: "命宮（先天個性與人生格局核心）", title: "命宮" },
@@ -1098,6 +1541,10 @@ function renderReport(dxPalaceIdx, lnYear, lnGan, lnZhiIdx, lnSiHua) {
   const earlyDx = dxList.slice(0, 2);
   const futureDx = curDxIdx >= 0 ? dxList.slice(curDxIdx + 1, curDxIdx + 3) : [];
   const starNames = (pal) => pal.major.map(s => s.name + (s.hua ? "（" + s.hua + "）" : "")).join("、") || "無正曜，借對宮星曜看";
+  const lbItems = lubinzhaoAnalysis();
+  const shItems = sihuaFeigongAnalysis(lnSiHua);
+  const zyItems = ziyunAnalysis(lnSiHua, dxPalaceIdx);
+  const qianshiItem = shItems.find(z => z.title.indexOf("前世緣") === 0);
 
   // 過去：先天格局與早年經歷
   html += `
@@ -1106,7 +1553,8 @@ function renderReport(dxPalaceIdx, lnYear, lnGan, lnZhiIdx, lnSiHua) {
       <p><strong>先天命宮落於「${mingPalace.gan}${mingPalace.zhi}」宮，主星有${starNames(mingPalace)}：</strong>這是與生俱來的性格與人生格局基礎。${getPalaceInterpretation(mingPalace.idx)}</p>
       <p><strong>身宮落於「${shenPalace.title}」，主星有${starNames(shenPalace)}：</strong>身宮代表後天努力的方向與中晚年重心，早年就開始發揮影響。</p>
       ${earlyDx.map(d => `<p><strong>早年大限 ${d.label}：</strong>大限落於「${currentChart.palaces[d.palaceIdx].title}」，主星有${starNames(currentChart.palaces[d.palaceIdx])}。這段時期是人生打基礎的階段，性格與習慣多半在這時成型。</p>`).join("")}
-      <p>關於前世，本站所依據的書籍沒有寫前世的說法，所以這一段只寫先天命格與早年經歷，不寫前世。</p>
+      ${qianshiItem ? `<p><strong>前世緣（四化飛宮）：</strong>${qianshiItem.text}</p>` : ""}
+      <p>關於前世，中州派與陸斌兆的書沒有寫前世的說法；《四化飛宮》有寫生年四化前世緣的說法，詳見下方四化飛宮看法一段。</p>
     </div>
   `;
 
@@ -1136,6 +1584,30 @@ function renderReport(dxPalaceIdx, lnYear, lnGan, lnZhiIdx, lnSiHua) {
     <div class="report-section">
       <h3>中州派看法</h3>
       ${zz.map(z => `<p><strong>${z.title}：</strong>${z.text}</p>`).join("")}
+    </div>
+  `;
+
+  // 陸斌兆看法
+  html += `
+    <div class="report-section">
+      <h3>陸斌兆看法</h3>
+      ${lbItems.map(z => `<p><strong>${z.title}：</strong>${z.text}</p>`).join("")}
+    </div>
+  `;
+
+  // 四化飛宮看法
+  html += `
+    <div class="report-section">
+      <h3>四化飛宮看法</h3>
+      ${shItems.map(z => `<p><strong>${z.title}：</strong>${z.text}</p>`).join("")}
+    </div>
+  `;
+
+  // 紫雲派看法
+  html += `
+    <div class="report-section">
+      <h3>紫雲派看法</h3>
+      ${zyItems.map(z => `<p><strong>${z.title}：</strong>${z.text}</p>`).join("")}
     </div>
   `;
 
