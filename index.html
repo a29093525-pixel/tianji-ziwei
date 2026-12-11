@@ -1941,6 +1941,28 @@ function copyReportText() {
 }
 
 initSelectors();
+
+// 旁白焦點管理：iOS 旁白選完下拉選單後，焦點有時會跳回頁面最上面。
+// 選完一個欄位後，等選單關閉，再把焦點移到下一個欄位，
+// 這樣旁白會接著唸下一個欄位，不會跳回最上面。
+// 農曆時，日之後先到閏月欄位，再到時辰。
+function advanceFocus(currentId, nextId) {
+  const cur = document.getElementById(currentId);
+  if (!cur) return;
+  cur.addEventListener("change", function () {
+    let next = nextId;
+    if (currentId === "birthDay" && document.getElementById("leapBox").style.display === "block") next = "isLeap";
+    const el = next ? document.getElementById(next) : null;
+    setTimeout(function () { if (el) el.focus(); else cur.focus(); }, 60);
+  });
+}
+advanceFocus("gender", "calType");
+advanceFocus("calType", "birthYear");
+advanceFocus("birthYear", "birthMonth");
+advanceFocus("birthMonth", "birthDay");
+advanceFocus("birthDay", "birthHour");
+advanceFocus("isLeap", "birthHour");
+
 </script>
 </body>
 </html>
