@@ -19,7 +19,7 @@
     --highlight-border: #d4af37;
     --good: #7bc47f;
     --bad: #f08080;
-    --font-size: 20px;
+    --font-size: 18px;
     color-scheme: dark;
     box-sizing: border-box;
     padding-top: env(safe-area-inset-top, 0px);
@@ -44,7 +44,7 @@
   }
   header h1 {
     margin: 0 0 6px;
-    font-size: 1.8em;
+    font-size: 1.5em;
     letter-spacing: 2px;
   }
   header p {
@@ -337,9 +337,9 @@
   }
   .time-tab {
     flex: 1 1 120px;
-    min-height: 72px;
-    font-size: 1.3em;
-    padding: 14px 10px;
+    min-height: 60px;
+    font-size: 1.2em;
+    padding: 12px 10px;
     background: var(--primary-light);
     color: var(--ink);
     border: 2px solid var(--border);
@@ -521,6 +521,7 @@
       <button type="button" class="btn-primary" onclick="generateChart()">立即排出命盤與白話解析</button>
       <button type="button" class="btn-secondary" onclick="resetForm()">清空重填</button>
     </div>
+    <p id="genStatus" aria-live="polite"></p>
   </div>
 
   <div id="resultArea" style="display:none;">
@@ -529,7 +530,7 @@
       <button type="button" class="btn-view" id="viewFullBtn" aria-pressed="false" onclick="setViewMode('full')">全部一起看</button>
     </div>
     <div class="card">
-      <h2>第二步：傳統十二宮命盤</h2>
+      <h2 id="resultHeading" tabindex="-1">第二步：傳統十二宮命盤</h2>
       <p id="palaceHint"></p>
       <div class="chart-controls">
         <label>切換十年大限：
@@ -771,6 +772,12 @@ function mod12(n) { return ((n % 12) + 12) % 12; }
 function mod10(n) { return ((n % 10) + 10) % 10; }
 
 function generateChart() {
+  const st = document.getElementById("genStatus");
+  if (st) st.textContent = "正在排盤，請稍候。";
+  setTimeout(generateChartNow, 60);
+}
+
+function generateChartNow() {
   const rawName = document.getElementById("userName").value.trim().replace(/[<>&]/g, "");
   document.getElementById("copyMsg").textContent = "";
   document.getElementById("copyBox").style.display = "none";
@@ -984,6 +991,10 @@ function generateChart() {
 
   document.getElementById("resultArea").style.display = "block";
   renderGridAndReport();
+  const st2 = document.getElementById("genStatus");
+  if (st2) st2.textContent = "命盤排好了。";
+  const rh = document.getElementById("resultHeading");
+  if (rh) rh.focus();
 }
 
 function setViewMode(mode) {
