@@ -1943,25 +1943,17 @@ function copyReportText() {
 initSelectors();
 
 // 旁白焦點管理：iOS 旁白選完下拉選單後，焦點有時會跳回頁面最上面。
-// 選完一個欄位後，等選單關閉，再把焦點移到下一個欄位，
-// 這樣旁白會接著唸下一個欄位，不會跳回最上面。
-// 農曆時，日之後先到閏月欄位，再到時辰。
-function advanceFocus(currentId, nextId) {
-  const cur = document.getElementById(currentId);
-  if (!cur) return;
-  cur.addEventListener("change", function () {
-    let next = nextId;
-    if (currentId === "birthDay" && document.getElementById("leapBox").style.display === "block") next = "isLeap";
-    const el = next ? document.getElementById(next) : null;
-    setTimeout(function () { if (el) el.focus(); else cur.focus(); }, 60);
+// 選完後把焦點放回同一個欄位，旁白會唸出選好的值，例如 1988。
+// 不能自動跳到下一個欄位，因為桌機用鍵盤上下鍵選時，每按一次就觸發一次 change，
+// 跳走會卡住，沒辦法繼續往下選。
+function keepFocus(id) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.addEventListener("change", function () {
+    setTimeout(function () { el.focus(); }, 60);
   });
 }
-advanceFocus("gender", "calType");
-advanceFocus("calType", "birthYear");
-advanceFocus("birthYear", "birthMonth");
-advanceFocus("birthMonth", "birthDay");
-advanceFocus("birthDay", "birthHour");
-advanceFocus("isLeap", "birthHour");
+["gender", "calType", "birthYear", "birthMonth", "birthDay", "isLeap", "birthHour"].forEach(keepFocus);
 
 </script>
 </body>
