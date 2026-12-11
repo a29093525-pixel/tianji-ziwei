@@ -432,6 +432,7 @@
   }
   .palace-detail .stars-major { font-size: 1.05em; }
   .palace-detail p { margin: 8px 0; }
+  .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;}
   @media print {
     .toolbar, .input-card, .chart-controls, .no-print, .watermark { display: none !important; }
     .view-switch, .time-tabs, .detail-toggle, .palace-picker { display: none !important; }
@@ -549,6 +550,7 @@
       <p>生日資料只存在你自己的瀏覽器，不會傳到別的地方。關掉重開不用重填生日。</p>
     </div>
     <p id="genStatus" aria-live="polite"></p>
+    <p id="selectStatus" role="status" class="sr-only"></p>
   </div>
 
   <div id="resultArea" style="display:none;">
@@ -2629,14 +2631,25 @@ showContinueBtn();
 renderPeopleSelect();
 ["birthYear", "birthMonth", "birthDay", "birthHour", "daxianSelect", "liunianSelect", "peopleSelect"].forEach(cycleSelect);
 
-// 旁白焦點管理：iOS 旁白選完下拉選單後，焦點有時會跳回頁面最上面。
-// 選完後把焦點放回同一個欄位，旁白會唸出選好的值，例如 1988。
-// 不能自動跳到下一個欄位，因為桌機用鍵盤上下鍵選時，每按一次就觸發一次 change，
-// 跳走會卡住，沒辦法繼續往下選。
+// 旁白焦點管理：選完下拉選單後，焦點留在同一個欄位，旁白唸出選好的值，例如 1988。
+// 桌機：用鍵盤方向鍵選時，每按一次就觸發一次 change，60 毫秒後把焦點放回同一個欄位，
+// 這樣焦點不會跳走，旁白會唸出選好的值。不能自動跳到下一個欄位，因為每按一次就觸發一次 change，跳走會卡住。
+// iOS：不要在 change 時呼叫 focus()。iOS 轉輪還開著的時候 change 就會觸發，這時候呼叫 focus()
+// 會打斷轉輪，iOS 會把旁白焦點放回頁面最前面的姓名欄位。iOS 關掉轉輪後本來就會把焦點還給
+// 同一個欄位，所以 iOS 只用旁白狀態報出選好的值，不動焦點。
+const IS_IOS = /iPhone|iPad|iPod/.test(navigator.userAgent || "") || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform || ""));
+function announceSelect(el) {
+  const st = document.getElementById("selectStatus");
+  if (!st) return;
+  const opt = el.options[el.selectedIndex];
+  st.textContent = "已選 " + (opt ? opt.textContent : el.value);
+}
 function keepFocus(id) {
   const el = document.getElementById(id);
   if (!el) return;
   el.addEventListener("change", function () {
+    announceSelect(el);
+    if (IS_IOS) return;
     setTimeout(function () { el.focus(); }, 60);
   });
 }
