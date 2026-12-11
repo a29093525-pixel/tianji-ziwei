@@ -260,6 +260,15 @@
   .report-section p {
     margin: 6px 0;
   }
+  .report-tip {
+    border: 2px solid var(--accent);
+    padding: 14px 16px;
+    margin-bottom: 16px;
+    background: var(--primary-light);
+    border-radius: 8px;
+    font-size: 1.1em;
+    line-height: 1.7;
+  }
   .watermark {
     position: fixed;
     inset: 0;
@@ -1518,6 +1527,38 @@ function ziyunAnalysis(lnSiHua, dxPalaceIdx) {
   return out;
 }
 
+const PALACE_AREA = {
+  "命宮": "性格、人生方向與整體運勢",
+  "兄弟宮": "兄弟姊妹、手足關係與合作夥伴",
+  "夫妻宮": "感情、婚姻與伴侶關係",
+  "子女宮": "子女、晚輩與桃花",
+  "財帛宮": "賺錢、理財與金錢進出",
+  "疾厄宮": "身體健康與體質",
+  "遷移宮": "外出發展、人際際遇與貴人",
+  "僕役宮": "朋友、下屬與人際往來",
+  "官祿宮": "事業、工作與職場發展",
+  "田宅宮": "房子、家庭與不動產",
+  "福德宮": "精神生活、興趣享受與內心安定",
+  "父母宮": "父母、長輩與家庭背景"
+};
+
+// 某一天干的四化星，以及每一顆化星落在哪一個宮位
+function sihuaLandingText(gan, label) {
+  const hua = SI_HUA_TABLE[gan];
+  if (!hua) return "";
+  const names = ["化祿", "化權", "化科", "化忌"];
+  const parts = hua.map((star, i) => {
+    const target = palaceOfStar(star);
+    return star + names[i] + (target ? "落在「" + target.title + "」" : "");
+  });
+  const jiTarget = palaceOfStar(hua[3]);
+  const luTarget = palaceOfStar(hua[0]);
+  let note = "";
+  if (jiTarget) note += "其中化忌落在「" + jiTarget.title + "」，這方面要多留意。";
+  if (luTarget) note += "化祿落在「" + luTarget.title + "」，這方面比較順利。";
+  return label + "四化：" + parts.join("、") + "。" + note;
+}
+
 function renderReport(dxPalaceIdx, lnYear, lnGan, lnZhiIdx, lnSiHua) {
   const keyPalaces = [
     { name: "命宮（先天個性與人生格局核心）", title: "命宮" },
@@ -1532,13 +1573,19 @@ function renderReport(dxPalaceIdx, lnYear, lnGan, lnZhiIdx, lnSiHua) {
 
   let html = "";
 
+  // 開頭提醒：先看過去對照準不準
+  html += `
+    <div class="report-tip"><strong>建議先看過去這一段，對照自己過去的人生準不準，覺得準再看現在和未來。</strong></div>
+  `;
+
   const dxPalace = currentChart.palaces[dxPalaceIdx];
   const lnPalace = currentChart.palaces[lnZhiIdx];
   const mingPalace = currentChart.palaces.find(p => p.title === "命宮");
   const shenPalace = currentChart.palaces[currentChart.shenPos];
   const dxList = currentChart.daxianList;
   const curDxIdx = dxList.findIndex(d => d.palaceIdx === dxPalaceIdx);
-  const earlyDx = dxList.slice(0, 2);
+  const curAge = Math.max(1, new Date().getFullYear() - currentChart.lunar.year + 1);
+  const pastDx = dxList.filter(d => d.endAge < curAge);
   const futureDx = curDxIdx >= 0 ? dxList.slice(curDxIdx + 1, curDxIdx + 3) : [];
   const starNames = (pal) => pal.major.map(s => s.name + (s.hua ? "（" + s.hua + "）" : "")).join("、") || "無正曜，借對宮星曜看";
   const lbItems = lubinzhaoAnalysis();
@@ -1546,13 +1593,17 @@ function renderReport(dxPalaceIdx, lnYear, lnGan, lnZhiIdx, lnSiHua) {
   const zyItems = ziyunAnalysis(lnSiHua, dxPalaceIdx);
   const qianshiItem = shItems.find(z => z.title.indexOf("前世緣") === 0);
 
-  // 過去：先天格局與早年經歷
+  // 過去：先天格局與過去每一個大限對照
   html += `
     <div class="report-section">
-      <h3>過去：先天格局與早年經歷</h3>
+      <h3>過去：先天格局與過去每一個大限對照</h3>
+      <p>下面把出生到現在之前每一個大限一個一個列出來，請對照自己過去的人生準不準。覺得準，再看現在和未來。</p>
       <p><strong>先天命宮落於「${mingPalace.gan}${mingPalace.zhi}」宮，主星有${starNames(mingPalace)}：</strong>這是與生俱來的性格與人生格局基礎。${getPalaceInterpretation(mingPalace.idx)}</p>
       <p><strong>身宮落於「${shenPalace.title}」，主星有${starNames(shenPalace)}：</strong>身宮代表後天努力的方向與中晚年重心，早年就開始發揮影響。</p>
-      ${earlyDx.map(d => `<p><strong>早年大限 ${d.label}：</strong>大限落於「${currentChart.palaces[d.palaceIdx].title}」，主星有${starNames(currentChart.palaces[d.palaceIdx])}。這段時期是人生打基礎的階段，性格與習慣多半在這時成型。</p>`).join("")}
+      ${pastDx.length ? pastDx.map(d => {
+        const pal = currentChart.palaces[d.palaceIdx];
+        return `<p><strong>${d.startAge} 到 ${d.endAge} 歲（虛歲），大限在「${pal.title}」（${pal.gan}${pal.zhi}宮）：</strong>主星有${starNames(pal)}。這十年的重心在「${pal.title}」相關事務上，也就是${PALACE_AREA[pal.title] || "該宮相關事務"}。${sihuaLandingText(pal.gan, "大限")}</p>`;
+      }).join("") : `<p>目前還在第一個大限（${dxList[0].startAge} 到 ${dxList[0].endAge} 歲），過去的大限還沒有，可以先看現在這一段，對照目前的狀況準不準。</p>`}
       ${qianshiItem ? `<p><strong>前世緣（四化飛宮）：</strong>${qianshiItem.text}</p>` : ""}
       <p>關於前世，中州派與陸斌兆的書沒有寫前世的說法；《四化飛宮》有寫生年四化前世緣的說法，詳見下方四化飛宮看法一段。</p>
     </div>
@@ -1562,8 +1613,8 @@ function renderReport(dxPalaceIdx, lnYear, lnGan, lnZhiIdx, lnSiHua) {
   html += `
     <div class="report-section">
       <h3>現在：當前十年大限與 ${lnYear}（${lnGan}${ZHI[lnZhiIdx]}）流年運勢</h3>
-      <p><strong>當前十年大限（${dxPalace.daxianRange}）落於「${dxPalace.title}」：</strong>這十年的運勢重心會圍繞在「${dxPalace.title}」相關事務上。${getPalaceInterpretation(dxPalaceIdx)}</p>
-      <p><strong>${lnYear} 流年太歲落於本命「${lnPalace.title}」：</strong>今年度（流年四化為${lnSiHua[0]}化祿、${lnSiHua[1]}化權、${lnSiHua[2]}化科、${lnSiHua[3]}化忌）主要牽動「${lnPalace.title}」的變化，建議順勢把握化祿與化科帶來的機會，對化忌所在宮位則宜保守謹慎。</p>
+      <p><strong>目前虛歲 ${curAge} 歲，正在 ${dxPalace.daxianRange}（虛歲）這個大限裡面，大限落於「${dxPalace.title}」：</strong>這十年的運勢重心會圍繞在「${dxPalace.title}」相關事務上，也就是${PALACE_AREA[dxPalace.title] || "該宮相關事務"}。${sihuaLandingText(dxPalace.gan, "大限")}${getPalaceInterpretation(dxPalaceIdx)}</p>
+      <p><strong>${lnYear} 流年（${lnGan}${ZHI[lnZhiIdx]}年，虛歲 ${lnYear - currentChart.lunar.year + 1} 歲），太歲落於本命「${lnPalace.title}」：</strong>${sihuaLandingText(lnGan, "流年")}今年主要牽動「${lnPalace.title}」的變化，建議順勢把握化祿與化科帶來的機會，對化忌所在宮位則宜保守謹慎。</p>
     </div>
   `;
 
