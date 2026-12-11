@@ -1,0 +1,1020 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>天機紫微斷生死 — 線上紫微斗數排盤與白話命理諮詢系統</title>
+<meta name="claude:search" content="線上紫微斗數排盤網頁。輸入國曆或農曆生辰，顯示十二宮命盤、大限流年與白話解讀，可複製文字報告。">
+<style>
+  :root {
+    --bg: #f6f3ed;
+    --card: #ffffff;
+    --ink: #1f2421;
+    --muted: #5a625e;
+    --primary: #7c2d12;
+    --primary-light: #fef2ee;
+    --accent: #b45309;
+    --border: #d6cfc2;
+    --highlight: #fffbeb;
+    --highlight-border: #d97706;
+    --good: #15803d;
+    --bad: #b91c1c;
+    --font-size: 16px;
+    color-scheme: light;
+    box-sizing: border-box;
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  html { scroll-padding-top: env(safe-area-inset-top, 0px); }
+  body.high-contrast {
+    --bg: #000000;
+    --card: #111111;
+    --ink: #ffffff;
+    --muted: #e5e7eb;
+    --primary: #facc15;
+    --primary-light: #1f1f1f;
+    --accent: #38bdf8;
+    --border: #facc15;
+    --highlight: #262626;
+    --highlight-border: #38bdf8;
+    --good: #4ade80;
+    --bad: #f87171;
+    --font-size: 20px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    font-size: var(--font-size);
+    line-height: 1.65;
+  }
+  header {
+    background: var(--primary);
+    color: #fff;
+    padding: 20px 16px;
+    text-align: center;
+    border-bottom: 3px solid var(--accent);
+  }
+  body.high-contrast header {
+    background: #111;
+    color: #facc15;
+  }
+  header h1 {
+    margin: 0 0 6px;
+    font-size: 1.8em;
+    letter-spacing: 2px;
+  }
+  header p {
+    margin: 0;
+    font-size: 0.95em;
+    opacity: 0.92;
+  }
+  .toolbar {
+    max-width: 1120px;
+    margin: 14px auto 0;
+    padding: 0 16px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    justify-content: flex-end;
+  }
+  .container {
+    max-width: 1120px;
+    margin: 14px auto 40px;
+    padding: 0 16px;
+  }
+  .card {
+    background: var(--card);
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 20px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+  }
+  .card h2 {
+    margin: 0 0 16px;
+    font-size: 1.3em;
+    color: var(--primary);
+    border-bottom: 2px solid var(--border);
+    padding-bottom: 8px;
+  }
+  .form-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 14px;
+  }
+  label {
+    display: block;
+    font-weight: bold;
+    margin-bottom: 6px;
+    font-size: 0.95em;
+  }
+  input, select, button {
+    font-family: inherit;
+    font-size: 1em;
+    padding: 10px 12px;
+    border-radius: 8px;
+    border: 1.5px solid var(--border);
+    background: var(--card);
+    color: var(--ink);
+    width: 100%;
+  }
+  button {
+    cursor: pointer;
+    font-weight: bold;
+    width: auto;
+    transition: opacity 0.15s;
+  }
+  button:hover { opacity: 0.88; }
+  .btn-primary {
+    background: var(--primary);
+    color: #fff;
+    border-color: var(--primary);
+    padding: 12px 28px;
+    font-size: 1.1em;
+  }
+  body.high-contrast .btn-primary {
+    background: #facc15;
+    color: #000;
+  }
+  .btn-secondary {
+    background: var(--primary-light);
+    color: var(--primary);
+    border-color: var(--primary);
+  }
+  .actions {
+    margin-top: 18px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+  }
+  .chart-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+    margin-bottom: 14px;
+    background: var(--primary-light);
+    padding: 12px;
+    border-radius: 8px;
+  }
+  .chart-controls label {
+    margin: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .chart-controls select {
+    width: auto;
+    padding: 6px 10px;
+  }
+  .palace-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    grid-template-rows: repeat(4, minmax(150px, auto));
+    gap: 6px;
+    background: var(--border);
+    padding: 6px;
+    border-radius: 10px;
+  }
+  .palace {
+    background: var(--card);
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    border: 2px solid transparent;
+    cursor: pointer;
+    min-height: 155px;
+    position: relative;
+  }
+  .palace.active {
+    background: var(--highlight);
+    border-color: var(--highlight-border);
+  }
+  .palace.triad {
+    background: var(--primary-light);
+    border-color: var(--primary);
+  }
+  .center-info {
+    grid-column: 2 / 4;
+    grid-row: 2 / 4;
+    background: var(--card);
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    border: 1px solid var(--border);
+  }
+  .center-info h3 {
+    margin: 0 0 8px;
+    color: var(--primary);
+    font-size: 1.35em;
+  }
+  .center-info p {
+    margin: 4px 0;
+    font-size: 0.95em;
+  }
+  .palace-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+  .stars-major {
+    font-weight: bold;
+    color: var(--primary);
+    font-size: 0.95em;
+  }
+  .stars-minor {
+    font-size: 0.82em;
+    color: var(--good);
+  }
+  .stars-bad {
+    font-size: 0.82em;
+    color: var(--bad);
+  }
+  .tag {
+    display: inline-block;
+    padding: 1px 5px;
+    border-radius: 4px;
+    font-size: 0.75em;
+    font-weight: bold;
+    margin-left: 2px;
+  }
+  .tag-hua { background: #dc2626; color: #fff; }
+  .tag-shen { background: var(--accent); color: #fff; }
+  .tag-daxian { background: #1d4ed8; color: #fff; }
+  .tag-liunian { background: #047857; color: #fff; }
+  .palace-bottom {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    border-top: 1px dashed var(--border);
+    padding-top: 4px;
+    margin-top: 6px;
+    font-size: 0.85em;
+  }
+  .palace-name {
+    font-weight: bold;
+    background: var(--primary);
+    color: #fff;
+    padding: 2px 6px;
+    border-radius: 4px;
+  }
+  body.high-contrast .palace-name {
+    background: #facc15;
+    color: #000;
+  }
+  .report-section {
+    border-left: 4px solid var(--primary);
+    padding: 12px 16px;
+    margin-bottom: 16px;
+    background: var(--primary-light);
+    border-radius: 0 8px 8px 0;
+  }
+  .report-section h3 {
+    margin: 0 0 6px;
+    color: var(--primary);
+    font-size: 1.15em;
+  }
+  .report-section p {
+    margin: 6px 0;
+  }
+  @media (max-width: 768px) {
+    .palace-grid {
+      grid-template-columns: repeat(2, 1fr);
+      grid-template-rows: auto;
+    }
+    .center-info {
+      grid-column: 1 / -1;
+      grid-row: auto;
+    }
+  }
+  @media print {
+    .toolbar, .input-card, .chart-controls, .no-print { display: none !important; }
+    body { background: #fff; color: #000; }
+    .card { border: none; box-shadow: none; padding: 0; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>天機紫微斷生死</h1>
+  <p>《紫微斗數全書》古法排盤與全白話命理諮詢系統</p>
+</header>
+
+<div class="toolbar">
+  <button type="button" class="btn-secondary" onclick="loadSample('male')">載入男命測試範例</button>
+  <button type="button" class="btn-secondary" onclick="loadSample('female')">載入女命測試範例</button>
+  <button type="button" class="btn-secondary" id="contrastBtn" onclick="toggleContrast()">切換高對比大字模式</button>
+</div>
+
+<div class="container">
+  <div class="card input-card">
+    <h2>第一步：輸入顧客基本生辰資料</h2>
+    <div class="form-grid">
+      <div>
+        <label for="userName">顧客姓名（可留空匿名）</label>
+        <input type="text" id="userName" placeholder="請輸入姓名或暱稱">
+      </div>
+      <div>
+        <label for="gender">性別</label>
+        <select id="gender">
+          <option value="M">男命</option>
+          <option value="F">女命</option>
+        </select>
+      </div>
+      <div>
+        <label for="calType">曆法類型</label>
+        <select id="calType" onchange="toggleLeapOption()">
+          <option value="solar">國曆（西元年月日）</option>
+          <option value="lunar">農曆（陰曆年月日）</option>
+        </select>
+      </div>
+      <div>
+        <label for="birthYear">出生年份（西元）</label>
+        <select id="birthYear"></select>
+      </div>
+      <div>
+        <label for="birthMonth">出生月份</label>
+        <select id="birthMonth"></select>
+      </div>
+      <div>
+        <label for="birthDay">出生日期</label>
+        <select id="birthDay"></select>
+      </div>
+      <div id="leapBox" style="display:none;">
+        <label for="isLeap">是否為農曆閏月</label>
+        <select id="isLeap">
+          <option value="0">平月（非閏月）</option>
+          <option value="1">閏月</option>
+        </select>
+      </div>
+      <div>
+        <label for="birthHour">出生時辰</label>
+        <select id="birthHour">
+          <option value="0">子時（23:00 - 00:59）</option>
+          <option value="1">丑時（01:00 - 02:59）</option>
+          <option value="2">寅時（03:00 - 04:59）</option>
+          <option value="3">卯時（05:00 - 06:59）</option>
+          <option value="4">辰時（07:00 - 08:59）</option>
+          <option value="5">巳時（09:00 - 10:59）</option>
+          <option value="6">午時（11:00 - 12:59）</option>
+          <option value="7">未時（13:00 - 14:59）</option>
+          <option value="8">申時（15:00 - 16:59）</option>
+          <option value="9">酉時（17:00 - 18:59）</option>
+          <option value="10">戌時（19:00 - 20:59）</option>
+          <option value="11">亥時（21:00 - 22:59）</option>
+        </select>
+      </div>
+    </div>
+    <div class="actions">
+      <button type="button" class="btn-primary" onclick="generateChart()">立即排出命盤與白話解析</button>
+      <button type="button" class="btn-secondary" onclick="resetForm()">清空重填</button>
+    </div>
+  </div>
+
+  <div id="resultArea" style="display:none;">
+    <div class="card">
+      <h2>第二步：傳統十二宮命盤（點擊任一宮位查看三方四正）</h2>
+      <div class="chart-controls">
+        <label>切換十年大限：
+          <select id="daxianSelect" onchange="renderGridAndReport()"></select>
+        </label>
+        <label>切換流年運勢：
+          <select id="liunianSelect" onchange="renderGridAndReport()"></select>
+        </label>
+        <button type="button" class="btn-secondary no-print" onclick="copyReportText()">一鍵複製純文字白話報告</button>
+        <span id="copyMsg" role="status" class="no-print"></span>
+        <textarea id="copyBox" class="no-print" readonly style="display:none;width:100%;height:180px;"></textarea>
+      </div>
+      <div class="palace-grid" id="palaceGrid"></div>
+    </div>
+
+    <div class="card">
+      <h2>第三步：《紫微斗數全書》白話深度命盤解讀報告</h2>
+      <div id="reportContent"></div>
+    </div>
+  </div>
+  <div class="card">
+    <h2>天機莊園專業諮詢</h2>
+    <p>天機莊園主持人：許育豪</p>
+    <p>行動電話：<a href="tel:0932917696">0932-917-696</a></p>
+    <p>如果對命盤想做進一步分析，了解未來流年大運或是人生方向，可以撥打電話預約專業諮詢。</p>
+  </div>
+</div>
+
+<script>
+// 1900-2100 農曆數據表（支援完整國農曆與閏月換算）
+const LUNAR_INFO = [
+  0x04bd8,0x04ae0,0x0a570,0x054d5,0x0d260,0x0d950,0x16554,0x056a0,0x09ad0,0x055d2,
+  0x04ae0,0x0a5b6,0x0a4d0,0x0d250,0x1d255,0x0b540,0x0d6a0,0x0ada2,0x095b0,0x14977,
+  0x04970,0x0a4b0,0x0b4b5,0x06a50,0x06d40,0x1ab54,0x02b60,0x09570,0x052f2,0x04970,
+  0x06566,0x0d4a0,0x0ea50,0x06e95,0x05ad0,0x02b60,0x186e3,0x092e0,0x1c8d7,0x0c950,
+  0x0d4a0,0x1d8a6,0x0b550,0x056a0,0x1a5b4,0x025d0,0x092d0,0x0d2b2,0x0a950,0x0b557,
+  0x06ca0,0x0b550,0x15355,0x04da0,0x0a5b0,0x14573,0x052b0,0x0a9a8,0x0e950,0x06aa0,
+  0x0aea6,0x0ab50,0x04b60,0x0aae4,0x0a570,0x05260,0x0f263,0x0d950,0x05b57,0x056a0,
+  0x096d0,0x04dd5,0x04ad0,0x0a4d0,0x0d4d4,0x0d250,0x0d558,0x0b540,0x0b6a0,0x195a6,
+  0x095b0,0x049b0,0x0a974,0x0a4b0,0x0b27a,0x06a50,0x06d40,0x0af46,0x0ab60,0x09570,
+  0x04af5,0x04970,0x064b0,0x074a3,0x0ea50,0x06b58,0x055c0,0x0ab60,0x096d5,0x092e0,
+  0x0c960,0x0d954,0x0d4a0,0x0da50,0x07552,0x056a0,0x0abb7,0x025d0,0x092d0,0x0cab5,
+  0x0a950,0x0b4a0,0x0baa4,0x0ad50,0x055d9,0x04ba0,0x0a5b0,0x15176,0x052b0,0x0a930,
+  0x07954,0x06aa0,0x0ad50,0x05b52,0x04b60,0x0a6e6,0x0a4e0,0x0d260,0x0ea65,0x0d530,
+  0x05aa0,0x076a3,0x096d0,0x04afb,0x04ad0,0x0a4d0,0x1d0b6,0x0d250,0x0d520,0x0dd45,
+  0x0b5a0,0x056d0,0x055b2,0x049b0,0x0a577,0x0a4b0,0x0aa50,0x1b255,0x06d20,0x0ada0,
+  0x14b63,0x09370,0x049f8,0x04970,0x064b0,0x168a6,0x0ea50,0x06b20,0x1a6c4,0x0aae0,
+  0x0a2e0,0x0d2e3,0x0c960,0x0d557,0x0d4a0,0x0da50,0x05d55,0x056a0,0x0a6d0,0x055d4,
+  0x052d0,0x0a9b8,0x0a950,0x0b4a0,0x0b6a6,0x0ad50,0x055a0,0x0aba4,0x0a5b0,0x052b0,
+  0x0b273,0x06930,0x07337,0x06aa0,0x0ad50,0x14b55,0x04b60,0x0a570,0x054e4,0x0d160,
+  0x0e968,0x0d520,0x0daa0,0x16aa6,0x056d0,0x04ae0,0x0a9d4,0x0a2d0,0x0d150,0x0f252,
+  0x0d520
+];
+
+function lYearDays(y) {
+  let sum = 348;
+  for (let i = 0x8000; i > 0x8; i >>= 1) sum += (LUNAR_INFO[y - 1900] & i) ? 1 : 0;
+  return sum + leapDays(y);
+}
+function leapMonth(y) { return LUNAR_INFO[y - 1900] & 0xf; }
+function leapDays(y) {
+  if (leapMonth(y)) return (LUNAR_INFO[y - 1900] & 0x10000) ? 30 : 29;
+  return 0;
+}
+function monthDays(y, m) { return (LUNAR_INFO[y - 1900] & (0x10000 >> m)) ? 30 : 29; }
+
+function solarToLunar(y, m, d) {
+  const baseDate = new Date(Date.UTC(1900, 0, 31));
+  const objDate = new Date(Date.UTC(y, m - 1, d));
+  let offset = Math.floor((objDate - baseDate) / 86400000);
+  let i, temp = 0;
+  for (i = 1900; i < 2101 && offset > 0; i++) {
+    temp = lYearDays(i);
+    offset -= temp;
+  }
+  if (offset < 0) { offset += temp; i--; }
+  const year = i;
+  const leap = leapMonth(year);
+  let isLeap = false;
+  for (i = 1; i < 13 && offset > 0; i++) {
+    if (leap > 0 && i === (leap + 1) && !isLeap) {
+      --i; isLeap = true; temp = leapDays(year);
+    } else {
+      temp = monthDays(year, i);
+    }
+    if (isLeap && i === (leap + 1)) isLeap = false;
+    offset -= temp;
+  }
+  if (offset === 0 && leap > 0 && i === leap + 1) {
+    if (isLeap) isLeap = false;
+    else { isLeap = true; --i; }
+  }
+  if (offset < 0) { offset += temp; --i; }
+  return { year, month: i, day: offset + 1, isLeap };
+}
+
+function lunarToSolar(y, m, d, isLeap) {
+  let offset = 0;
+  for (let i = 1900; i < y; i++) offset += lYearDays(i);
+  const leap = leapMonth(y);
+  for (let i = 1; i < m; i++) {
+    offset += monthDays(y, i);
+    if (leap === i) offset += leapDays(y);
+  }
+  if (isLeap && leap === m) offset += monthDays(y, m);
+  offset += (d - 1);
+  const base = new Date(Date.UTC(1900, 0, 31 + offset));
+  return { year: base.getUTCFullYear(), month: base.getUTCMonth() + 1, day: base.getUTCDate() };
+}
+
+const GAN = ["甲","乙","丙","丁","戊","己","庚","辛","壬","癸"];
+const ZHI = ["子","丑","寅","卯","辰","巳","午","未","申","酉","戌","亥"];
+const PALACE_NAMES = ["命宮","兄弟","夫妻","子女","財帛","疾厄","遷移","奴僕","官祿","田宅","福德","父母"];
+
+const NAYIN_JU = {
+  "甲子":4,"乙丑":4,"丙寅":6,"丁卯":6,"戊辰":3,"己巳":3,"庚午":5,"辛未":5,"壬申":4,"癸酉":4,
+  "甲戌":6,"乙亥":6,"丙子":2,"丁丑":2,"戊寅":5,"己卯":5,"庚辰":4,"辛巳":4,"壬午":3,"癸未":3,
+  "甲申":2,"乙酉":2,"丙戌":5,"丁亥":5,"戊子":6,"己丑":6,"庚寅":3,"辛卯":3,"壬辰":2,"癸巳":2,
+  "甲午":4,"乙未":4,"丙申":6,"丁酉":6,"戊戌":3,"己亥":3,"庚子":5,"辛丑":5,"壬寅":4,"癸卯":4,
+  "甲辰":6,"乙巳":6,"丙午":2,"丁未":2,"戊申":5,"己酉":5,"庚戌":4,"辛亥":4,"壬子":3,"癸丑":3,
+  "甲寅":2,"乙卯":2,"丙辰":5,"丁巳":5,"戊午":6,"己未":6,"庚申":3,"辛酉":3,"壬戌":2,"癸亥":2
+};
+const JU_NAME = {2:"水二局",3:"木三局",4:"金四局",5:"土五局",6:"火六局"};
+
+const SI_HUA_TABLE = {
+  "甲": ["廉貞","破軍","武曲","太陽"],
+  "乙": ["天機","天梁","紫微","太陰"],
+  "丙": ["天同","天機","文昌","廉貞"],
+  "丁": ["太陰","天同","天機","巨門"],
+  "戊": ["貪狼","太陰","右弼","天機"],
+  "己": ["武曲","貪狼","天梁","文曲"],
+  "庚": ["太陽","武曲","太陰","天同"],
+  "辛": ["巨門","太陽","文曲","文昌"],
+  "壬": ["天梁","紫微","左輔","武曲"],
+  "癸": ["破軍","巨門","太陰","貪狼"]
+};
+const HUA_LABELS = ["化祿","化權","化科","化忌"];
+
+const BRIGHTNESS = {
+  "紫微": ["平","廟","旺","旺","得","旺","廟","廟","旺","旺","得","旺"],
+  "天機": ["廟","陷","得","旺","利","平","廟","陷","得","旺","利","平"],
+  "太陽": ["陷","陷","旺","廟","旺","旺","旺","得","得","平","陷","陷"],
+  "武曲": ["旺","廟","得","利","廟","平","旺","廟","得","利","廟","平"],
+  "天同": ["旺","不","利","平","平","廟","陷","不","旺","平","平","廟"],
+  "廉貞": ["平","利","廟","平","利","陷","平","利","廟","平","利","陷"],
+  "天府": ["廟","廟","廟","得","廟","得","旺","廟","得","旺","廟","得"],
+  "太陰": ["廟","廟","旺","陷","陷","陷","陷","利","利","旺","旺","廟"],
+  "貪狼": ["旺","廟","平","利","廟","陷","旺","廟","平","利","廟","陷"],
+  "巨門": ["旺","不","廟","廟","陷","旺","旺","不","廟","廟","陷","旺"],
+  "天相": ["廟","廟","廟","陷","得","得","廟","得","廟","陷","得","得"],
+  "天梁": ["廟","旺","廟","廟","廟","陷","廟","旺","陷","地","廟","陷"],
+  "七殺": ["旺","廟","廟","旺","廟","平","旺","廟","廟","旺","廟","平"],
+  "破軍": ["廟","旺","得","陷","旺","平","廟","旺","得","陷","旺","平"]
+};
+
+const STAR_MEANINGS = {
+  "紫微": "帝王之星，代表尊貴、領導統御與自我要求高。格局佳時有掌權管理之才，能化解凶厄；若孤立無吉星相伴，則容易主觀較強、內心孤高。",
+  "天機": "智慧與變動之星，代表聰明靈活、善於策劃分析與隨機應變。行事講求方法與邏輯，適合企劃、幕僚、專業技術或宗教哲學研究。",
+  "太陽": "光明與博愛之星，代表熱情大方、樂於付出、正大光明。在白天出生或居於白天時段宮位（寅至午）最能發揮貴氣與事業成就。",
+  "武曲": "財帛與剛毅之星，代表果斷務實、重承諾、行動力強。極利於金融理財、實業經營或軍警武職，早年多靠實幹累積實力。",
+  "天同": "福德與和氣之星，代表性情溫順、知足常樂、人緣佳且有赤子之心。擅長協調溝通，人生福氣深厚，遇事常能逢凶化吉。",
+  "廉貞": "次桃花與官祿權令之星，代表才華洋溢、善於公關交際、好勝心強。入廟時能掌權立功，也重視精神與藝術品味；遇煞星則需防情緒衝動與是非。",
+  "天府": "祿庫與穩重之星，代表保守穩健、善於守成理財與包融大局。做事有條理、重信譽，一生衣食無虞，具備行政管理與蓄財能力。",
+  "太陰": "田宅與富足之星，代表細膩溫柔、重感情、審美力佳且善於規劃累積。夜晚出生或居於夜晚宮位（酉至丑）最旺，利於不動產與穩定聚財。",
+  "貪狼": "慾望與才藝桃花之星，代表多才多藝、交際手腕高明、好奇心強且富進取心。擅長人際拓展與娛樂創意，中晚年運勢往往越陳越香。",
+  "巨門": "口才與探究之星，代表心思縝密、觀察力敏銳、善於表達與辯論。適合靠口才、研究、顧問或專業知識立身，需注意說話直率易招口舌。",
+  "天相": "印綬與輔佐之星，代表端莊謹慎、重形象禮儀、樂於助人且處事公正。適合擔任協調者、主管幕僚或服務專業，衣食豐足。",
+  "天梁": "蔭庇與長壽之星，代表老成持重、心地善良、有長輩緣與逢凶化吉之力。適合教育、醫療養生、公益或顧問領域。",
+  "七殺": "將帥與開創之星，代表獨立自主、敢衝敢拚、不畏艱難且具魄力。適合開創新局、業務拓展或技術突破，人生多歷練而後成大器。",
+  "破軍": "先鋒與變革之星，代表勇於打破常規、求新求變、執行力極強。一生多有環境或事業上的大幅轉折，適合開創性與變動性高的領域。"
+};
+
+let currentChart = null;
+let selectedPalaceIdx = 0;
+
+function initSelectors() {
+  const ySel = document.getElementById("birthYear");
+  const mSel = document.getElementById("birthMonth");
+  const dSel = document.getElementById("birthDay");
+  for (let y = 1930; y <= 2030; y++) {
+    const opt = document.createElement("option");
+    opt.value = y; opt.textContent = y + " 年（民國 " + (y - 1911) + " 年）";
+    if (y === 1990) opt.selected = true;
+    ySel.appendChild(opt);
+  }
+  for (let m = 1; m <= 12; m++) {
+    const opt = document.createElement("option");
+    opt.value = m; opt.textContent = m + " 月";
+    mSel.appendChild(opt);
+  }
+  for (let d = 1; d <= 31; d++) {
+    const opt = document.createElement("option");
+    opt.value = d; opt.textContent = d + " 日";
+    dSel.appendChild(opt);
+  }
+}
+
+function toggleLeapOption() {
+  const type = document.getElementById("calType").value;
+  document.getElementById("leapBox").style.display = (type === "lunar") ? "block" : "none";
+}
+
+function toggleContrast() {
+  document.body.classList.toggle("high-contrast");
+  const isHC = document.body.classList.contains("high-contrast");
+  document.getElementById("contrastBtn").textContent = isHC ? "切換標準典雅模式" : "切換高對比大字模式";
+}
+
+function loadSample(type) {
+  if (type === "male") {
+    document.getElementById("userName").value = "王大明";
+    document.getElementById("gender").value = "M";
+    document.getElementById("calType").value = "solar";
+    toggleLeapOption();
+    document.getElementById("birthYear").value = 1988;
+    document.getElementById("birthMonth").value = 6;
+    document.getElementById("birthDay").value = 15;
+    document.getElementById("birthHour").value = 6;
+  } else {
+    document.getElementById("userName").value = "陳小美";
+    document.getElementById("gender").value = "F";
+    document.getElementById("calType").value = "solar";
+    toggleLeapOption();
+    document.getElementById("birthYear").value = 1995;
+    document.getElementById("birthMonth").value = 10;
+    document.getElementById("birthDay").value = 22;
+    document.getElementById("birthHour").value = 9;
+  }
+  generateChart();
+}
+
+function resetForm() {
+  document.getElementById("userName").value = "";
+  document.getElementById("resultArea").style.display = "none";
+}
+
+function mod12(n) { return ((n % 12) + 12) % 12; }
+
+function generateChart() {
+  const rawName = document.getElementById("userName").value.trim().replace(/[<>&]/g, "");
+  document.getElementById("copyMsg").textContent = "";
+  document.getElementById("copyBox").style.display = "none";
+  const displayName = rawName || "貴賓（匿名）";
+  const gender = document.getElementById("gender").value;
+  const calType = document.getElementById("calType").value;
+  const y = parseInt(document.getElementById("birthYear").value, 10);
+  const m = parseInt(document.getElementById("birthMonth").value, 10);
+  const d = parseInt(document.getElementById("birthDay").value, 10);
+  const isLeapInput = document.getElementById("isLeap").value === "1";
+  const hourIdx = parseInt(document.getElementById("birthHour").value, 10);
+
+  let lunar, solar;
+  if (calType === "solar") {
+    solar = { year: y, month: m, day: d };
+    lunar = solarToLunar(y, m, d);
+  } else {
+    lunar = { year: y, month: m, day: d, isLeap: isLeapInput };
+    solar = lunarToSolar(y, m, d, isLeapInput);
+  }
+
+  // 閏月處理：依全書安命身例，閏月作下月論（若過半或依古法作次月起算，此處依全書「凡有閏月具要依此為例」作次月）
+  const effMonth = lunar.isLeap ? (lunar.month === 12 ? 1 : lunar.month + 1) : lunar.month;
+
+  // 年干支
+  const yearGanIdx = mod12(lunar.year - 4) % 10;
+  const yearZhiIdx = mod12(lunar.year - 4);
+  const yearGan = GAN[yearGanIdx];
+  const yearZhi = ZHI[yearZhiIdx];
+  const isYangYear = (yearGanIdx % 2 === 0);
+  const isForward = (isYangYear && gender === "M") || (!isYangYear && gender === "F");
+
+  // 安命宮與身宮（寅宮索引=2 起正月，順數生月，逆數生時安命，順數生時安身）
+  const monthPos = mod12(2 + (effMonth - 1));
+  const mingPos = mod12(monthPos - hourIdx);
+  const shenPos = mod12(monthPos + hourIdx);
+
+  // 五虎遁起宮干
+  const yinGanStart = (yearGanIdx % 5) * 2 + 2; // 甲己丙(2) 乙庚戊(4) 丙辛庚(6) 丁壬壬(8) 戊癸甲(0)
+  const palaceGans = [];
+  for (let i = 0; i < 12; i++) {
+    const offsetFromYin = mod12(i - 2);
+    palaceGans[i] = GAN[(yinGanStart + offsetFromYin) % 10];
+  }
+
+  // 定十二宮名稱（自命宮逆布）
+  const palaceTitles = [];
+  for (let i = 0; i < 12; i++) {
+    const pos = mod12(mingPos - i);
+    palaceTitles[pos] = PALACE_NAMES[i];
+  }
+
+  // 定五行局
+  const mingGZ = palaceGans[mingPos] + ZHI[mingPos];
+  const ju = NAYIN_JU[mingGZ];
+
+  // 起紫微星（依五行局與農曆生日）
+  let q = Math.floor(lunar.day / ju);
+  let r = lunar.day % ju;
+  let zwPos;
+  if (r === 0) {
+    zwPos = mod12(2 + q - 1);
+  } else {
+    const add = ju - r;
+    q = Math.floor((lunar.day + add) / ju);
+    if (add % 2 === 1) zwPos = mod12(2 + q - 1 - add);
+    else zwPos = mod12(2 + q - 1 + add);
+  }
+
+  // 安天府星（寅申同宮，餘斜對：zwPos + tfPos 恆等於 4 mod 12）
+  const tfPos = mod12(4 - zwPos);
+
+  // 建立十二宮星曜結構
+  const palaces = Array.from({ length: 12 }, (_, idx) => ({
+    idx,
+    gan: palaceGans[idx],
+    zhi: ZHI[idx],
+    title: palaceTitles[idx],
+    isShen: idx === shenPos,
+    major: [],
+    minor: [],
+    bad: [],
+    daxianRange: ""
+  }));
+
+  function addMajor(pos, name) {
+    const b = BRIGHTNESS[name] ? BRIGHTNESS[name][pos] : "";
+    const huaIdx = SI_HUA_TABLE[yearGan].indexOf(name);
+    const hua = huaIdx !== -1 ? HUA_LABELS[huaIdx] : "";
+    palaces[pos].major.push({ name, brightness: b, hua });
+  }
+
+  // 北斗六星（逆行：紫微、天機、隔一太陽、武曲、天同、空二廉貞）
+  addMajor(zwPos, "紫微");
+  addMajor(mod12(zwPos - 1), "天機");
+  addMajor(mod12(zwPos - 3), "太陽");
+  addMajor(mod12(zwPos - 4), "武曲");
+  addMajor(mod12(zwPos - 5), "天同");
+  addMajor(mod12(zwPos - 8), "廉貞");
+
+  // 南斗八星（順行：天府、太陰、貪狼、巨門、天相、天梁、七殺、空三破軍）
+  addMajor(tfPos, "天府");
+  addMajor(mod12(tfPos + 1), "太陰");
+  addMajor(mod12(tfPos + 2), "貪狼");
+  addMajor(mod12(tfPos + 3), "巨門");
+  addMajor(mod12(tfPos + 4), "天相");
+  addMajor(mod12(tfPos + 5), "天梁");
+  addMajor(mod12(tfPos + 6), "七殺");
+  addMajor(mod12(tfPos + 10), "破軍");
+
+  function addAux(pos, name, isBad) {
+    const huaIdx = SI_HUA_TABLE[yearGan].indexOf(name);
+    const hua = huaIdx !== -1 ? HUA_LABELS[huaIdx] : "";
+    const label = hua ? `${name}(${hua})` : name;
+    if (isBad) palaces[pos].bad.push(label);
+    else palaces[pos].minor.push(label);
+  }
+
+  // 文昌（戌起子逆）、文曲（辰起子順）
+  addAux(mod12(10 - hourIdx), "文昌", false);
+  addAux(mod12(4 + hourIdx), "文曲", false);
+
+  // 左輔（辰起正月順）、右弼（戌起正月逆）
+  addAux(mod12(4 + (effMonth - 1)), "左輔", false);
+  addAux(mod12(10 - (effMonth - 1)), "右弼", false);
+
+  // 天魁天鉞
+  const kuiMap = { "甲":1,"戊":1,"庚":1, "乙":0,"己":0, "丙":11,"丁":11, "辛":6, "壬":3,"癸":3 };
+  const yueMap = { "甲":7,"戊":7,"庚":7, "乙":8,"己":8, "丙":9,"丁":9, "辛":2, "壬":5,"癸":5 };
+  addAux(kuiMap[yearGan], "天魁", false);
+  addAux(yueMap[yearGan], "天鉞", false);
+
+  // 祿存、擎羊、陀羅
+  const luMap = { "甲":2,"乙":3,"丙":5,"丁":6,"戊":5,"己":6,"庚":8,"辛":9,"壬":11,"癸":0 };
+  const luPos = luMap[yearGan];
+  addAux(luPos, "祿存", false);
+  addAux(mod12(luPos + 1), "擎羊", true);
+  addAux(mod12(luPos - 1), "陀羅", true);
+
+  // 天馬
+  const maMap = { 2:8,6:8,10:8, 8:2,0:2,4:2, 5:11,9:11,1:11, 11:5,3:5,7:5 };
+  addAux(maMap[yearZhiIdx], "天馬", false);
+
+  // 火星、鈴星
+  let huoStart, lingStart;
+  if ([2,6,10].includes(yearZhiIdx)) { huoStart = 1; lingStart = 3; }
+  else if ([8,0,4].includes(yearZhiIdx)) { huoStart = 2; lingStart = 10; }
+  else if ([5,9,1].includes(yearZhiIdx)) { huoStart = 3; lingStart = 10; }
+  else { huoStart = 9; lingStart = 10; }
+  addAux(mod12(huoStart + hourIdx), "火星", true);
+  addAux(mod12(lingStart + hourIdx), "鈴星", true);
+
+  // 地劫（亥起子順）、天空（亥起子逆）
+  addAux(mod12(11 + hourIdx), "地劫", true);
+  addAux(mod12(11 - hourIdx), "天空", true);
+
+  // 紅鸞（卯起子逆）、天喜（對宮）
+  const luanPos = mod12(3 - yearZhiIdx);
+  addAux(luanPos, "紅鸞", false);
+  addAux(mod12(luanPos + 6), "天喜", false);
+
+  // 計算大限
+  const daxianList = [];
+  for (let i = 0; i < 12; i++) {
+    const pIdx = isForward ? mod12(mingPos + i) : mod12(mingPos - i);
+    const startAge = ju + i * 10;
+    const endAge = startAge + 9;
+    const rangeStr = `${startAge}-${endAge}歲`;
+    palaces[pIdx].daxianRange = rangeStr;
+    daxianList.push({ idx: i, palaceIdx: pIdx, label: `${rangeStr}（${palaces[pIdx].gan}${palaces[pIdx].zhi}宮／${palaces[pIdx].title}）`, startAge, endAge });
+  }
+
+  // 命主與身主
+  const mingZhuMap = ["貪狼","巨門","祿存","文曲","廉貞","武曲","破軍","武曲","廉貞","文曲","祿存","巨門"];
+  const shenZhuMap = ["鈴星","天相","天梁","天同","文昌","天機","火星","天相","天梁","天同","文昌","天機"];
+
+  currentChart = {
+    displayName, gender, solar, lunar, effMonth, hourIdx,
+    yearGan, yearZhi, mingPos, shenPos, ju,
+    juName: JU_NAME[ju],
+    mingZhu: mingZhuMap[mingPos],
+    shenZhu: shenZhuMap[yearZhiIdx],
+    palaces, daxianList
+  };
+
+  selectedPalaceIdx = mingPos;
+
+  // 填入大限與流年選單
+  const dxSel = document.getElementById("daxianSelect");
+  dxSel.innerHTML = "";
+  const curAge = Math.max(1, 2026 - lunar.year + 1);
+  daxianList.forEach(dx => {
+    const opt = document.createElement("option");
+    opt.value = dx.palaceIdx;
+    opt.textContent = dx.label;
+    if (curAge >= dx.startAge && curAge <= dx.endAge) opt.selected = true;
+    dxSel.appendChild(opt);
+  });
+
+  const lnSel = document.getElementById("liunianSelect");
+  lnSel.innerHTML = "";
+  for (let yr = 2024; yr <= 2035; yr++) {
+    const g = GAN[mod12(yr - 4) % 10];
+    const z = ZHI[mod12(yr - 4)];
+    const opt = document.createElement("option");
+    opt.value = yr;
+    opt.textContent = `西元 ${yr} 年（${g}${z}年／虛歲 ${yr - lunar.year + 1} 歲）`;
+    if (yr === 2026) opt.selected = true;
+    lnSel.appendChild(opt);
+  }
+
+  document.getElementById("resultArea").style.display = "block";
+  renderGridAndReport();
+}
+
+function renderGridAndReport() {
+  if (!currentChart) return;
+  const dxPalaceIdx = parseInt(document.getElementById("daxianSelect").value, 10);
+  const lnYear = parseInt(document.getElementById("liunianSelect").value, 10);
+  const lnGan = GAN[mod12(lnYear - 4) % 10];
+  const lnZhiIdx = mod12(lnYear - 4);
+  const lnZhi = ZHI[lnZhiIdx];
+  const lnSiHua = SI_HUA_TABLE[lnGan];
+
+  // 斗君（流年太歲宮起正月逆至生月，再起子順至生時）
+  const douJunPos = mod12(lnZhiIdx - (currentChart.effMonth - 1) + currentChart.hourIdx);
+
+  // 傳統方盤地支對應位置 (4x4網格，中間2x2為中宮)
+  const gridMap = [
+    { pos: 5, r: 1, c: 1 }, { pos: 6, r: 1, c: 2 }, { pos: 7, r: 1, c: 3 }, { pos: 8, r: 1, c: 4 },
+    { pos: 4, r: 2, c: 1 },                                                 { pos: 9, r: 2, c: 4 },
+    { pos: 3, r: 3, c: 1 },                                                 { pos: 10, r: 3, c: 4 },
+    { pos: 2, r: 4, c: 1 }, { pos: 1, r: 4, c: 2 }, { pos: 0, r: 4, c: 3 }, { pos: 11, r: 4, c: 4 }
+  ];
+
+  const triads = [
+    selectedPalaceIdx,
+    mod12(selectedPalaceIdx + 4),
+    mod12(selectedPalaceIdx + 8),
+    mod12(selectedPalaceIdx + 6)
+  ];
+
+  const grid = document.getElementById("palaceGrid");
+  grid.innerHTML = "";
+
+  // 中宮資訊
+  const centerDiv = document.createElement("div");
+  centerDiv.className = "center-info";
+  centerDiv.innerHTML = `
+    <h3>${currentChart.displayName}（${currentChart.gender === "M" ? "乾造男命" : "坤造女命"}）</h3>
+    <p><strong>國曆：</strong>${currentChart.solar.year} 年 ${currentChart.solar.month} 月 ${currentChart.solar.day} 日 ${ZHI[currentChart.hourIdx]}時</p>
+    <p><strong>農曆：</strong>${currentChart.yearGan}${currentChart.yearZhi}年 ${currentChart.lunar.isLeap ? "閏" : ""}${currentChart.lunar.month}月 ${currentChart.lunar.day}日</p>
+    <p><strong>五行局：</strong>${currentChart.juName} ｜ <strong>命主：</strong>${currentChart.mingZhu} ｜ <strong>身主：</strong>${currentChart.shenZhu}</p>
+    <p><strong>當前檢視流年：</strong>${lnYear}（${lnGan}${lnZhi}）年 ｜ <strong>流年四化：</strong>${lnSiHua[0]}祿、${lnSiHua[1]}權、${lnSiHua[2]}科、${lnSiHua[3]}忌</p>
+  `;
+  grid.appendChild(centerDiv);
+
+  gridMap.forEach(cell => {
+    const p = currentChart.palaces[cell.pos];
+    const div = document.createElement("div");
+    div.className = "palace";
+    if (cell.pos === selectedPalaceIdx) div.classList.add("active");
+    else if (triads.includes(cell.pos)) div.classList.add("triad");
+
+    div.style.gridRow = cell.r;
+    div.style.gridColumn = cell.c;
+    div.onclick = () => { selectedPalaceIdx = cell.pos; renderGridAndReport(); };
+
+    const majorHtml = p.major.map(s => {
+      let hTag = s.hua ? `<span class="tag tag-hua">${s.hua}</span>` : "";
+      let lnIdx = lnSiHua.indexOf(s.name);
+      let lnTag = lnIdx !== -1 ? `<span class="tag tag-liunian">流${HUA_LABELS[lnIdx][1]}</span>` : "";
+      return `<div>${s.name}[${s.brightness}]${hTag}${lnTag}</div>`;
+    }).join("") || `<div style="color:var(--muted);font-weight:normal;">（空宮借對宮）</div>`;
+
+    const minorHtml = p.minor.join(" ");
+    const badHtml = p.bad.join(" ");
+
+    let badges = "";
+    if (p.isShen) badges += `<span class="tag tag-shen">身宮</span>`;
+    if (cell.pos === dxPalaceIdx) badges += `<span class="tag tag-daxian">大限命</span>`;
+    if (cell.pos === lnZhiIdx) badges += `<span class="tag tag-liunian">流年太歲</span>`;
+    if (cell.pos === douJunPos) badges += `<span class="tag tag-liunian">斗君</span>`;
+
+    div.innerHTML = `
+      <div>
+        <div class="palace-top">
+          <div class="stars-major">${majorHtml}</div>
+          <div>${badges}</div>
+        </div>
+        <div class="stars-minor">${minorHtml}</div>
+        <div class="stars-bad">${badHtml}</div>
+      </div>
+      <div class="palace-bottom">
+        <span>${p.gan}${p.zhi} ｜ ${p.daxianRange}</span>
+        <span class="palace-name">${p.title}</span>
+      </div>
+    `;
+    grid.appendChild(div);
+  });
+
+  renderReport(dxPalaceIdx, lnYear, lnGan, lnZhiIdx, lnSiHua);
+}
+
+function getPalaceInterpretation(pIdx) {
+  const p = currentChart.palaces[pIdx];
+  const opp = currentChart.palaces[mod12(pIdx + 6)];
+  const isBorrowed = p.major.length === 0;
+  const activeMajors = isBorrowed ? opp.major : p.major;
+
+  let starDesc = activeMajors.map(s => {
+    const base = STAR_MEANINGS[s.name] || "";
+    const brightNote = ["廟","旺"].includes(s.brightness) ? "（能量強旺，正面特質顯著）" : (s.brightness === "陷" ? "（能量較弱，需多費心經營）" : "（表現平穩）");
+    const huaNote = s.hua ? `，帶有先天「${s.hua}」能量` : "";
+    return `【${s.name}${brightNote}${huaNote}】：${base}`;
+  }).join("<br>");
+
+  if (isBorrowed) {
+    starDesc = `本宮無主星坐守，依古法借用對宮（${opp.title}）主星能量來判斷，代表此領域較容易受外在環境或他人影響而變化：<br>` + starDesc;
+  }
+
+  let auxNote = "";
+  if (p.minor.length > 0) auxNote += `吉星與輔星有「${p.minor.join("、")}」，代表有貴人助力、才華發揮或福氣加分。`;
+  if (p.bad.length > 0) auxNote += `煞星與考驗星有「${p.bad.join("、")}」，代表在此領域容易遇到波折、衝擊或需要多勞心磨練。`;
+  if (!auxNote) auxNote = "本宮輔煞星曜平和，主要依主星特質發展。";
+
+  return `<p>${starDesc}</p><p><strong>輔煞星曜影響：</strong>${auxNote}</p>`;
+}
+
+function renderReport(dxPalaceIdx, lnYear, lnGan, lnZhiIdx, lnSiHua) {
+  const keyPalaces = [
+    { name: "命宮（先天個性與人生格局核心）", title: "命宮" },
+    { name: "身宮（後天努力方向與中晚年重心）", isShen: true },
+    { name: "官祿宮（事業發展、職場適性與工作運）", title: "官祿" },
+    { name: "財帛宮（理財模式、賺錢能力與財富累積）", title: "財帛" },
+    { name: "夫妻宮（感情觀念、伴侶特質與婚姻互動）", title: "夫妻" },
+    { name: "疾厄宮（先天體質強弱與健康保養重點）", title: "疾厄" },
+    { name: "福德宮（精神享受、內心世界與晚年福氣）", title: "福德" },
+    { name: "遷移宮（外出發展、人際際遇與貴人運）", title: "遷移" }
+  ];
+
+  let html = "";
+
+  // 當前大限與流年總評
+  const dxPalace = currentChart.palaces[dxPalaceIdx];
+  const lnPalace = currentChart.palaces[lnZhiIdx];
+  html += `
+    <div class="report-section">
+      <h3>當前十年大限與 ${lnYear}（${lnGan}${ZHI[lnZhiIdx]}）流年運勢總評</h3>
+      <p><strong>當前十年大限（${dxPalace.daxianRange}）落於「${dxPalace.title}」：</strong>這十年的運勢重心會圍繞在「${dxPalace.title}」相關事務上。${getPalaceInterpretation(dxPalaceIdx)}</p>
+      <p><strong>${lnYear} 流年太歲落於本命「${lnPalace.title}」：</strong>今年度（流年四化為${lnSiHua[0]}化祿、${lnSiHua[1]}化權、${lnSiHua[2]}化科、${lnSiHua[3]}化忌）主要牽動「${lnPalace.title}」的變化，建議順勢把握化祿與化科帶來的機會，對化忌所在宮位則宜保守謹慎。</p>
+    </div>
+  `;
+
+  keyPalaces.forEach(item => {
+    const target = item.isShen
+      ? currentChart.palaces[currentChart.shenPos]
+      : currentChart.palaces.find(x => x.title === item.title);
+    if (!target) return;
+    html += `
+      <div class="report-section">
+        <h3>${item.name} — 位於「${target.gan}${target.zhi}」宮</h3>
+        ${getPalaceInterpretation(target.idx)}
+      </div>
+    `;
+  });
+
+  document.getElementById("reportContent").innerHTML = html;
+}
+
+function copyReportText() {
+  const title = `【天機紫微斷生死 — 白話命理諮詢報告】
+姓名：${currentChart.displayName}｜性別：${currentChart.gender === "M" ? "男命" : "女命"}
+國曆：${currentChart.solar.year}/${currentChart.solar.month}/${currentChart.solar.day} ${ZHI[currentChart.hourIdx]}時｜五行局：${currentChart.juName}
+
+`;
+  const body = document.getElementById("reportContent").innerText;
+  const text = title + body;
+  const msg = document.getElementById("copyMsg");
+  const box = document.getElementById("copyBox");
+  const fallback = () => {
+    box.value = text; box.style.display = "block"; box.select();
+    msg.textContent = "無法自動複製，請長按或全選下方文字後複製。";
+  };
+  if (!navigator.clipboard) return fallback();
+  navigator.clipboard.writeText(text).then(() => {
+    box.style.display = "none";
+    msg.textContent = "已複製報告，可直接貼到 LINE。";
+  }, fallback);
+}
+
+initSelectors();
+</script>
+</body>
+</html>
