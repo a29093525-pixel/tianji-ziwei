@@ -114,7 +114,7 @@ nav.tabs button[aria-selected="true"]{background:#2c2c2e;color:#fff;border:2px s
 
 <script>
 "use strict";
-var APP_VERSION="202612170930";
+var APP_VERSION="202612170945";
 var $=function(id){return document.getElementById(id)};
 var live=$("live");
 function announce(t){live.textContent="";setTimeout(function(){live.textContent=t},30)}
@@ -129,9 +129,20 @@ function speakText(ms){
   if(mins>=60){var h=Math.floor(mins/60),m=mins%60;return "剩餘"+h+"小時"+(m?m+"分鐘":"")}
   return "剩餘"+mins+"分鐘";
 }
-/* 語音與提示音 */
+/* 語音與提示音：用短暫提示音模式，其他播放只會暫時變小，不會被停掉 */
+function mixAudioSession(){
+  try{
+    if(!navigator.audioSession)return;
+    navigator.audioSession.type="transient";
+    if(navigator.audioSession.type!=="transient")navigator.audioSession.type="ambient";
+  }catch(e){
+    try{if(navigator.audioSession)navigator.audioSession.type="ambient"}catch(e2){}
+  }
+}
+mixAudioSession();
 var audioCtx=null;
 function unlockAudio(){
+  mixAudioSession();
   try{
     if(!audioCtx)audioCtx=new (window.AudioContext||window.webkitAudioContext)();
     if(audioCtx.state==="suspended")audioCtx.resume();
@@ -139,6 +150,7 @@ function unlockAudio(){
   try{if(window.speechSynthesis)speechSynthesis.getVoices()}catch(e){}
 }
 function beep(times){
+  mixAudioSession();
   if(!audioCtx)return;
   var t=audioCtx.currentTime;
   for(var i=0;i<times;i++){
@@ -152,6 +164,7 @@ function beep(times){
   }
 }
 function speak(text){
+  mixAudioSession();
   announce(text);
   try{
     if(!window.speechSynthesis)return;
@@ -165,6 +178,7 @@ function speak(text){
 }
 
 function bell(){
+  mixAudioSession();
   if(!audioCtx)return;
   var t=audioCtx.currentTime;
   [660,990,1320].forEach(function(freq,i){
