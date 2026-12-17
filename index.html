@@ -143,7 +143,7 @@ nav.tabs button[aria-selected="true"]{background:#2c2c2e;color:#fff;border:2px s
 
 <script>
 "use strict";
-var APP_VERSION="202612171230";
+var APP_VERSION="202612171245";
 var $=function(id){return document.getElementById(id)};
 var live=$("live");
 function announce(t){live.textContent="";setTimeout(function(){live.textContent=t},30)}
@@ -658,6 +658,7 @@ function renderGroups(){
       confirmBtn.type="button";confirmBtn.textContent="確定";
       confirmBtn.setAttribute("aria-label","確定名稱");
       var finishEdit=function(save){
+        consumeLayer("edit");
         if(save)g.name=input.value.trim()||g.name;
         editingGroup=-1;saveGroups();renderGroups();
         if(save)announce("已改名為"+g.name);
@@ -685,7 +686,7 @@ function renderGroups(){
       editBtn.type="button";editBtn.className="editBtn";editBtn.textContent="編輯";
       editBtn.setAttribute("aria-label","編輯"+g.name+"名稱");
       editBtn.addEventListener("click",function(){
-        editingGroup=gi;renderGroups();
+        editingGroup=gi;pushLayer("edit");renderGroups();
         var inp=$("gname"+gi);if(inp){inp.focus();inp.select()}
       });
       head.appendChild(nameBtn);head.appendChild(editBtn);
@@ -942,7 +943,8 @@ var helpTexts={
     "提示頻率在下面直接攤開，勾選低、中、高其中一個就好。低，只在最後一分鐘提示。中，每十分鐘提示一次，再加最後一分鐘。高，每五分鐘提示一次，再加最後一分鐘。",
     "三種頻率最後三秒都會倒數三、二、一，結束只敲鐘一聲，不再多講話。",
     "開始計時後切到別的畫面，或把畫面鎖起來，都會繼續計時，該提示的剩餘時間、最後三秒和敲鐘照常出聲。鎖畫面按暫停，剩餘時間會停住，鎖畫面按播放就馬上接著倒數，畫面也會跟著跑。第一次開始可能會問要不要允許通知，允許後在背景也會跳提示。",
-    "同時播影片或其他播放軟體時，提醒會讓那邊暫時變小聲，系統也可能讓那邊先暫停，計時器這邊不會停。"
+    "同時播影片或其他播放軟體時，提醒會讓那邊暫時變小聲，系統也可能讓那邊先暫停，計時器這邊不會停。",
+    "在設定頁，兩根手指在螢幕上快速來回掃一個 Z 字，就會返回上一頁，跟按返回按鈕一樣。"
   ],
   seq:[
     "連續定時有公司一、公司二、公司三。點公司名稱就展開，再點一次就收合。名稱旁邊的編輯按鈕才改名字，改完按確定。",
@@ -953,7 +955,8 @@ var helpTexts={
     "提示頻率在下面直接攤開，勾選低、中、高其中一個就好。低，只在最後一分鐘提示。中，每十分鐘提示一次，再加最後一分鐘。高，每五分鐘提示一次，再加最後一分鐘。",
     "每一列最後三秒都會倒數三、二、一，到時刻只敲鐘一聲，不再多講話，然後自己跑下一列。全部指定時刻一開始就先算好，第一個到時馬上切第二個，第二個照原本指定時刻準時結束，不會因為切換慢幾秒就往後推。",
     "已經過的時刻會排到明天。暫停後繼續，剩餘時間照走，後面的時刻跟著順延。",
-    "開始後切到別的畫面，或把畫面鎖起來，都會繼續跑，剩餘時間提示、最後三秒和敲鐘照常出聲。鎖畫面按暫停，剩餘時間會停住，鎖畫面按播放就馬上接著倒數，畫面也會跟著跑，只差真正暫停的那段時間，不會多延。第一次開始可能會問要不要允許通知，允許後在背景也會跳提示。"
+    "開始後切到別的畫面，或把畫面鎖起來，都會繼續跑，剩餘時間提示、最後三秒和敲鐘照常出聲。鎖畫面按暫停，剩餘時間會停住，鎖畫面按播放就馬上接著倒數，畫面也會跟著跑，只差真正暫停的那段時間，不會多延。第一次開始可能會問要不要允許通知，允許後在背景也會跳提示。",
+    "在設定頁，兩根手指在螢幕上快速來回掃一個 Z 字，就會返回上一頁，跟按返回按鈕一樣。改公司名稱時掃 Z，會取消改名，回到名稱那一列。"
   ]
 };
 var freqOptions=[
@@ -999,17 +1002,51 @@ function renderSettings(){
     box.appendChild(b);
   });
 }
+/* 旁白兩指掃 Z 返回：網頁收不到這個手勢本身，系統是把它當成瀏覽器上一頁。
+   所以每一層進去時先記一筆歷史，掃 Z 或按上一頁就退回上一層，
+   跟按返回按鈕一樣，焦點也回到原來那一項。
+   用按鈕離開時，把那一筆歷史一起退掉，之後掃 Z 才不會退到空層。 */
+var navStack=[],suppressPops=0;
+function pushLayer(name){
+  navStack.push(name);
+  try{history.pushState({timerLayer:name},"")}catch(e){navStack.pop()}
+}
+function consumeLayer(name){
+  if(navStack[navStack.length-1]!==name)return;
+  suppressPops++;
+  try{history.back()}catch(e){suppressPops--;navStack.pop()}
+}
+function cancelEditUI(){
+  var gi=editingGroup;if(gi<0)return;
+  editingGroup=-1;renderGroups();focusGroupHead(gi,".groupName");
+}
+window.addEventListener("popstate",function(){
+  var layer=navStack.pop();
+  if(suppressPops>0){suppressPops--;return}
+  if(layer==="settings")closeSettingsUI();
+  else if(layer==="edit")cancelEditUI();
+});
+document.addEventListener("keydown",function(e){
+  if(e.key!=="Escape")return;
+  if(!$("panel-settings").hidden)closeSettings();
+  else if(editingGroup>=0){consumeLayer("edit");cancelEditUI()}
+});
 function openSettings(mode,btn){
   settingsMode=mode;settingsReturnFocus=btn;
   $("panel-basic").hidden=true;$("panel-seq").hidden=true;
   $("panel-settings").hidden=false;
   renderSettings();
+  pushLayer("settings");
   $("settingsBack").focus();
 }
-function closeSettings(){
+function closeSettingsUI(){
   $("panel-settings").hidden=true;
   showTab(currentTab);
   if(settingsReturnFocus)settingsReturnFocus.focus();
+}
+function closeSettings(){
+  consumeLayer("settings");
+  closeSettingsUI();
 }
 $("basicSettingsBtn").addEventListener("click",function(){openSettings("basic",this)});
 $("seqSettingsBtn").addEventListener("click",function(){openSettings("seq",this)});
@@ -1022,6 +1059,8 @@ $("helpToggle").addEventListener("click",function(){
 
 /* 分頁切換 */
 function showTab(which){
+  if(!$("panel-settings").hidden){consumeLayer("settings");$("panel-settings").hidden=true}
+  if(editingGroup>=0){consumeLayer("edit");editingGroup=-1;renderGroups()}
   currentTab=which;
   $("panel-settings").hidden=true;
   var basicOn=which==="basic";
