@@ -63,8 +63,7 @@ button:disabled{opacity:.45;cursor:default}
 nav.tabs{position:fixed;left:0;right:0;bottom:0;background:#000;border-top:1px solid #444;display:flex;padding:10px 12px calc(10px + env(safe-area-inset-bottom));gap:12px;z-index:10}
 nav.tabs button{flex:1;font-size:23px;padding:16px;border-radius:999px}
 nav.tabs button[aria-selected="true"]{background:#2c2c2e;color:#fff;border:2px solid #fff;font-weight:700}
-.panelHead{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 14px}
-.panelHead h2{margin:0}
+.panelHead{display:flex;align-items:center;justify-content:flex-end;gap:12px;margin:0 0 14px}
 .gearBtn{flex:none;width:58px;height:58px;padding:0;font-size:28px;line-height:1}
 .settingsHead{display:flex;align-items:center;gap:14px;margin:0 0 18px}
 .settingsHead h2{margin:0;font-size:26px}
@@ -83,7 +82,7 @@ nav.tabs button[aria-selected="true"]{background:#2c2c2e;color:#fff;border:2px s
 <p class="now" id="nowText" aria-hidden="true"></p>
 
 <section class="panel" id="panel-basic" aria-label="基礎定時">
-<div class="panelHead"><h2 tabindex="0">基礎定時</h2><button type="button" class="gearBtn" id="basicSettingsBtn" aria-label="基礎定時設定">&#9881;</button></div>
+<div class="panelHead"><button type="button" class="gearBtn" id="basicSettingsBtn" aria-label="基礎定時設定">&#9881;</button></div>
 <div class="timeDisplay" aria-label="定時時間">
 <div class="picker" id="basicHour" role="slider" tabindex="0" aria-label="小時" aria-valuemin="0" aria-valuemax="24" aria-valuenow="0" aria-valuetext="0小時">
 <div class="num" id="basicHourNum">00</div><div class="unit">小時</div>
@@ -105,7 +104,7 @@ nav.tabs button[aria-selected="true"]{background:#2c2c2e;color:#fff;border:2px s
 </section>
 
 <section class="panel" id="panel-seq" aria-label="連續定時" hidden>
-<div class="panelHead"><h2 tabindex="0">連續定時</h2><button type="button" class="gearBtn" id="seqSettingsBtn" aria-label="連續定時設定">&#9881;</button></div>
+<div class="panelHead"><button type="button" class="gearBtn" id="seqSettingsBtn" aria-label="連續定時設定">&#9881;</button></div>
 <div id="groups"></div>
 </section>
 
@@ -126,7 +125,7 @@ nav.tabs button[aria-selected="true"]{background:#2c2c2e;color:#fff;border:2px s
 
 <script>
 "use strict";
-var APP_VERSION="202612171015";
+var APP_VERSION="202612171020";
 var $=function(id){return document.getElementById(id)};
 var live=$("live");
 function announce(t){live.textContent="";setTimeout(function(){live.textContent=t},30)}
