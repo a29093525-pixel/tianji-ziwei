@@ -32,6 +32,8 @@ button:disabled{opacity:.45;cursor:default}
 .picker .num{font-size:64px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
 .picker .unit{font-size:20px;color:#ddd}
 .picker[aria-disabled="true"]{opacity:.5}
+.quick{display:flex;gap:12px;justify-content:center;margin:0 0 6px}
+.quick button{flex:1;max-width:220px;font-size:22px;padding:16px 8px}
 .controls{display:flex;gap:14px;justify-content:center}
 .controls button{font-size:24px;min-width:150px;padding:18px}
 .startBtn{background:#fff;color:#000;border-color:#fff;font-weight:700}
@@ -74,6 +76,11 @@ nav.tabs button[aria-selected="true"]{background:#fff;color:#000;font-weight:700
 <div class="num" id="basicMinNum">0</div><div class="unit">分鐘</div>
 </div>
 </div>
+<div class="quick" aria-label="快速定時">
+<button type="button" class="quickBtn" data-minutes="15" aria-label="快速定時十五分鐘">15分鐘</button>
+<button type="button" class="quickBtn" data-minutes="30" aria-label="快速定時三十分鐘">30分鐘</button>
+<button type="button" class="quickBtn" data-minutes="60" aria-label="快速定時一小時">1小時</button>
+</div>
 <p class="remain" id="basicRemain" tabindex="0" aria-label="剩餘時間一小時">1:00:00</p>
 <p class="status" id="basicStatus" tabindex="0">還沒開始</p>
 <div class="controls">
@@ -97,7 +104,7 @@ nav.tabs button[aria-selected="true"]{background:#fff;color:#000;font-weight:700
 
 <script>
 "use strict";
-var APP_VERSION="202612170834";
+var APP_VERSION="202612170840";
 var $=function(id){return document.getElementById(id)};
 var live=$("live");
 function announce(t){live.textContent="";setTimeout(function(){live.textContent=t},30)}
@@ -209,6 +216,8 @@ function renderBasic(){
   $("basicRemain").setAttribute("aria-label","剩餘時間"+speakText(ms).replace("剩餘",""));
   $("basicStart").textContent=basic.state==="running"?"暫停":(basic.state==="paused"?"繼續":"開始");
   $("basicStart").disabled=(basic.state==="idle"&&basic.totalMs<=0);
+  var quickLocked=basic.state==="running"||basic.state==="paused";
+  document.querySelectorAll(".quickBtn").forEach(function(b){b.disabled=quickLocked});
   $("basicStatus").textContent=
     basic.state==="running"?"計時中，"+speakText(ms):
     basic.state==="paused"?"已暫停，"+speakText(ms):
@@ -277,6 +286,17 @@ function makeSlider(el,onAdjust){
 }
 makeSlider($("basicHour"),function(d){adjustBasic("h",d)});
 makeSlider($("basicMin"),function(d){adjustBasic("m",d)});
+document.querySelectorAll(".quickBtn").forEach(function(btn){
+  btn.addEventListener("click",function(){
+    if(basic.state==="running"||basic.state==="paused")return;
+    var mins=parseInt(btn.getAttribute("data-minutes"),10);
+    basic.h=Math.floor(mins/60);basic.m=mins%60;
+    basic.state="idle";
+    basic.totalMs=mins*60000;basic.remainMs=basic.totalMs;basic.pending=[];
+    saveBasicChoice();renderBasic();
+    announce("已定時"+(mins===60?"一小時":mins+"分鐘")+"，按開始計時");
+  });
+});
 
 /* ===== 連續定時 ===== */
 var groups=null;
