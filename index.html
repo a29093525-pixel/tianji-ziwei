@@ -98,7 +98,6 @@ nav.tabs button[aria-selected="true"]{background:#2c2c2e;color:#fff;border:2px s
 
 <section class="panel" id="panel-seq" aria-label="連續定時" hidden>
 <h2 tabindex="0">連續定時</h2>
-<p class="status" id="seqStatus" tabindex="0" style="text-align:left">還沒開始</p>
 <div id="groups"></div>
 </section>
 <p class="sr" id="live" aria-live="polite"></p>
@@ -111,7 +110,7 @@ nav.tabs button[aria-selected="true"]{background:#2c2c2e;color:#fff;border:2px s
 
 <script>
 "use strict";
-var APP_VERSION="202612170855";
+var APP_VERSION="202612170900";
 var $=function(id){return document.getElementById(id)};
 var live=$("live");
 function announce(t){live.textContent="";setTimeout(function(){live.textContent=t},30)}
@@ -236,9 +235,9 @@ function renderBasic(){
 }
 function adjustBasic(which,dir){
   if(basic.state!=="idle")return;
-  if(which==="h")basic.h=Math.min(12,Math.max(0,basic.h+dir));
-  else if(which==="m")basic.m=Math.min(55,Math.max(0,basic.m+dir*5));
-  else basic.s=Math.min(55,Math.max(0,basic.s+dir*5));
+  if(which==="h")basic.h=(basic.h+dir+13)%13;
+  else if(which==="m")basic.m=(basic.m+dir*5+60)%60;
+  else basic.s=(basic.s+dir*5+60)%60;
   basic.totalMs=((basic.h*60+basic.m)*60+basic.s)*1000;basic.remainMs=basic.totalMs;
   saveBasicChoice();renderBasic();
   announce("定時"+basic.h+"小時"+basic.m+"分鐘"+basic.s+"秒");
@@ -361,23 +360,29 @@ function renderGroups(){
       var item=document.createElement("div");item.className="item";
       var title=document.createElement("p");title.className="itemTitle";title.tabIndex=0;
       var isCurrent=seq.groupIdx===gi&&seq.itemIdx===ii&&seq.state!=="idle";
-      title.textContent="第"+(ii+1)+"個定時器"+(isCurrent?(seq.state==="running"?"，計時中":"，已暫停"):"");
+      title.textContent="第"+(ii+1)+"個";
       item.appendChild(title);
       var pickers=document.createElement("div");pickers.className="pickers";
-      [["h","點",23],["m","分",59]].forEach(function(cfg){
+      [["h","點",23],["m","分",59]].forEach(function(cfg,segIdx){
         var p=document.createElement("div");p.className="picker";p.tabIndex=0;
         p.setAttribute("role","slider");
-        p.setAttribute("aria-label","第"+(ii+1)+"個定時器，"+cfg[1]);
+        if(isCurrent){
+          p.setAttribute("data-seq-current",segIdx);
+          p.setAttribute("aria-label","第"+(ii+1)+"個，剩餘時間");
+        }else{
+          p.setAttribute("aria-label","第"+(ii+1)+"個，"+cfg[1]);
+        }
         p.setAttribute("aria-valuemin","0");p.setAttribute("aria-valuemax",cfg[2]);
         p.setAttribute("aria-valuenow",it[cfg[0]]);
         p.setAttribute("aria-valuetext",it[cfg[0]]+(cfg[0]==="h"?"點":"分"));
         p.innerHTML='<div class="num">'+pad(it[cfg[0]])+'</div><div class="unit">'+(cfg[0]==="h"?"點":"分")+"</div>";
         makeSlider(p,function(d){
+          if(isCurrent){announce(seqRemainText());return}
           if(seq.state==="running"&&seq.groupIdx===gi){announce("計時中，先暫停再改時間");return}
           var max=cfg[0]==="h"?24:60;
           it[cfg[0]]=(it[cfg[0]]+d+max)%max;
           saveGroups();renderGroups();
-          announce("第"+(ii+1)+"個定時器，"+pad(it.h)+"點"+pad(it.m)+"分");
+          announce("第"+(ii+1)+"個，"+pad(it.h)+"點"+pad(it.m)+"分");
           var sliders=box.querySelectorAll(".group")[gi].querySelectorAll(".item")[ii].querySelectorAll(".picker");
           sliders[cfg[0]==="h"?0:1].focus();
         });
@@ -388,10 +393,10 @@ function renderGroups(){
       var btns=document.createElement("div");btns.className="itemBtns";
       var startBtn=document.createElement("button");startBtn.type="button";startBtn.className="startBtn";
       startBtn.textContent=isCurrent?(seq.state==="running"?"暫停":"繼續"):"開始";
-      startBtn.setAttribute("aria-label","第"+(ii+1)+"個定時器，"+pad(it.h)+"點"+pad(it.m)+"分，"+startBtn.textContent);
+      startBtn.setAttribute("aria-label","第"+(ii+1)+"個，"+startBtn.textContent);
       startBtn.addEventListener("click",function(){toggleSeq(gi,ii)});
       var delBtn=document.createElement("button");delBtn.type="button";delBtn.textContent="刪除";
-      delBtn.setAttribute("aria-label","刪除第"+(ii+1)+"個定時器，"+pad(it.h)+"點"+pad(it.m)+"分");
+      delBtn.setAttribute("aria-label","刪除第"+(ii+1)+"個");
       delBtn.addEventListener("click",function(){
         if(seq.groupIdx===gi&&seq.state!=="idle")stopSeq(false);
         g.items.splice(ii,1);saveGroups();renderGroups();
@@ -409,7 +414,7 @@ function renderGroups(){
       var h=last?last.h:now.getHours(),m=last?(last.m+20)%60:0;
       if(last&&last.m+20>=60)h=(h+1)%24;
       g.items.push({h:h,m:m});saveGroups();renderGroups();
-      announce("已加入第"+g.items.length+"個定時器，"+pad(h)+"點"+pad(m)+"分");
+      announce("已加入第"+g.items.length+"個，"+pad(h)+"點"+pad(m)+"分");
     });
     body.appendChild(add);
     wrap.appendChild(body);
@@ -417,13 +422,29 @@ function renderGroups(){
   });
   renderSeqStatus();
 }
+function seqRemainMs(){
+  return seq.state==="running"?Math.max(0,seq.endAt-Date.now()):Math.max(0,seq.remainMs);
+}
+function seqRemainText(){
+  var totalSec=Math.max(0,Math.ceil(seqRemainMs()/1000));
+  var h=Math.floor(totalSec/3600),m=Math.floor(totalSec%3600/60),sec=totalSec%60;
+  if(h>0)return "剩餘"+h+"小時"+m+"分鐘";
+  if(m>0)return "剩餘"+m+"分鐘"+(sec?sec+"秒":"");
+  return "剩餘"+sec+"秒";
+}
 function renderSeqStatus(){
-  var el=$("seqStatus");
-  if(seq.state==="idle"){el.textContent="還沒開始";return}
-  var g=groups[seq.groupIdx],it=g.items[seq.itemIdx];
-  var ms=seq.state==="running"?Math.max(0,seq.endAt-Date.now()):seq.remainMs;
-  el.textContent=g.name+"，第"+(seq.itemIdx+1)+"個，"+pad(it.h)+"點"+pad(it.m)+"分，"+
-    (seq.state==="running"?"計時中，":"已暫停，")+speakText(ms)+"，剩餘"+fmtRemain(ms);
+  /* 目前定時器直接顯示剩餘時間，不再另外寫一列狀態 */
+  if(seq.state==="idle")return;
+  var totalSec=Math.max(0,Math.ceil(seqRemainMs()/1000));
+  var h=Math.floor(totalSec/3600),m=Math.floor(totalSec%3600/60),sec=totalSec%60;
+  var parts=h>0?[[h,"小時"],[m,"分鐘"]]:[[m,"分鐘"],[sec,"秒"]];
+  document.querySelectorAll("[data-seq-current]").forEach(function(p){
+    var part=parts[parseInt(p.getAttribute("data-seq-current"),10)];
+    p.querySelector(".num").textContent=pad(part[0]);
+    p.querySelector(".unit").textContent=part[1];
+    p.setAttribute("aria-valuenow",part[0]);
+    p.setAttribute("aria-valuetext",seqRemainText());
+  });
 }
 function startSeqItem(gi,ii,fromTime){
   var g=groups[gi],it=g.items[ii];
