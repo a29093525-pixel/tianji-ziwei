@@ -87,7 +87,7 @@ button:disabled{opacity:.45;cursor:default}
 .freqOption .check{flex:none;width:34px;height:34px;border:2px solid #fff;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:22px;line-height:1}
 .freqOption[aria-pressed="true"]{background:#2c2c2e;border:2px solid #fff;font-weight:700}
 .promptSettings[hidden],.freqSettings[hidden]{display:none}.freqSettings{margin:0 0 28px}.previewBtn{width:100%;font-size:23px;font-weight:700;padding:17px;margin:28px 0 0}.promptBox{margin:28px 0 0}.promptBox label{display:block;font-size:22px;font-weight:700;margin:0 0 12px}.promptBox input{width:100%;font-size:22px;padding:16px 22px;border-radius:999px}
-.timeEditor{position:fixed;top:0;left:0;right:0;background:#000;z-index:30;padding:24px 16px 20px;border-bottom:2px solid #444}.timeEditor[hidden]{display:none}.timeEditorInner{max-width:520px;margin:0 auto}.timeEditor h2{font-size:28px}.timeEditor input{width:100%;font-size:54px;font-weight:700;text-align:center;padding:16px;border-radius:36px;margin:8px 0 18px;font-variant-numeric:tabular-nums}.editorBtns{display:flex;gap:12px;margin-top:16px}.editorBtns button{flex:1;font-size:23px;padding:17px}
+.timeEditor{position:fixed;top:0;left:0;right:0;background:#000;z-index:30;padding:24px 16px 20px;border-bottom:2px solid #444}.timeEditor[hidden]{display:none}.timeEditorInner{max-width:520px;margin:0 auto;display:flex;flex-direction:column}.timeEditorInner h2{order:0}.timeEditorInner input{order:1}.timeEditorInner .editorBtns{order:2}.timeEditor h2{font-size:28px}.timeEditor input{width:100%;font-size:54px;font-weight:700;text-align:center;padding:16px;border-radius:36px;margin:8px 0 18px;font-variant-numeric:tabular-nums}.editorBtns{display:flex;gap:12px;margin-top:16px}.editorBtns button{flex:1;font-size:23px;padding:17px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 @media(max-width:480px){.picker.small .num{font-size:40px}.colon.small{font-size:42px}.item .picker.small .num{font-size:23px}.picker .num{font-size:86px}.colon{font-size:72px}.item .picker .num{font-size:38px}.item .colon{font-size:34px}.itemsGrid{gap:9px}.item{padding:12px 7px;border-radius:28px}.itemTitle{font-size:18px}.picker{border-radius:34px;padding:14px 2px 10px}.controls button{min-width:130px}}
 </style>
@@ -144,14 +144,14 @@ button:disabled{opacity:.45;cursor:default}
 <button type="button" class="previewBtn" id="promptPreview">試聽提示詞</button>
 </div>
 </section>
-<p class="sr" id="live" aria-live="polite"></p>
 </div>
 
+<p class="sr" id="live" aria-live="polite"></p>
 <section class="timeEditor" id="timeEditor" hidden aria-label="時間輸入">
 <div class="timeEditorInner">
 <h2 tabindex="0" id="timeEditorTitle">輸入時間</h2>
-<input id="timeEditorInput" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" enterkeyhint="done" aria-label="時間數字">
 <div class="editorBtns"><button type="button" id="timeEditorCancel">取消</button><button type="button" class="startBtn" id="timeEditorOk">確定</button></div>
+<input id="timeEditorInput" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" enterkeyhint="done" aria-label="時間數字">
 </div>
 </section>
 
@@ -162,7 +162,7 @@ button:disabled{opacity:.45;cursor:default}
 
 <script>
 "use strict";
-var APP_VERSION="202612172245";
+var APP_VERSION="202612180539";
 var $=function(id){return document.getElementById(id)};
 var live=$("live");
 var announceTimer=null;
@@ -654,8 +654,8 @@ function makeSlider(el,onAdjust,onOpen){
 $("basicTimeDisplay").addEventListener("focus",function(){
   if(basic.state!=="idle")this.setAttribute("aria-label",basicRemainText());
 });
-makeSlider($("basicHour"),function(d){adjustBasic("h",d)},function(first){openBasicTimeEditor(first)});
-makeSlider($("basicMin"),function(d){adjustBasic("m",d)},function(first){openBasicTimeEditor(first)});
+makeSlider($("basicHour"),function(d){adjustBasic("h",d)},function(first){openBasicTimeEditor(first,"h")});
+makeSlider($("basicMin"),function(d){adjustBasic("m",d)},function(first){openBasicTimeEditor(first,"m")});
 document.querySelectorAll(".quickBtn").forEach(function(btn){
   btn.addEventListener("click",function(){
     if(basic.state==="running"||basic.state==="paused")return;
@@ -809,7 +809,7 @@ function renderGroups(){
           p.setAttribute("aria-valuenow",it[cfg[0]]);
           p.setAttribute("aria-valuetext",it[cfg[0]]+(cfg[0]==="h"?"點":"分"));
           saveGroupsSoon();
-        },isCurrent?null:function(first){openSeqTimeEditor(gi,ii,pickers,first)});
+        },isCurrent?null:function(first){openSeqTimeEditor(gi,ii,pickers,first,cfg[0])});
         pickers.appendChild(p);
         if(segIdx<segCfgs.length-1){
           var colon=document.createElement("div");
@@ -1012,21 +1012,42 @@ function timeEditorDelete(){
   timeEditorState.digits=timeEditorState.digits.slice(0,-1);renderTimeEditor();
   announce(timeEditorState.digits?formatDigits(timeEditorState.digits):"已刪完");
 }
-function openTimeEditor(title,maxHour,onApply,returnFocus,firstDigit){
-  timeEditorState={digits:firstDigit||"",maxHour:maxHour,onApply:onApply,returnFocus:returnFocus};
+var editorBgLock=null;
+function lockEditorBackground(){
+  /* 編輯時間時把背景鎖住：旁白往右滑不會滑進背景項目，
+     焦點只會從輸入框進原廠數字鍵盤，鍵盤不會因為滑到別的按鈕就被收掉。
+     播報區不在頁面裡，鎖住背景不會擋到播報。 */
+  var page=$("page"),tabs=$("tabs");
+  editorBgLock={tabsHidden:tabs.hidden};
+  page.setAttribute("aria-hidden","true");
+  if("inert" in page)page.inert=true;
+  tabs.hidden=true;
+}
+function unlockEditorBackground(){
+  var page=$("page"),tabs=$("tabs");
+  page.removeAttribute("aria-hidden");
+  if("inert" in page)page.inert=false;
+  tabs.hidden=editorBgLock?editorBgLock.tabsHidden:false;
+  editorBgLock=null;
+}
+function openTimeEditor(title,maxHour,onApply,returnFocus,initialDigits,doneFocus){
+  if(timeEditorState)return;
+  timeEditorState={digits:initialDigits||"",maxHour:maxHour,onApply:onApply,returnFocus:returnFocus,doneFocus:doneFocus||null};
   $("timeEditorTitle").textContent=title;
+  lockEditorBackground();
   $("timeEditor").hidden=false;
   renderTimeEditor();
   var inp=$("timeEditorInput");
-  void inp.offsetHeight;
+  /* 在點按手勢裡同步把焦點放進輸入框，原廠數字鍵盤才會跟著穩定跳出來。
+     不要再對輸入框多送一次程式點按，那會讓焦點跳掉、鍵盤跟著閃退。 */
   inp.focus({preventScroll:true});
-  inp.click();
   try{inp.setSelectionRange(inp.value.length,inp.value.length)}catch(e){}
   pushLayer("time");
 }
 function closeTimeEditorUI(){
   var rf=timeEditorState&&timeEditorState.returnFocus;
   $("timeEditor").hidden=true;timeEditorState=null;
+  unlockEditorBackground();
   if(rf)rf.focus();
 }
 function closeTimeEditor(){consumeLayer("time");closeTimeEditorUI()}
@@ -1040,21 +1061,32 @@ function confirmTimeEditor(){
     announce("時間不對，請改一下");$("timeEditorInput").focus();return;
   }
   var apply=timeEditorState.onApply;
+  var doneFocus=timeEditorState.doneFocus,returnFocus=timeEditorState.returnFocus;
   closeTimeEditor();
   apply(h,m);
+  /* 打滿四個數字不自動收鍵盤，按確定收起來後焦點直接跳到開始計時 */
+  var target=null;
+  if(doneFocus)target=(typeof doneFocus==="function")?doneFocus():doneFocus;
+  if(!target||target.disabled)target=returnFocus;
+  if(target)target.focus();
 }
-function openBasicTimeEditor(first){
+function openBasicTimeEditor(first,which){
   if(basic.state!=="idle")return;
+  /* 點分進編輯，先帶好目前的小時，游標就停在分的位置，打兩個數字就好；
+     點時進編輯，從小時開始打。 */
+  var initial=(which==="m")?pad(basic.h)+(first||""):(first||"");
   openTimeEditor("輸入定時時間",24,function(h,m){
     basic.h=h;basic.m=m;basic.s=0;basic.state="idle";
     basic.totalMs=(h*60+m)*60000;basic.remainMs=basic.totalMs;basic.pending=[];
     renderBasic();announce("定時"+h+"小時"+m+"分鐘");
-  },$("basicHour"),first);
+  },which==="m"?$("basicMin"):$("basicHour"),initial.slice(0,4),$("basicStart"));
 }
-function openSeqTimeEditor(gi,ii,pickers,first){
+function openSeqTimeEditor(gi,ii,pickers,first,which){
   if(seq.state==="running"&&seq.groupIdx===gi){announce("計時中，先暫停再改時間");return}
   var g=groups[gi],it=g.items[ii];
   var firstPicker=pickers.querySelector(".picker");
+  var itemEl=pickers.parentElement;
+  var initial=(which==="m")?pad(it.h)+(first||""):(first||"");
   openTimeEditor("輸入第"+(ii+1)+"個時刻",23,function(h,m){
     it.h=h;it.m=m;
     if(seq.state==="paused"&&seq.groupIdx===gi&&ii>seq.itemIdx){
@@ -1067,7 +1099,9 @@ function openSeqTimeEditor(gi,ii,pickers,first){
     if(ps[1]){ps[1].querySelector(".num").textContent=pad(m);ps[1].setAttribute("aria-valuenow",m);ps[1].setAttribute("aria-valuetext",m+"分")}
     saveGroupsSoon();
     announce("第"+(ii+1)+"個，"+pad(h)+"點"+pad(m)+"分");
-  },firstPicker,first);
+  },firstPicker,initial.slice(0,4),function(){
+    return itemEl?itemEl.querySelector(".startBtn"):null;
+  });
 }
 (function bindTimeInput(){
   var input=$("timeEditorInput");
@@ -1099,7 +1133,7 @@ var settingsMode="basic",settingsReturnFocus=null,currentTab="basic";
 var helpTexts={
   basic:[
     "時間本身就可以滑動調整。小時往上滑加一小時，往下滑減一小時，滑到底會繞回另一頭。",
-    "分鐘往上滑加一分鐘，往下滑減一分鐘，滑到底會繞回另一頭。點時間兩下可以自己輸入數字，打一一二零就是十一小時二十分，刪除可以往後刪。開始計時後，同一組時間直接倒數剩餘時間，秒會縮小放在分鐘後面，滑到時間會唸剩餘幾分鐘。",
+    "分鐘往上滑加一分鐘，往下滑減一分鐘，滑到底會繞回另一頭。點時間兩下可以自己輸入數字，打一一二零就是十一小時二十分，刪除可以往後刪。打滿四個數字鍵盤不會自己收，按確定才收起來，焦點會跳到開始計時。開始計時後，同一組時間直接倒數剩餘時間，秒會縮小放在分鐘後面，滑到時間會唸剩餘幾分鐘。",
     "設定好時間，下面就是開始計時和重新計時。開始計時和暫停計時是同一個按鈕，兩個交換。暫停後再按開始計時，就接著倒數。",
     "開始計時下面是加15分鐘、加30分鐘、加1小時，按下去是往上堆疊。按兩次加15分鐘，就變30分鐘。",
     "重新計時會全部歸零。每次打開基礎定時，也都從零開始。",
@@ -1115,7 +1149,7 @@ var helpTexts={
   seq:[
     "連續定時有公司一、公司二、公司三。點公司名稱就展開，再點一次就收合。名稱旁邊的編輯按鈕才改名字，改完按確定。",
     "展開後按加入定時器，就多一列。一排兩個，順序由左到右、由上到下。往右滑會聽到加入定時器，再加入就是下一個。",
-    "每一列設定的是實際時刻，不是倒數。點往上滑加一小時，往下滑減一小時，零再往下滑會變二十三。分往上滑加一分鐘，往下滑減一分鐘，五十九再往上滑會變零。點時間兩下可以自己輸入數字，打一一二零就是十一點二十分，刪除可以往後刪。",
+    "每一列設定的是實際時刻，不是倒數。點往上滑加一小時，往下滑減一小時，零再往下滑會變二十三。分往上滑加一分鐘，往下滑減一分鐘，五十九再往上滑會變零。點時間兩下可以自己輸入數字，打一一二零就是十一點二十分，刪除可以往後刪。打滿四個數字鍵盤不會自己收，按確定才收起來，焦點會跳到那一列的開始。",
     "點第一個的開始，就依序跑到每個設定的時刻。開始和暫停是同一個按鈕，旁邊是刪除。",
     "開始後，目前那一列直接顯示剩餘時間，秒縮小放在分鐘後面，滑到它會唸剩餘幾分鐘，不會再唸原本設定的時刻。",
     "點提示頻率才展開，勾選低、中、高其中一個就好。低，只在最後一分鐘提示。中，每十分鐘提示一次，再加最後一分鐘。高，每五分鐘提示一次，再加最後一分鐘。",
