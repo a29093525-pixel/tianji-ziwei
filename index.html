@@ -42,7 +42,12 @@ button:disabled{opacity:.45;cursor:default}
 .group{border:1px solid #555;border-radius:36px;margin:0 0 16px;background:#0d0d0d;overflow:hidden}
 .groupHead{width:100%;border-radius:36px 36px 0 0;background:#161616;padding:14px 16px;display:flex;gap:12px;align-items:center}
 .groupHead input{flex:1;min-width:0;font-size:24px;font-weight:700;padding:12px 20px}
-.groupHead button{font-size:20px;padding:12px 20px;white-space:nowrap}
+".groupHead button{font-size:20px;padding:12px 20px;white-space:nowrap}
+.groupName{flex:1;min-width:0;text-align:left;font-size:24px;font-weight:700;padding:12px 20px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.groupHead .editBtn{font-size:17px;padding:10px 16px}
+.groupHead .arrowBtn{width:52px;height:52px;padding:0;display:flex;align-items:center;justify-content:center;flex:none}
+.chev{width:26px;height:26px;transition:transform .2s}
+.arrowBtn[aria-expanded="true"] .chev{transform:rotate(180deg)}
 .groupBody{padding:16px}
 .groupBody[hidden]{display:none}
 .itemsGrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0 0 14px}
@@ -109,7 +114,7 @@ nav.tabs button[aria-selected="true"]{background:#2c2c2e;color:#fff;border:2px s
 
 <script>
 "use strict";
-var APP_VERSION="202612170915";
+var APP_VERSION="202612170930";
 var $=function(id){return document.getElementById(id)};
 var live=$("live");
 function announce(t){live.textContent="";setTimeout(function(){live.textContent=t},30)}
@@ -333,24 +338,60 @@ function targetTime(h,m,after){
   if(d.getTime()<=after)d.setDate(d.getDate()+1);
   return d.getTime();
 }
+var editingGroup=-1;
+function focusGroupHead(gi,selector){
+  var heads=document.querySelectorAll("#groups .groupHead");
+  if(heads[gi]){var el=heads[gi].querySelector(selector);if(el)el.focus()}
+}
 function renderGroups(){
   var box=$("groups");box.innerHTML="";
   groups.forEach(function(g,gi){
     var wrap=document.createElement("div");wrap.className="group";
-    /* 公司名稱只顯示一次：標題列直接編輯，旁邊只放展開收合 */
+    /* 名稱只顯示一次：點名稱展開收合，編輯小按鈕才改名，箭頭不寫字 */
     var head=document.createElement("div");head.className="groupHead";
-    var input=document.createElement("input");
-    input.id="gname"+gi;input.value=g.name;input.setAttribute("aria-label","公司名稱");
-    input.addEventListener("change",function(){
-      g.name=input.value.trim()||g.name;input.value=g.name;saveGroups();renderGroups();
-      announce("已改名為"+g.name);
-    });
-    var toggle=document.createElement("button");
-    toggle.type="button";toggle.textContent=g.open?"收合":"展開";
-    toggle.setAttribute("aria-expanded",g.open?"true":"false");
-    toggle.setAttribute("aria-label",g.open?"收合":"展開");
-    toggle.addEventListener("click",function(){g.open=!g.open;saveGroups();renderGroups()});
-    head.appendChild(input);head.appendChild(toggle);
+    if(editingGroup===gi){
+      var input=document.createElement("input");
+      input.id="gname"+gi;input.value=g.name;input.setAttribute("aria-label","公司名稱");
+      var confirmBtn=document.createElement("button");
+      confirmBtn.type="button";confirmBtn.textContent="確定";
+      confirmBtn.setAttribute("aria-label","確定名稱");
+      var finishEdit=function(save){
+        if(save)g.name=input.value.trim()||g.name;
+        editingGroup=-1;saveGroups();renderGroups();
+        if(save)announce("已改名為"+g.name);
+        focusGroupHead(gi,".groupName");
+      };
+      confirmBtn.addEventListener("click",function(){finishEdit(true)});
+      input.addEventListener("keydown",function(e){
+        if(e.key==="Enter"){e.preventDefault();finishEdit(true)}
+        else if(e.key==="Escape"){e.preventDefault();finishEdit(false)}
+      });
+      head.appendChild(input);head.appendChild(confirmBtn);
+    }else{
+      var nameBtn=document.createElement("button");
+      nameBtn.type="button";nameBtn.className="groupName";nameBtn.textContent=g.name;
+      nameBtn.setAttribute("aria-expanded",g.open?"true":"false");
+      nameBtn.setAttribute("aria-label",g.name+(g.open?"，已展開":"，已收合"));
+      nameBtn.addEventListener("click",function(){
+        g.open=!g.open;saveGroups();renderGroups();focusGroupHead(gi,".groupName");
+      });
+      var editBtn=document.createElement("button");
+      editBtn.type="button";editBtn.className="editBtn";editBtn.textContent="編輯";
+      editBtn.setAttribute("aria-label","編輯"+g.name+"名稱");
+      editBtn.addEventListener("click",function(){
+        editingGroup=gi;renderGroups();
+        var inp=$("gname"+gi);if(inp){inp.focus();inp.select()}
+      });
+      var toggle=document.createElement("button");
+      toggle.type="button";toggle.className="arrowBtn";
+      toggle.innerHTML='<svg class="chev" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 9l7 7 7-7" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+      toggle.setAttribute("aria-expanded",g.open?"true":"false");
+      toggle.setAttribute("aria-label",g.open?"收合":"展開");
+      toggle.addEventListener("click",function(){
+        g.open=!g.open;saveGroups();renderGroups();focusGroupHead(gi,".arrowBtn");
+      });
+      head.appendChild(nameBtn);head.appendChild(editBtn);head.appendChild(toggle);
+    }
     wrap.appendChild(head);
     var body=document.createElement("div");body.className="groupBody";body.hidden=!g.open;
     if(!g.items.length){
