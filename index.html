@@ -82,7 +82,7 @@ nav.tabs button[aria-selected="true"]{background:#2c2c2e;color:#fff;border:2px s
 <body>
 <main>
 <h1 tabindex="0">計時器</h1>
-<p class="now" id="nowText" tabindex="0"></p>
+<p class="now" id="nowText" aria-hidden="true"></p>
 
 <section class="panel" id="panel-basic" aria-label="基礎定時">
 <div class="panelHead"><h2 tabindex="0">基礎定時</h2><button type="button" class="gearBtn" id="basicSettingsBtn" aria-label="基礎定時設定">&#9881;</button></div>
@@ -129,7 +129,7 @@ nav.tabs button[aria-selected="true"]{background:#2c2c2e;color:#fff;border:2px s
 
 <script>
 "use strict";
-var APP_VERSION="202612170957";
+var APP_VERSION="202612171000";
 var $=function(id){return document.getElementById(id)};
 var live=$("live");
 function announce(t){live.textContent="";setTimeout(function(){live.textContent=t},30)}
@@ -145,16 +145,106 @@ function speakText(ms){
   return "剩餘"+mins+"分鐘";
 }
 /* 語音與提示音：用短暫提示音模式，其他播放只會暫時變小，不會被停掉 */
+function timerRunning(){
+  return (typeof basic!=="undefined"&&basic&&basic.state==="running")||
+         (typeof seq!=="undefined"&&seq&&seq.state==="running");
+}
+function setAudioSessionType(t){
+  try{if(navigator.audioSession)navigator.audioSession.type=t}catch(e){}
+}
 function mixAudioSession(){
-  try{
-    if(!navigator.audioSession)return;
-    navigator.audioSession.type="transient";
-    if(navigator.audioSession.type!=="transient")navigator.audioSession.type="ambient";
-  }catch(e){
-    try{if(navigator.audioSession)navigator.audioSession.type="ambient"}catch(e2){}
-  }
+  /* 計時中用 playback 類別，切到背景或鎖畫面才不會被系統停掉；
+     沒計時時用 transient，提醒只讓其他播放暫時變小聲。 */
+  setAudioSessionType(timerRunning()?"playback":"transient");
 }
 mixAudioSession();
+/* 背景保活：計時中循環播放一段幾乎聽不到的聲音。
+   iPhone 只讓正在播聲音的網頁在背景和鎖畫面繼續跑，
+   這樣每五分鐘提示、最後一分鐘、最後三秒和敲鐘才會照常出聲。 */
+var keepAlive=null,keepAliveStopTimer=null,lastMediaMinute=-1;
+function silentWavUrl(){
+  var rate=8000,seconds=2,n=rate*seconds;
+  var buf=new ArrayBuffer(44+n*2),v=new DataView(buf);
+  function wstr(off,str){for(var i=0;i<str.length;i++)v.setUint8(off+i,str.charCodeAt(i))}
+  wstr(0,"RIFF");v.setUint32(4,36+n*2,true);wstr(8,"WAVEfmt ");
+  v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
+  v.setUint32(24,rate,true);v.setUint32(28,rate*2,true);
+  v.setUint16(32,2,true);v.setUint16(34,16,true);
+  wstr(36,"data");v.setUint32(40,n*2,true);
+  for(var i=0;i<n;i++){
+    var sample=Math.round(Math.sin(2*Math.PI*440*i/rate)*120);
+    v.setInt16(44+i*2,sample,true);
+  }
+  return URL.createObjectURL(new Blob([buf],{type:"audio/wav"}));
+}
+function currentRemainText(){
+  if(typeof basic!=="undefined"&&basic&&basic.state==="running")
+    return speakText(Math.max(0,basic.endAt-Date.now()));
+  if(typeof seq!=="undefined"&&seq&&seq.state==="running")
+    return speakText(Math.max(0,seq.endAt-Date.now()));
+  return "";
+}
+function updateMediaSession(force){
+  try{
+    if(!("mediaSession" in navigator))return;
+    var remain=currentRemainText();
+    var remainMs=0;
+    if(typeof basic!=="undefined"&&basic&&basic.state==="running")remainMs=basic.endAt-Date.now();
+    else if(typeof seq!=="undefined"&&seq&&seq.state==="running")remainMs=seq.endAt-Date.now();
+    var minute=remain?Math.ceil(Math.max(0,remainMs)/60000):-1;
+    if(!force&&minute===lastMediaMinute)return;
+    lastMediaMinute=minute;
+    navigator.mediaSession.metadata=new MediaMetadata({
+      title:"計時器",artist:remain||"計時中",album:"計時器"
+    });
+    navigator.mediaSession.playbackState=timerRunning()?"playing":"paused";
+  }catch(e){}
+}
+function startKeepAlive(){
+  if(keepAliveStopTimer){clearTimeout(keepAliveStopTimer);keepAliveStopTimer=null}
+  setAudioSessionType("playback");
+  try{
+    if(!keepAlive){
+      keepAlive=new Audio(silentWavUrl());
+      keepAlive.loop=true;keepAlive.preload="auto";keepAlive.volume=0.01;
+      keepAlive.setAttribute("playsinline","");
+    }
+    var pr=keepAlive.play();
+    if(pr&&pr.catch)pr.catch(function(){});
+  }catch(e){}
+  updateMediaSession(true);
+}
+function stopKeepAlive(delayMs){
+  var doStop=function(){
+    keepAliveStopTimer=null;
+    if(timerRunning())return;
+    try{if(keepAlive)keepAlive.pause()}catch(e){}
+    setAudioSessionType("transient");
+    try{if("mediaSession" in navigator)navigator.mediaSession.playbackState="paused"}catch(e){}
+  };
+  if(delayMs){keepAliveStopTimer=setTimeout(doStop,delayMs)}
+  else doStop();
+}
+function requestNotifyPermission(){
+  try{
+    if("Notification" in window&&Notification.permission==="default")
+      Notification.requestPermission().catch(function(){});
+  }catch(e){}
+}
+function notifyBackground(text){
+  if(!document.hidden)return;
+  try{
+    if(!("Notification" in window)||Notification.permission!=="granted")return;
+    var opts={body:text,tag:"timer-prompt",renotify:true};
+    if(navigator.serviceWorker&&navigator.serviceWorker.ready){
+      navigator.serviceWorker.ready.then(function(reg){
+        reg.showNotification("計時器",opts);
+      }).catch(function(){});
+    }else{
+      new Notification("計時器",opts);
+    }
+  }catch(e){}
+}
 var audioCtx=null;
 function unlockAudio(){
   mixAudioSession();
@@ -163,6 +253,7 @@ function unlockAudio(){
     if(audioCtx.state==="suspended")audioCtx.resume();
   }catch(e){}
   try{if(window.speechSynthesis)speechSynthesis.getVoices()}catch(e){}
+  if(timerRunning())startKeepAlive();
 }
 function beep(times){
   mixAudioSession();
@@ -180,6 +271,7 @@ function beep(times){
 }
 function speak(text){
   mixAudioSession();
+  notifyBackground(text);
   /* 不送即時播報區，避免旁白跟計時器語音同時唸同一句，尤其最後三秒 */
   live.textContent="";
   try{
@@ -195,6 +287,7 @@ function speak(text){
 
 function bell(){
   mixAudioSession();
+  notifyBackground("時間到");
   if(!audioCtx)return;
   var t=audioCtx.currentTime;
   [660,990,1320].forEach(function(freq,i){
@@ -226,6 +319,32 @@ function requestWake(){
   }catch(e){}
 }
 function releaseWake(){try{if(wakeLock)wakeLock.release()}catch(e){}wakeLock=null}
+
+/* 計時狀態存起來：切背景被系統收掉、或關掉重開，回來照原來時刻接著跑；
+   如果離開期間已經到時，回來會敲鐘並提示，不會默默消失。 */
+var lastSaveAt=0;
+function saveRunState(force){
+  var now=Date.now();
+  if(!force&&now-lastSaveAt<4000)return;
+  lastSaveAt=now;
+  try{
+    var data=null;
+    if(typeof basic!=="undefined"&&basic&&(basic.state==="running"||basic.state==="paused")){
+      data={kind:"basic",state:basic.state,endAt:basic.endAt,
+        remainMs:basic.state==="running"?Math.max(0,basic.endAt-now):basic.remainMs,
+        totalMs:basic.totalMs,h:basic.h,m:basic.m,
+        pending:basic.pending,counted:basic.counted};
+    }else if(typeof seq!=="undefined"&&seq&&(seq.state==="running"||seq.state==="paused")){
+      data={kind:"seq",state:seq.state,endAt:seq.endAt,
+        remainMs:seq.state==="running"?Math.max(0,seq.endAt-now):seq.remainMs,
+        groupIdx:seq.groupIdx,itemIdx:seq.itemIdx,
+        pending:seq.pending,counted:seq.counted};
+    }
+    if(data)localStorage.setItem("timer-running",JSON.stringify(data));
+    else localStorage.removeItem("timer-running");
+  }catch(e){}
+}
+function clearRunState(){try{localStorage.removeItem("timer-running")}catch(e){}}
 
 /* 提示頻率：低=只最後一分鐘；中=每十分鐘加最後一分鐘；高=每五分鐘加最後一分鐘。三種都有最後三秒倒數，結束只敲鐘一聲。 */
 var freqSettings={basic:"high",seq:"high"};
@@ -290,18 +409,20 @@ function basicTick(){
     speak(th===60000?"剩餘一分鐘":speakText(th));
   }
   countLastThree(ms,basic);
+  saveRunState(false);updateMediaSession(false);
   renderBasic();
 }
 function finishBasic(){
-  basic.state="done";basic.remainMs=0;releaseWake();
-  bell();vibrate();
+  basic.state="done";basic.remainMs=0;releaseWake();clearRunState();
+  bell();vibrate();stopKeepAlive(2600);
   renderBasic();
 }
 $("basicStart").addEventListener("click",function(){
-  unlockAudio();
+  unlockAudio();requestNotifyPermission();
   if(basic.state==="running"){
     basic.remainMs=Math.max(0,basic.endAt-Date.now());
-    basic.state="paused";releaseWake();speak("已暫停，"+speakText(basic.remainMs));
+    basic.state="paused";releaseWake();saveRunState(true);stopKeepAlive(1600);
+    speak("已暫停，"+speakText(basic.remainMs));
   }else if(basic.state==="paused"||basic.state==="idle"||basic.state==="done"){
     if(basic.state!=="paused"){
       basic.remainMs=basic.totalMs;
@@ -309,7 +430,7 @@ $("basicStart").addEventListener("click",function(){
       stopSeq(false);
     }
     basic.endAt=Date.now()+basic.remainMs;
-    basic.state="running";requestWake();
+    basic.state="running";requestWake();startKeepAlive();saveRunState(true);
     speak("開始計時，"+speakText(basic.remainMs));
   }
   renderBasic();
@@ -317,6 +438,7 @@ $("basicStart").addEventListener("click",function(){
 $("basicReset").addEventListener("click",function(){
   basic.h=0;basic.m=0;basic.s=0;basic.totalMs=0;
   basic.state="idle";basic.remainMs=0;basic.pending=[];basic.counted={};releaseWake();
+  clearRunState();stopKeepAlive(0);
   try{if(window.speechSynthesis)speechSynthesis.cancel()}catch(e){}
   renderBasic();announce("已歸零，零小時零分鐘");
 });
@@ -529,23 +651,23 @@ function startSeqItem(gi,ii,fromTime){
   seq.state="running";
 }
 function toggleSeq(gi,ii){
-  unlockAudio();
+  unlockAudio();requestNotifyPermission();
   var isCurrent=seq.groupIdx===gi&&seq.itemIdx===ii&&seq.state!=="idle";
   if(isCurrent&&seq.state==="running"){
     seq.remainMs=Math.max(0,seq.endAt-Date.now());
-    seq.state="paused";releaseWake();
+    seq.state="paused";releaseWake();saveRunState(true);stopKeepAlive(1600);
     speak("已暫停，"+speakText(seq.remainMs));
   }else if(isCurrent&&seq.state==="paused"){
     /* 繼續：剩餘時間照走，目標時刻跟著順延 */
     seq.endAt=Date.now()+seq.remainMs;
-    seq.state="running";requestWake();
+    seq.state="running";requestWake();startKeepAlive();saveRunState(true);
     speak("繼續計時，"+speakText(seq.remainMs));
   }else{
     if(basic.state==="running"||basic.state==="paused"){
       basic.state="idle";basic.remainMs=basic.totalMs;renderBasic();
     }
     startSeqItem(gi,ii,Date.now());
-    requestWake();
+    requestWake();startKeepAlive();saveRunState(true);
     var g=groups[gi],it=g.items[ii];
     speak(g.name+"開始，第"+(ii+1)+"個，"+pad(it.h)+"點"+pad(it.m)+"分，"+speakText(seq.remainMs));
   }
@@ -554,6 +676,7 @@ function toggleSeq(gi,ii){
 function stopSeq(announceIt){
   if(seq.state==="idle")return;
   seq.state="idle";seq.groupIdx=-1;seq.itemIdx=-1;releaseWake();
+  clearRunState();stopKeepAlive(0);
   if(announceIt)speak("連續定時已停止");
   renderGroups();
 }
@@ -566,6 +689,7 @@ function seqTick(){
       speak(th===60000?"剩餘一分鐘":speakText(th));
     }
     countLastThree(ms,seq);
+    saveRunState(false);updateMediaSession(false);
     renderSeqStatus();return;
   }
   var g=groups[seq.groupIdx],it=g.items[seq.itemIdx];
@@ -573,9 +697,11 @@ function seqTick(){
   if(seq.itemIdx+1<g.items.length){
     var prevEnd=seq.endAt;
     startSeqItem(seq.groupIdx,seq.itemIdx+1,Math.max(prevEnd,Date.now()-1000));
+    startKeepAlive();saveRunState(true);
     renderGroups();
   }else{
     seq.state="idle";seq.groupIdx=-1;seq.itemIdx=-1;releaseWake();
+    clearRunState();stopKeepAlive(2600);
     renderGroups();
   }
 }
@@ -591,7 +717,8 @@ var helpTexts={
     "重新設定會全部歸零。每次打開基礎定時，也都從零開始。",
     "提示頻率在下面選。低，只在最後一分鐘提示。中，每十分鐘提示一次，再加最後一分鐘。高，每五分鐘提示一次，再加最後一分鐘。",
     "三種頻率最後三秒都會倒數三、二、一，結束只敲鐘一聲，不再多講話。",
-    "同時播影片或其他播放軟體時，提醒只會讓那邊暫時變小聲，不會停掉它。"
+    "開始計時後切到別的畫面，或把畫面鎖起來，都會繼續計時，該提示的剩餘時間、最後三秒和敲鐘照常出聲。第一次開始可能會問要不要允許通知，允許後在背景也會跳提示。",
+    "同時播影片或其他播放軟體時，提醒會讓那邊暫時變小聲，系統也可能讓那邊先暫停，計時器這邊不會停。"
   ],
   seq:[
     "連續定時有公司一、公司二、公司三。點公司名稱就展開，再點一次就收合。名稱旁邊的編輯按鈕才改名字，改完按確定。",
@@ -601,7 +728,8 @@ var helpTexts={
     "開始後，目前那一列直接顯示剩餘時間，滑到它會唸剩餘幾分鐘，不會再唸原本設定的時刻。",
     "提示頻率在下面選。低，只在最後一分鐘提示。中，每十分鐘提示一次，再加最後一分鐘。高，每五分鐘提示一次，再加最後一分鐘。",
     "每一列最後三秒都會倒數三、二、一，到時刻只敲鐘一聲，不再多講話，然後自己跑下一列。",
-    "已經過的時刻會排到明天。暫停後繼續，剩餘時間照走，後面的時刻跟著順延。"
+    "已經過的時刻會排到明天。暫停後繼續，剩餘時間照走，後面的時刻跟著順延。",
+    "開始後切到別的畫面，或把畫面鎖起來，都會繼續跑，剩餘時間提示、最後三秒和敲鐘照常出聲。第一次開始可能會問要不要允許通知，允許後在背景也會跳提示。"
   ]
 };
 var freqOptions=[
@@ -666,19 +794,80 @@ $("tab-basic").addEventListener("click",function(){showTab("basic")});
 $("tab-seq").addEventListener("click",function(){showTab("seq")});
 
 /* 現在時間與主迴圈 */
+var lastNowMinute=-1;
 function renderNow(){
   var d=new Date();
+  var key=d.getHours()*60+d.getMinutes();
+  if(key===lastNowMinute)return;
+  lastNowMinute=key;
   $("nowText").textContent="現在"+d.getHours()+"點"+pad(d.getMinutes())+"分";
 }
+/* 回來接著跑：還原離開前正在跑或暫停的計時 */
+(function restoreRunState(){
+  var data=null;
+  try{data=JSON.parse(localStorage.getItem("timer-running")||"null")}catch(e){}
+  if(!data)return;
+  if(data.kind==="basic"){
+    basic.h=data.h||0;basic.m=data.m||0;basic.totalMs=data.totalMs||0;
+    basic.pending=data.pending||[];basic.counted=data.counted||{};
+    if(data.state==="paused"){
+      basic.state="paused";basic.remainMs=data.remainMs||0;
+    }else if(data.endAt>Date.now()){
+      basic.state="running";basic.endAt=data.endAt;
+      basic.remainMs=data.endAt-Date.now();
+      basic.pending=pendingFor(basic.totalMs,basic.remainMs,freqSettings.basic);
+    }else{
+      basic.state="done";basic.remainMs=0;clearRunState();
+      setTimeout(function(){bell();vibrate();notifyBackground("時間到");renderBasic()},600);
+    }
+  }else if(data.kind==="seq"&&groups[data.groupIdx]&&groups[data.groupIdx].items[data.itemIdx]){
+    seq.groupIdx=data.groupIdx;seq.itemIdx=data.itemIdx;
+    seq.pending=data.pending||[];seq.counted=data.counted||{};
+    groups[data.groupIdx].open=true;
+    if(data.state==="paused"){
+      seq.state="paused";seq.remainMs=data.remainMs||0;
+    }else{
+      seq.state="running";seq.endAt=data.endAt;
+      seq.remainMs=Math.max(0,data.endAt-Date.now());
+      if(seq.remainMs>0)
+        seq.pending=pendingFor(seq.remainMs,seq.remainMs,freqSettings.seq);
+    }
+  }
+})();
+/* 鎖畫面播放控制：暫停和繼續直接控制計時器 */
+try{
+  if("mediaSession" in navigator){
+    navigator.mediaSession.setActionHandler("pause",function(){
+      if(basic.state==="running")$("basicStart").click();
+      else if(seq.state==="running")toggleSeq(seq.groupIdx,seq.itemIdx);
+    });
+    navigator.mediaSession.setActionHandler("play",function(){
+      unlockAudio();
+      if(basic.state==="paused")$("basicStart").click();
+      else if(seq.state==="paused")toggleSeq(seq.groupIdx,seq.itemIdx);
+      else if(timerRunning())startKeepAlive();
+    });
+  }
+}catch(e){}
 renderNow();renderBasic();renderGroups();
+if(timerRunning()){startKeepAlive();requestWake()}
 setInterval(function(){renderNow();basicTick();seqTick()},500);
+/* 背景時主計時器容易被系統拖慢，多一路工作執行緒提醒檢查時刻 */
+try{
+  var tickWorker=new Worker(URL.createObjectURL(new Blob(
+    ["setInterval(function(){postMessage(1)},500)"],{type:"text/javascript"})));
+  tickWorker.onmessage=function(){basicTick();seqTick()};
+}catch(e){}
 document.addEventListener("visibilitychange",function(){
-  if(document.visibilityState==="visible"){
+  if(document.visibilityState==="hidden"){
+    if(timerRunning()){startKeepAlive();saveRunState(true)}
+  }else if(document.visibilityState==="visible"){
     checkUpdate();
-    if(basic.state==="running"||seq.state==="running")requestWake();
+    if(timerRunning()){requestWake();unlockAudio();startKeepAlive()}
     basicTick();seqTick();renderBasic();renderSeqStatus();
   }
 });
+window.addEventListener("pagehide",function(){saveRunState(true)});
 
 /* 自動更新 */
 var updateTried=false;
