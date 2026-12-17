@@ -15,7 +15,7 @@
 *{box-sizing:border-box}
 html,body{margin:0;padding:0;background:#000;color:#fff;font-family:-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif}
 body{min-height:100dvh;display:flex;flex-direction:column}
-main{flex:1;width:100%;max-width:900px;margin:0 auto;padding:16px 12px 110px}
+.page{flex:1;width:100%;max-width:900px;margin:0 auto;padding:16px 12px 110px}
 h1{font-size:28px;margin:4px 0 6px;font-weight:700}
 .now{font-size:18px;color:#ddd;margin:0 0 18px}
 h2{font-size:22px;margin:0 0 14px}
@@ -68,9 +68,9 @@ button:disabled{opacity:.45;cursor:default}
 .itemBtns button{flex:1;font-size:19px;padding:12px 4px;min-width:0}
 .addBtn{width:100%;font-size:21px;margin-top:6px}
 .empty{font-size:19px;color:#ddd;margin:4px 0 14px}
-nav.tabs{position:fixed;left:0;right:0;bottom:0;background:#000;border-top:1px solid #444;display:flex;padding:10px 12px calc(10px + env(safe-area-inset-bottom));gap:12px;z-index:10}
-nav.tabs button{flex:1;font-size:23px;padding:16px;border-radius:999px}
-nav.tabs button[aria-selected="true"]{background:#2c2c2e;color:#fff;border:2px solid #fff;font-weight:700}
+.tabs{position:fixed;left:0;right:0;bottom:0;background:#000;border-top:1px solid #444;display:flex;padding:10px 12px calc(10px + env(safe-area-inset-bottom));gap:12px;z-index:10}
+.tabs button{flex:1;font-size:23px;padding:16px;border-radius:999px}
+.tabs button[aria-pressed="true"]{background:#2c2c2e;color:#fff;border:2px solid #fff;font-weight:700}
 .panelHead{display:flex;align-items:center;justify-content:flex-end;gap:12px;margin:0 0 14px}
 .gearBtn{flex:none;width:58px;height:58px;padding:0;font-size:28px;line-height:1}
 .settingsHead{display:flex;align-items:center;gap:14px;margin:0 0 18px}
@@ -81,23 +81,23 @@ nav.tabs button[aria-selected="true"]{background:#2c2c2e;color:#fff;border:2px s
 .helpToggle[aria-expanded="true"] .chev{transform:rotate(180deg)}
 .helpList{margin:0 0 28px;padding:0;list-style:none}
 .helpList[hidden]{display:none}
-.helpList li{font-size:20px;line-height:1.55;padding:10px 4px;border-bottom:1px solid #333}
+.helpList p{margin:0;font-size:20px;line-height:1.55;padding:10px 4px;border-bottom:1px solid #333}
 .freqOptions{display:flex;flex-direction:column;gap:12px}
 .freqOption{width:100%;display:flex;align-items:center;gap:16px;text-align:left;font-size:24px;padding:18px 24px;border-radius:999px}
 .freqOption .check{flex:none;width:34px;height:34px;border:2px solid #fff;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:22px;line-height:1}
-.freqOption[aria-checked="true"]{background:#2c2c2e;border:2px solid #fff;font-weight:700}
+.freqOption[aria-pressed="true"]{background:#2c2c2e;border:2px solid #fff;font-weight:700}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 @media(max-width:480px){.picker.small .num{font-size:40px}.colon.small{font-size:42px}.item .picker.small .num{font-size:23px}.picker .num{font-size:86px}.colon{font-size:72px}.item .picker .num{font-size:38px}.item .colon{font-size:34px}.itemsGrid{gap:9px}.item{padding:12px 7px;border-radius:28px}.itemTitle{font-size:18px}.picker{border-radius:34px;padding:14px 2px 10px}.controls button{min-width:130px}}
 </style>
 </head>
 <body>
-<main>
+<div class="page">
 <h1 tabindex="0">計時器</h1>
 <p class="now" id="nowText" aria-hidden="true"></p>
 
-<section class="panel" id="panel-basic" aria-label="基礎定時">
+<section class="panel" id="panel-basic">
 <div class="panelHead"><button type="button" class="gearBtn" id="basicSettingsBtn" aria-label="基礎定時設定">&#9881;</button></div>
-<div class="timeDisplay" id="basicTimeDisplay" aria-label="定時時間">
+<div class="timeDisplay" id="basicTimeDisplay">
 <div class="picker" id="basicHour" role="slider" tabindex="0" aria-label="小時" aria-valuemin="0" aria-valuemax="24" aria-valuenow="0" aria-valuetext="0小時">
 <div class="num" id="basicHourNum">00</div><div class="unit">小時</div>
 </div>
@@ -114,39 +114,39 @@ nav.tabs button[aria-selected="true"]{background:#2c2c2e;color:#fff;border:2px s
 <button type="button" class="startBtn" id="basicStart">開始計時</button>
 <button type="button" id="basicReset">重新計時</button>
 </div>
-<div class="quick" aria-label="快速定時">
+<div class="quick">
 <button type="button" class="quickBtn" data-minutes="15" aria-label="加15分鐘">+15分</button>
 <button type="button" class="quickBtn" data-minutes="30" aria-label="加30分鐘">+30分</button>
 <button type="button" class="quickBtn" data-minutes="60" aria-label="加1小時">+1小時</button>
 </div>
 </section>
 
-<section class="panel" id="panel-seq" aria-label="連續定時" hidden>
+<section class="panel" id="panel-seq" hidden>
 <div class="panelHead"><button type="button" class="gearBtn" id="seqSettingsBtn" aria-label="連續定時設定">&#9881;</button></div>
 <div id="groups"></div>
 </section>
 
-<section class="panel" id="panel-settings" aria-label="設定" hidden>
+<section class="panel" id="panel-settings" hidden>
 <div class="settingsHead"><button type="button" class="backBtn" id="settingsBack">返回</button><h2 tabindex="0" id="settingsTitle">設定</h2></div>
 <button type="button" class="helpToggle" id="helpToggle" aria-expanded="false" aria-controls="helpList"><span>使用說明</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 9l7 7 7-7" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-<ul class="helpList" id="helpList" hidden></ul>
+<div class="helpList" id="helpList" hidden></div>
 <h2 tabindex="0">提示頻率</h2>
-<div class="freqOptions" id="freqOptions" role="radiogroup" aria-label="提示頻率"></div>
+<div class="freqOptions" id="freqOptions"></div>
 </section>
 <p class="sr" id="live" aria-live="polite"></p>
-</main>
+</div>
 
-<nav class="tabs" role="tablist" aria-label="計時器模式">
-<button type="button" role="tab" id="tab-basic" aria-selected="true" aria-controls="panel-basic">基礎定時</button>
-<button type="button" role="tab" id="tab-seq" aria-selected="false" aria-controls="panel-seq">連續定時</button>
-</nav>
+<div class="tabs">
+<button type="button" id="tab-basic" aria-pressed="true">基礎定時</button>
+<button type="button" id="tab-seq" aria-pressed="false">連續定時</button>
+</div>
 
 <script>
 "use strict";
-var APP_VERSION="202612171300";
+var APP_VERSION="202612171315";
 var $=function(id){return document.getElementById(id)};
 var live=$("live");
-function announce(t){live.textContent="";setTimeout(function(){live.textContent=t},30)}
+function announce(t){live.textContent="";setTimeout(function(){live.textContent=t;setTimeout(function(){if(live.textContent===t)live.textContent=""},2000)},30)}
 function pad(n){return (n<10?"0":"")+n}
 function fmtRemain(ms){
   var s=Math.max(0,Math.ceil(ms/1000));
@@ -484,7 +484,7 @@ function renderBasic(){
     bh.removeAttribute("aria-hidden");bm.removeAttribute("aria-hidden");
     bh.tabIndex=0;bm.tabIndex=0;
     box.removeAttribute("role");
-    box.tabIndex=-1;box.setAttribute("aria-label","定時時間");
+    box.tabIndex=-1;box.removeAttribute("aria-label");
     bh.setAttribute("aria-valuenow",basic.h);bh.setAttribute("aria-valuetext",basic.h+"小時");
     bm.setAttribute("aria-valuenow",basic.m);bm.setAttribute("aria-valuetext",basic.m+"分鐘");
   }
@@ -944,7 +944,8 @@ var helpTexts={
     "三種頻率最後三秒都會倒數三、二、一，結束只敲鐘一聲，不再多講話。",
     "開始計時後切到別的畫面，或把畫面鎖起來，都會繼續計時，該提示的剩餘時間、最後三秒和敲鐘照常出聲。鎖畫面按暫停，剩餘時間會停住，鎖畫面按播放就馬上接著倒數，畫面也會跟著跑。第一次開始可能會問要不要允許通知，允許後在背景也會跳提示。",
     "同時播影片或其他播放軟體時，提醒會讓那邊暫時變小聲，系統也可能讓那邊先暫停，計時器這邊不會停。",
-    "在設定頁，兩根手指在螢幕上快速來回掃一個 Z 字，就會返回上一頁，跟按返回按鈕一樣。"
+    "在設定頁，兩根手指在螢幕上快速來回掃一個 Z 字，就會返回上一頁，跟按返回按鈕一樣。",
+    "旁白要到第一個項目，用四指點一下螢幕最上方附近。要到最後一個項目，用四指點一下螢幕最下方附近，最後一個是下面的連續定時。兩指往左滑是離開群組，兩指往右滑是進入群組，不是到最後一個。電腦鍵盤按 Home 到第一個，按 End 到最後一個。"
   ],
   seq:[
     "連續定時有公司一、公司二、公司三。點公司名稱就展開，再點一次就收合。名稱旁邊的編輯按鈕才改名字，改完按確定。",
@@ -956,7 +957,8 @@ var helpTexts={
     "每一列最後三秒都會倒數三、二、一，到時刻只敲鐘一聲，不再多講話，然後自己跑下一列。全部指定時刻一開始就先算好，第一個到時馬上切第二個，第二個照原本指定時刻準時結束，不會因為切換慢幾秒就往後推。",
     "已經過的時刻會排到明天。暫停後繼續，剩餘時間照走，後面的時刻跟著順延。",
     "開始後切到別的畫面，或把畫面鎖起來，都會繼續跑，剩餘時間提示、最後三秒和敲鐘照常出聲。鎖畫面按暫停，剩餘時間會停住，鎖畫面按播放就馬上接著倒數，畫面也會跟著跑，只差真正暫停的那段時間，不會多延。第一次開始可能會問要不要允許通知，允許後在背景也會跳提示。",
-    "在設定頁，兩根手指在螢幕上快速來回掃一個 Z 字，就會返回上一頁，跟按返回按鈕一樣。改公司名稱時掃 Z，會取消改名，回到名稱那一列。"
+    "在設定頁，兩根手指在螢幕上快速來回掃一個 Z 字，就會返回上一頁，跟按返回按鈕一樣。改公司名稱時掃 Z，會取消改名，回到名稱那一列。",
+    "旁白要到第一個項目，用四指點一下螢幕最上方附近。要到最後一個項目，用四指點一下螢幕最下方附近，最後一個是下面的連續定時。兩指往左滑是離開群組，兩指往右滑是進入群組，不是到最後一個。電腦鍵盤按 Home 到第一個，按 End 到最後一個。"
   ]
 };
 var freqOptions=[
@@ -968,7 +970,7 @@ function renderSettings(){
   $("settingsTitle").textContent=settingsMode==="basic"?"基礎定時設定":"連續定時設定";
   var ul=$("helpList");ul.innerHTML="";ul.hidden=true;$("helpToggle").setAttribute("aria-expanded","false");
   helpTexts[settingsMode].forEach(function(t){
-    var li=document.createElement("li");li.tabIndex=0;li.textContent=t;ul.appendChild(li);
+    var li=document.createElement("p");li.tabIndex=0;li.textContent=t;ul.appendChild(li);
   });
   /* 提示頻率直接攤開勾選，不折疊、不加說明，差異寫在使用說明裡 */
   var box=$("freqOptions");box.innerHTML="";
@@ -976,8 +978,7 @@ function renderSettings(){
     var checked=freqSettings[settingsMode]===opt[0];
     var b=document.createElement("button");
     b.type="button";b.className="freqOption";
-    b.setAttribute("role","radio");
-    b.setAttribute("aria-checked",checked?"true":"false");
+    b.setAttribute("aria-pressed",checked?"true":"false");
     b.setAttribute("aria-label",opt[1]+(checked?"，已勾選":""));
     var mark=document.createElement("span");mark.className="check";
     mark.setAttribute("aria-hidden","true");mark.textContent=checked?"✓":"";
@@ -992,7 +993,7 @@ function renderSettings(){
         seq.pending=pendingFor(seq.remainMs,seqRemainMs(),opt[0]);
       box.querySelectorAll(".freqOption").forEach(function(btn,i){
         var on=freqOptions[i][0]===opt[0];
-        btn.setAttribute("aria-checked",on?"true":"false");
+        btn.setAttribute("aria-pressed",on?"true":"false");
         btn.setAttribute("aria-label",freqOptions[i][1]+(on?"，已勾選":""));
         btn.querySelector(".check").textContent=on?"✓":"";
       });
@@ -1025,6 +1026,34 @@ window.addEventListener("popstate",function(){
   if(suppressPops>0){suppressPops--;return}
   if(layer==="settings")closeSettingsUI();
   else if(layer==="edit")cancelEditUI();
+});
+/* 第一項與最後一項：旁白四指點螢幕最上方到第一項、點最下方到最後一項，
+   這是系統手勢，網頁收不到，所以頁面本身不能把最後一項包進群組裡，
+   不然旁白到最後會停在群組外面，進不去最後那一顆。
+   上面的分頁、提示頻率都改成一般按鈕，不再用分頁群組和單選群組包住。
+   電腦鍵盤另外支援 Home 到第一項、End 到最後一項。 */
+function visibleFocusables(){
+  var els=document.querySelectorAll('button:not([disabled]),input,[tabindex="0"]');
+  var out=[];
+  els.forEach(function(el){
+    if(el.closest("[hidden]"))return;
+    if(el.closest('[aria-hidden="true"]'))return;
+    var r=el.getBoundingClientRect();
+    if(r.width===0&&r.height===0)return;
+    var cs=getComputedStyle(el);
+    if(cs.display==="none"||cs.visibility==="hidden")return;
+    out.push(el);
+  });
+  return out;
+}
+document.addEventListener("keydown",function(e){
+  if(e.key!=="Home"&&e.key!=="End")return;
+  var t=e.target;
+  if(t&&(t.tagName==="INPUT"||t.tagName==="TEXTAREA"||t.tagName==="SELECT"||t.isContentEditable))return;
+  var list=visibleFocusables();
+  if(!list.length)return;
+  e.preventDefault();
+  (e.key==="Home"?list[0]:list[list.length-1]).focus();
 });
 document.addEventListener("keydown",function(e){
   if(e.key!=="Escape")return;
@@ -1066,8 +1095,8 @@ function showTab(which){
   var basicOn=which==="basic";
   $("panel-basic").hidden=!basicOn;
   $("panel-seq").hidden=basicOn;
-  $("tab-basic").setAttribute("aria-selected",basicOn);
-  $("tab-seq").setAttribute("aria-selected",!basicOn);
+  $("tab-basic").setAttribute("aria-pressed",basicOn?"true":"false");
+  $("tab-seq").setAttribute("aria-pressed",basicOn?"false":"true");
   announce(basicOn?"基礎定時":"連續定時");
 }
 $("tab-basic").addEventListener("click",function(){showTab("basic")});
