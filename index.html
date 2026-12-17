@@ -72,8 +72,8 @@ nav.tabs button[aria-selected="true"]{background:#2c2c2e;color:#fff;border:2px s
 <section class="panel" id="panel-basic" aria-label="基礎定時">
 <h2 tabindex="0">基礎定時</h2>
 <div class="timeDisplay" aria-label="定時時間">
-<div class="picker" id="basicHour" role="slider" tabindex="0" aria-label="小時" aria-valuemin="0" aria-valuemax="12" aria-valuenow="1" aria-valuetext="1小時">
-<div class="num" id="basicHourNum">1</div><div class="unit">小時</div>
+<div class="picker" id="basicHour" role="slider" tabindex="0" aria-label="小時" aria-valuemin="0" aria-valuemax="24" aria-valuenow="1" aria-valuetext="1小時">
+<div class="num" id="basicHourNum">01</div><div class="unit">小時</div>
 </div>
 <div class="colon" aria-hidden="true">:</div>
 <div class="picker" id="basicMin" role="slider" tabindex="0" aria-label="分鐘" aria-valuemin="0" aria-valuemax="55" aria-valuenow="0" aria-valuetext="0分鐘">
@@ -85,9 +85,9 @@ nav.tabs button[aria-selected="true"]{background:#2c2c2e;color:#fff;border:2px s
 </div>
 </div>
 <div class="quick" aria-label="快速定時">
-<button type="button" class="quickBtn" data-minutes="15" aria-label="快速定時十五分鐘">15分鐘</button>
-<button type="button" class="quickBtn" data-minutes="30" aria-label="快速定時三十分鐘">30分鐘</button>
-<button type="button" class="quickBtn" data-minutes="60" aria-label="快速定時一小時">1小時</button>
+<button type="button" class="quickBtn" data-minutes="15" aria-label="加十五分鐘">加15分鐘</button>
+<button type="button" class="quickBtn" data-minutes="30" aria-label="加三十分鐘">加30分鐘</button>
+<button type="button" class="quickBtn" data-minutes="60" aria-label="加一小時">加1小時</button>
 </div>
 <p class="status" id="basicStatus" tabindex="0">還沒開始</p>
 <div class="controls">
@@ -110,7 +110,7 @@ nav.tabs button[aria-selected="true"]{background:#2c2c2e;color:#fff;border:2px s
 
 <script>
 "use strict";
-var APP_VERSION="202612170900";
+var APP_VERSION="202612170905";
 var $=function(id){return document.getElementById(id)};
 var live=$("live");
 function announce(t){live.textContent="";setTimeout(function(){live.textContent=t},30)}
@@ -215,7 +215,7 @@ function renderBasic(){
   var dispH=basic.state==="idle"?basic.h:Math.floor(totalSec/3600);
   var dispM=basic.state==="idle"?basic.m:Math.floor(totalSec%3600/60);
   var dispS=basic.state==="idle"?basic.s:totalSec%60;
-  $("basicHourNum").textContent=dispH;
+  $("basicHourNum").textContent=pad(dispH);
   $("basicMinNum").textContent=pad(dispM);
   $("basicSecNum").textContent=pad(dispS);
   bh.setAttribute("aria-valuenow",basic.h);bh.setAttribute("aria-valuetext",basic.h+"小時");
@@ -235,7 +235,7 @@ function renderBasic(){
 }
 function adjustBasic(which,dir){
   if(basic.state!=="idle")return;
-  if(which==="h")basic.h=(basic.h+dir+13)%13;
+  if(which==="h")basic.h=(basic.h+dir+25)%25;
   else if(which==="m")basic.m=(basic.m+dir*5+60)%60;
   else basic.s=(basic.s+dir*5+60)%60;
   basic.totalMs=((basic.h*60+basic.m)*60+basic.s)*1000;basic.remainMs=basic.totalMs;
@@ -303,11 +303,16 @@ document.querySelectorAll(".quickBtn").forEach(function(btn){
   btn.addEventListener("click",function(){
     if(basic.state==="running"||basic.state==="paused")return;
     var mins=parseInt(btn.getAttribute("data-minutes"),10);
-    basic.h=Math.floor(mins/60);basic.m=mins%60;basic.s=0;
+    /* 快速按鈕往上堆疊：加在目前定時時間上，不取代 */
+    var totalSec=Math.round(basic.totalMs/1000)+mins*60;
+    if(totalSec>24*3600)totalSec=24*3600;
+    basic.h=Math.floor(totalSec/3600);
+    basic.m=Math.floor(totalSec%3600/60);
+    basic.s=totalSec%60;
     basic.state="idle";
-    basic.totalMs=mins*60000;basic.remainMs=basic.totalMs;basic.pending=[];
+    basic.totalMs=totalSec*1000;basic.remainMs=basic.totalMs;basic.pending=[];
     saveBasicChoice();renderBasic();
-    announce("已定時"+(mins===60?"一小時":mins+"分鐘"));
+    announce("已加"+(mins===60?"一小時":mins+"分鐘")+"，定時"+basic.h+"小時"+basic.m+"分鐘"+(basic.s?basic.s+"秒":""));
   });
 });
 
