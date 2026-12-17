@@ -71,9 +71,8 @@ nav.tabs button[aria-selected="true"]{background:#2c2c2e;color:#fff;border:2px s
 .backBtn{flex:none;font-size:20px;padding:12px 20px}
 .helpList{margin:0 0 28px;padding:0;list-style:none}
 .helpList li{font-size:20px;line-height:1.55;padding:10px 4px;border-bottom:1px solid #333}
-.freqList{display:flex;flex-direction:column;gap:12px;margin:0 0 10px}
-.freqBtn{width:100%;text-align:left;font-size:22px;padding:18px 22px}
-.freqBtn[aria-checked="true"]{background:#2c2c2e;border:2px solid #fff;font-weight:700}
+.freqSelect{width:100%;font:inherit;color:#fff;background:#1c1c1e;border:2px solid #fff;border-radius:999px;font-size:22px;padding:18px 22px;margin:0 0 10px}
+.freqSelect:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 @media(max-width:480px){.picker .num{font-size:66px}.colon{font-size:58px}.item .picker .num{font-size:38px}.item .colon{font-size:34px}.itemsGrid{gap:9px}.item{padding:12px 7px;border-radius:28px}.itemTitle{font-size:18px}.picker{border-radius:34px;padding:14px 2px 10px}.controls button{min-width:130px}}
 </style>
@@ -115,7 +114,7 @@ nav.tabs button[aria-selected="true"]{background:#2c2c2e;color:#fff;border:2px s
 <h2 tabindex="0">使用說明</h2>
 <ul class="helpList" id="helpList"></ul>
 <h2 tabindex="0">提示頻率</h2>
-<div class="freqList" role="radiogroup" aria-label="提示頻率" id="freqList"></div>
+<select class="freqSelect" id="freqSelect" aria-label="提示頻率"></select>
 </section>
 <p class="sr" id="live" aria-live="polite"></p>
 </main>
@@ -127,7 +126,7 @@ nav.tabs button[aria-selected="true"]{background:#2c2c2e;color:#fff;border:2px s
 
 <script>
 "use strict";
-var APP_VERSION="202612171005";
+var APP_VERSION="202612171010";
 var $=function(id){return document.getElementById(id)};
 var live=$("live");
 function announce(t){live.textContent="";setTimeout(function(){live.textContent=t},30)}
@@ -749,25 +748,24 @@ function renderSettings(){
   helpTexts[settingsMode].forEach(function(t){
     var li=document.createElement("li");li.tabIndex=0;li.textContent=t;ul.appendChild(li);
   });
-  var box=$("freqList");box.innerHTML="";
+  var sel=$("freqSelect");sel.innerHTML="";
   freqOptions.forEach(function(opt){
-    var b=document.createElement("button");b.type="button";b.className="freqBtn";
-    b.setAttribute("role","radio");
-    b.setAttribute("aria-checked",freqSettings[settingsMode]===opt[0]?"true":"false");
-    b.textContent=opt[1];
-    b.addEventListener("click",function(){
-      freqSettings[settingsMode]=opt[0];saveFreq();renderSettings();
-      /* 計時中改頻率，馬上照新頻率排後面的提示 */
-      if(settingsMode==="basic"&&basic.state==="running")
-        basic.pending=pendingFor(basic.totalMs,Math.max(0,basic.endAt-Date.now()),opt[0]);
-      if(settingsMode==="seq"&&seq.state==="running")
-        seq.pending=pendingFor(seq.remainMs,seqRemainMs(),opt[0]);
-      announce("提示頻率，"+opt[1]);
-      var btns=box.querySelectorAll(".freqBtn");
-      btns[freqOptions.findIndex(function(o){return o[0]===opt[0]})].focus();
-    });
-    box.appendChild(b);
+    var o=document.createElement("option");
+    o.value=opt[0];o.textContent=opt[1];
+    sel.appendChild(o);
   });
+  sel.value=freqSettings[settingsMode];
+  sel.onchange=function(){
+    var opt=freqOptions.filter(function(o){return o[0]===sel.value})[0];
+    if(!opt)return;
+    freqSettings[settingsMode]=opt[0];saveFreq();
+    /* 計時中改頻率，馬上照新頻率排後面的提示 */
+    if(settingsMode==="basic"&&basic.state==="running")
+      basic.pending=pendingFor(basic.totalMs,Math.max(0,basic.endAt-Date.now()),opt[0]);
+    if(settingsMode==="seq"&&seq.state==="running")
+      seq.pending=pendingFor(seq.remainMs,seqRemainMs(),opt[0]);
+    announce("提示頻率，"+opt[1]);
+  };
 }
 function openSettings(mode,btn){
   settingsMode=mode;settingsReturnFocus=btn;
