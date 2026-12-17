@@ -32,6 +32,14 @@ button:disabled{opacity:.45;cursor:default}
 .picker .num{font-size:92px;font-weight:700;line-height:1.05;font-variant-numeric:tabular-nums}
 .picker .unit{font-size:21px;color:#ddd;margin-top:4px}
 .secSeg{opacity:.92}
+.picker.small{flex:.55;max-width:120px;padding:18px 2px 14px}
+.picker.small .num{font-size:42px}
+.picker.small .unit{font-size:16px}
+.colon.small{font-size:44px}
+.item .picker.small{flex:.6;padding:12px 2px 9px}
+.item .picker.small .num{font-size:27px}
+.item .picker.small .unit{font-size:14px}
+.item .colon.small{font-size:28px}
 .picker[aria-disabled="true"]{opacity:.5}
 .quick{display:flex;gap:12px;justify-content:center;margin:0 0 22px}
 .quick button{flex:1;max-width:220px;font-size:22px;padding:16px 8px}
@@ -77,7 +85,7 @@ nav.tabs button[aria-selected="true"]{background:#2c2c2e;color:#fff;border:2px s
 .freqSelect{width:100%;font:inherit;color:#fff;background:#1c1c1e;border:2px solid #fff;border-radius:999px;font-size:22px;padding:18px 22px;margin:0 0 10px}
 .freqSelect:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-@media(max-width:480px){.picker .num{font-size:66px}.colon{font-size:58px}.item .picker .num{font-size:38px}.item .colon{font-size:34px}.itemsGrid{gap:9px}.item{padding:12px 7px;border-radius:28px}.itemTitle{font-size:18px}.picker{border-radius:34px;padding:14px 2px 10px}.controls button{min-width:130px}}
+@media(max-width:480px){.picker.small .num{font-size:34px}.colon.small{font-size:36px}.item .picker.small .num{font-size:23px}.picker .num{font-size:66px}.colon{font-size:58px}.item .picker .num{font-size:38px}.item .colon{font-size:34px}.itemsGrid{gap:9px}.item{padding:12px 7px;border-radius:28px}.itemTitle{font-size:18px}.picker{border-radius:34px;padding:14px 2px 10px}.controls button{min-width:130px}}
 </style>
 </head>
 <body>
@@ -87,13 +95,17 @@ nav.tabs button[aria-selected="true"]{background:#2c2c2e;color:#fff;border:2px s
 
 <section class="panel" id="panel-basic" aria-label="基礎定時">
 <div class="panelHead"><button type="button" class="gearBtn" id="basicSettingsBtn" aria-label="基礎定時設定">&#9881;</button></div>
-<div class="timeDisplay" aria-label="定時時間">
+<div class="timeDisplay" id="basicTimeDisplay" aria-label="定時時間">
 <div class="picker" id="basicHour" role="slider" tabindex="0" aria-label="小時" aria-valuemin="0" aria-valuemax="24" aria-valuenow="0" aria-valuetext="0小時">
 <div class="num" id="basicHourNum">00</div><div class="unit">小時</div>
 </div>
 <div class="colon" aria-hidden="true">:</div>
 <div class="picker" id="basicMin" role="slider" tabindex="0" aria-label="分鐘" aria-valuemin="0" aria-valuemax="55" aria-valuenow="0" aria-valuetext="0分鐘">
 <div class="num" id="basicMinNum">00</div><div class="unit">分鐘</div>
+</div>
+<div class="colon small" id="basicSecColon" aria-hidden="true" hidden>:</div>
+<div class="picker small" id="basicSec" aria-hidden="true" hidden>
+<div class="num" id="basicSecNum">00</div><div class="unit">秒</div>
 </div>
 </div>
 <div class="quick" aria-label="快速定時">
@@ -129,7 +141,7 @@ nav.tabs button[aria-selected="true"]{background:#2c2c2e;color:#fff;border:2px s
 
 <script>
 "use strict";
-var APP_VERSION="202612171030";
+var APP_VERSION="202612171045";
 var $=function(id){return document.getElementById(id)};
 var live=$("live");
 function announce(t){live.textContent="";setTimeout(function(){live.textContent=t},30)}
@@ -381,19 +393,49 @@ var basic={h:0,m:0,s:0,state:"idle",endAt:0,remainMs:0,totalMs:0,pending:[],coun
 /* 基礎定時每次打開都從零開始，不記住上次設定 */
 try{localStorage.removeItem("timer-basic")}catch(e){}
 function saveBasicChoice(){try{localStorage.removeItem("timer-basic")}catch(e){}}
+var lastBasicAriaMinute=-1;
+function basicRemainText(){
+  var ms=basic.state==="running"?Math.max(0,basic.endAt-Date.now()):Math.max(0,basic.remainMs);
+  var totalSec=Math.ceil(ms/1000);
+  var h=Math.floor(totalSec/3600),m=Math.floor(totalSec%3600/60),sec=totalSec%60;
+  if(h>0)return "剩餘"+h+"小時"+m+"分鐘"+sec+"秒";
+  if(m>0)return "剩餘"+m+"分鐘"+sec+"秒";
+  return "剩餘"+sec+"秒";
+}
 function renderBasic(){
-  var bh=$("basicHour"),bm=$("basicMin");
-  var ms=basic.state==="running"?Math.max(0,basic.endAt-Date.now()):basic.remainMs;
-  var totalMin=Math.max(0,Math.ceil(ms/60000));
-  var dispH=basic.state==="idle"?basic.h:Math.floor(totalMin/60);
-  var dispM=basic.state==="idle"?basic.m:totalMin%60;
-  $("basicHourNum").textContent=pad(dispH);
-  $("basicMinNum").textContent=pad(dispM);
-  bh.setAttribute("aria-valuenow",basic.h);bh.setAttribute("aria-valuetext",basic.h+"小時");
-  bm.setAttribute("aria-valuenow",basic.m);bm.setAttribute("aria-valuetext",basic.m+"分鐘");
+  var bh=$("basicHour"),bm=$("basicMin"),box=$("basicTimeDisplay");
   var locked=basic.state!=="idle";
+  if(locked){
+    /* 開始後同一組時間直接倒數剩餘：小時、分鐘大字，秒縮小放在分鐘後面 */
+    var ms=basic.state==="running"?Math.max(0,basic.endAt-Date.now()):Math.max(0,basic.remainMs);
+    var totalSec=Math.ceil(ms/1000);
+    var dispH=Math.floor(totalSec/3600),dispM=Math.floor(totalSec%3600/60),dispS=totalSec%60;
+    $("basicHourNum").textContent=pad(dispH);
+    $("basicMinNum").textContent=pad(dispM);
+    $("basicSecNum").textContent=pad(dispS);
+    $("basicSec").hidden=false;$("basicSecColon").hidden=false;
+    /* 旁白只停一站聽剩餘時間，不再滑到設定用的小時、分鐘滑桿，
+       也不每秒改名稱，避免旁白跟著倒數一直唸。 */
+    bh.setAttribute("aria-hidden","true");bm.setAttribute("aria-hidden","true");
+    bh.tabIndex=-1;bm.tabIndex=-1;
+    box.tabIndex=0;
+    var minuteKey=dispH*60+dispM;
+    if(minuteKey!==lastBasicAriaMinute){
+      lastBasicAriaMinute=minuteKey;
+      box.setAttribute("aria-label",basicRemainText());
+    }
+  }else{
+    lastBasicAriaMinute=-1;
+    $("basicHourNum").textContent=pad(basic.h);
+    $("basicMinNum").textContent=pad(basic.m);
+    $("basicSec").hidden=true;$("basicSecColon").hidden=true;
+    bh.removeAttribute("aria-hidden");bm.removeAttribute("aria-hidden");
+    bh.tabIndex=0;bm.tabIndex=0;
+    box.tabIndex=-1;box.setAttribute("aria-label","定時時間");
+    bh.setAttribute("aria-valuenow",basic.h);bh.setAttribute("aria-valuetext",basic.h+"小時");
+    bm.setAttribute("aria-valuenow",basic.m);bm.setAttribute("aria-valuetext",basic.m+"分鐘");
+  }
   bh.setAttribute("aria-disabled",locked);bm.setAttribute("aria-disabled",locked);
-  bh.tabIndex=locked?-1:0;bm.tabIndex=locked?-1:0;
   $("basicStart").textContent=basic.state==="running"?"暫停計時":"開始計時";
   $("basicStart").disabled=(basic.state==="idle"&&basic.totalMs<=0);
   var quickLocked=basic.state==="running"||basic.state==="paused";
@@ -465,6 +507,9 @@ function makeSlider(el,onAdjust){
     if(Math.abs(dy)>=24)onAdjust(dy>0?1:-1);
   },{passive:true});
 }
+$("basicTimeDisplay").addEventListener("focus",function(){
+  if(basic.state!=="idle")this.setAttribute("aria-label",basicRemainText());
+});
 makeSlider($("basicHour"),function(d){adjustBasic("h",d)});
 makeSlider($("basicMin"),function(d){adjustBasic("m",d)});
 document.querySelectorAll(".quickBtn").forEach(function(btn){
@@ -566,12 +611,29 @@ function renderGroups(){
       title.textContent="第"+(ii+1)+"個";
       item.appendChild(title);
       var pickers=document.createElement("div");pickers.className="pickers";
-      [["h","點",23],["m","分",59]].forEach(function(cfg,segIdx){
+      /* 開始後同一組時間直接倒數剩餘：分鐘大字，秒縮小放後面；
+         剩一小時以上顯示小時、分鐘、小秒，不滿一小時顯示分鐘、小秒。 */
+      var segCfgs=[["h","點",23],["m","分",59]];
+      if(isCurrent){
+        var remSec=Math.ceil(seqRemainMs()/1000);
+        segCfgs=remSec>=3600?[["h","小時",23],["m","分鐘",59],["s","秒",59]]
+                             :[["m","分鐘",59],["s","秒",59]];
+      }
+      segCfgs.forEach(function(cfg,segIdx){
         var p=document.createElement("div");p.className="picker";p.tabIndex=0;
         if(isCurrent){
-          /* 計時中不用滑桿角色，避免旁白跟著每秒唸剩餘時間；滑到才唸 */
+          /* 計時中不用滑桿角色，旁白只停第一格聽剩餘時間，
+             其他格不進旁白順序，避免重複唸、跟著每秒唸。 */
           p.setAttribute("data-seq-current",segIdx);
-          p.setAttribute("aria-label","第"+(ii+1)+"個，"+seqRemainText());
+          if(segIdx===segCfgs.length-1)p.className="picker small";
+          if(segIdx===0){
+            p.setAttribute("aria-label","第"+(ii+1)+"個，"+seqRemainText());
+            p.addEventListener("focus",function(){
+              p.setAttribute("aria-label","第"+(ii+1)+"個，"+seqRemainText());
+            });
+          }else{
+            p.tabIndex=-1;p.setAttribute("aria-hidden","true");
+          }
         }else{
           p.setAttribute("role","slider");
           p.setAttribute("aria-label","第"+(ii+1)+"個，"+cfg[1]);
@@ -579,7 +641,7 @@ function renderGroups(){
           p.setAttribute("aria-valuenow",it[cfg[0]]);
           p.setAttribute("aria-valuetext",it[cfg[0]]+(cfg[0]==="h"?"點":"分"));
         }
-        p.innerHTML='<div class="num">'+pad(it[cfg[0]])+'</div><div class="unit">'+(cfg[0]==="h"?"點":"分")+"</div>";
+        p.innerHTML='<div class="num">'+pad(it[cfg[0]]||0)+'</div><div class="unit">'+cfg[1]+"</div>";
         makeSlider(p,function(d){
           if(isCurrent){announce(seqRemainText());return}
           if(seq.state==="running"&&seq.groupIdx===gi){announce("計時中，先暫停再改時間");return}
@@ -590,7 +652,12 @@ function renderGroups(){
           sliders[cfg[0]==="h"?0:1].focus();
         });
         pickers.appendChild(p);
-        if(cfg[0]==="h"){var colon=document.createElement("div");colon.className="colon";colon.setAttribute("aria-hidden","true");colon.textContent=":";pickers.appendChild(colon)}
+        if(segIdx<segCfgs.length-1){
+          var colon=document.createElement("div");
+          colon.className="colon"+(isCurrent&&segIdx===segCfgs.length-2?" small":"");
+          colon.setAttribute("aria-hidden","true");colon.textContent=":";
+          pickers.appendChild(colon);
+        }
       });
       item.appendChild(pickers);
       var btns=document.createElement("div");btns.className="itemBtns";
@@ -631,21 +698,29 @@ function seqRemainMs(){
 function seqRemainText(){
   var totalSec=Math.max(0,Math.ceil(seqRemainMs()/1000));
   var h=Math.floor(totalSec/3600),m=Math.floor(totalSec%3600/60),sec=totalSec%60;
-  if(h>0)return "剩餘"+h+"小時"+m+"分鐘";
+  if(h>0)return "剩餘"+h+"小時"+m+"分鐘"+sec+"秒";
   if(m>0)return "剩餘"+m+"分鐘"+(sec?sec+"秒":"");
   return "剩餘"+sec+"秒";
 }
+var lastSeqAriaMinute=-1;
 function renderSeqStatus(){
-  /* 目前定時器直接顯示剩餘時間，不再另外寫一列狀態 */
-  if(seq.state==="idle")return;
+  /* 目前定時器直接顯示剩餘時間，秒縮小在分鐘後面，不再另外寫一列狀態 */
+  if(seq.state==="idle"){lastSeqAriaMinute=-1;return}
   var totalSec=Math.max(0,Math.ceil(seqRemainMs()/1000));
   var h=Math.floor(totalSec/3600),m=Math.floor(totalSec%3600/60),sec=totalSec%60;
-  var parts=h>0?[[h,"小時"],[m,"分鐘"]]:[[m,"分鐘"],[sec,"秒"]];
-  document.querySelectorAll("[data-seq-current]").forEach(function(p){
-    var part=parts[parseInt(p.getAttribute("data-seq-current"),10)];
+  var segs=document.querySelectorAll("[data-seq-current]");
+  var parts=segs.length>=3?[[h,"小時"],[m,"分鐘"],[sec,"秒"]]
+                          :[[m,"分鐘"],[sec,"秒"]];
+  segs.forEach(function(p){
+    var idx=parseInt(p.getAttribute("data-seq-current"),10);
+    var part=parts[idx];if(!part)return;
     p.querySelector(".num").textContent=pad(part[0]);
     p.querySelector(".unit").textContent=part[1];
-    p.setAttribute("aria-label","第"+(seq.itemIdx+1)+"個，"+seqRemainText());
+    /* 名稱只在分鐘改變時更新，旁白滑到才唸，不跟著每秒唸 */
+    if(idx===0&&h*60+m!==lastSeqAriaMinute){
+      lastSeqAriaMinute=h*60+m;
+      p.setAttribute("aria-label","第"+(seq.itemIdx+1)+"個，"+seqRemainText());
+    }
   });
 }
 function startSeqItem(gi,ii,fromTime){
@@ -717,7 +792,7 @@ var settingsMode="basic",settingsReturnFocus=null,currentTab="basic";
 var helpTexts={
   basic:[
     "時間本身就可以滑動調整。小時往上滑加一小時，往下滑減一小時，滑到底會繞回另一頭。",
-    "分鐘往上滑加五分鐘，往下滑減五分鐘，滑到底會繞回另一頭。基礎定時不顯示秒。",
+    "分鐘往上滑加五分鐘，往下滑減五分鐘，滑到底會繞回另一頭。開始計時後，同一組時間直接倒數剩餘時間，秒會縮小放在分鐘後面，滑到時間會唸剩餘幾分鐘。",
     "加十五分鐘、加三十分鐘、加一小時，按下去是往上堆疊。按兩次加十五分鐘，就變三十分鐘。",
     "設定好按開始計時。開始計時和暫停計時是同一個按鈕，兩個交換。暫停後再按開始計時，就接著倒數。",
     "重新計時會全部歸零。每次打開基礎定時，也都從零開始。",
@@ -731,7 +806,7 @@ var helpTexts={
     "展開後按加入定時器，就多一列。一排兩個，順序由左到右、由上到下。往右滑會聽到加入定時器，再加入就是下一個。",
     "每一列設定的是實際時刻，不是倒數。點往上滑加一小時，往下滑減一小時，零再往下滑會變二十三。分往上滑加一分鐘，往下滑減一分鐘，五十九再往上滑會變零。",
     "點第一個的開始，就依序跑到每個設定的時刻。開始和暫停是同一個按鈕，旁邊是刪除。",
-    "開始後，目前那一列直接顯示剩餘時間，滑到它會唸剩餘幾分鐘，不會再唸原本設定的時刻。",
+    "開始後，目前那一列直接顯示剩餘時間，秒縮小放在分鐘後面，滑到它會唸剩餘幾分鐘，不會再唸原本設定的時刻。",
     "提示頻率在下面選。低，只在最後一分鐘提示。中，每十分鐘提示一次，再加最後一分鐘。高，每五分鐘提示一次，再加最後一分鐘。",
     "每一列最後三秒都會倒數三、二、一，到時刻只敲鐘一聲，不再多講話，然後自己跑下一列。",
     "已經過的時刻會排到明天。暫停後繼續，剩餘時間照走，後面的時刻跟著順延。",
