@@ -27,7 +27,6 @@ button:disabled{opacity:.45;cursor:default}
 .panel[hidden]{display:none}
 .timeDisplay{display:flex;align-items:stretch;justify-content:center;gap:8px;margin:18px 0 20px}
 .colon{font-size:88px;font-weight:700;line-height:1;align-self:center}
-.status{text-align:center;font-size:20px;min-height:30px;margin:0 0 22px;color:#eee}
 .pickers{display:flex;align-items:stretch;gap:8px;justify-content:center;margin:10px 0 16px}
 .picker{flex:1;max-width:220px;text-align:center;background:#111;border:1px solid #555;border-radius:40px;padding:18px 6px 14px;touch-action:pan-x}
 .picker .num{font-size:92px;font-weight:700;line-height:1.05;font-variant-numeric:tabular-nums}
@@ -100,10 +99,9 @@ nav.tabs button[aria-selected="true"]{background:#2c2c2e;color:#fff;border:2px s
 <button type="button" class="quickBtn" data-minutes="30" aria-label="加三十分鐘">加三十分鐘</button>
 <button type="button" class="quickBtn" data-minutes="60" aria-label="加一小時">加一小時</button>
 </div>
-<p class="status" id="basicStatus" tabindex="0">還沒開始</p>
 <div class="controls">
-<button type="button" class="startBtn" id="basicStart">開始</button>
-<button type="button" id="basicReset">重新設定</button>
+<button type="button" class="startBtn" id="basicStart">開始計時</button>
+<button type="button" id="basicReset">重新計時</button>
 </div>
 </section>
 
@@ -129,7 +127,7 @@ nav.tabs button[aria-selected="true"]{background:#2c2c2e;color:#fff;border:2px s
 
 <script>
 "use strict";
-var APP_VERSION="202612171000";
+var APP_VERSION="202612171005";
 var $=function(id){return document.getElementById(id)};
 var live=$("live");
 function announce(t){live.textContent="";setTimeout(function(){live.textContent=t},30)}
@@ -269,6 +267,19 @@ function beep(times){
     o.start(t+i*0.35);o.stop(t+i*0.35+0.3);
   }
 }
+var zhVoice=null;
+function pickZhVoice(){
+  try{
+    var vs=speechSynthesis.getVoices();
+    for(var i=0;i<vs.length;i++){if(vs[i].lang&&vs[i].lang.indexOf("zh")===0){zhVoice=vs[i];break}}
+  }catch(e){}
+}
+try{
+  if(window.speechSynthesis){
+    pickZhVoice();
+    speechSynthesis.onvoiceschanged=pickZhVoice;
+  }
+}catch(e){}
 function speak(text){
   mixAudioSession();
   notifyBackground(text);
@@ -278,9 +289,8 @@ function speak(text){
     if(!window.speechSynthesis)return;
     speechSynthesis.cancel();
     var u=new SpeechSynthesisUtterance(text);
-    u.lang="zh-TW";u.rate=1;
-    var vs=speechSynthesis.getVoices();
-    for(var i=0;i<vs.length;i++){if(vs[i].lang&&vs[i].lang.indexOf("zh")===0){u.voice=vs[i];break}}
+    u.lang="zh-TW";u.rate=1.15;
+    if(zhVoice)u.voice=zhVoice;
     speechSynthesis.speak(u);
   }catch(e){}
 }
@@ -382,14 +392,10 @@ function renderBasic(){
   var locked=basic.state!=="idle";
   bh.setAttribute("aria-disabled",locked);bm.setAttribute("aria-disabled",locked);
   bh.tabIndex=locked?-1:0;bm.tabIndex=locked?-1:0;
-  $("basicStart").textContent=basic.state==="running"?"暫停":(basic.state==="paused"?"繼續":"開始");
+  $("basicStart").textContent=basic.state==="running"?"暫停計時":"開始計時";
   $("basicStart").disabled=(basic.state==="idle"&&basic.totalMs<=0);
   var quickLocked=basic.state==="running"||basic.state==="paused";
   document.querySelectorAll(".quickBtn").forEach(function(b){b.disabled=quickLocked});
-  $("basicStatus").textContent=
-    basic.state==="running"?"計時中":
-    basic.state==="paused"?"已暫停":
-    basic.state==="done"?"時間到":"還沒開始";
 }
 function adjustBasic(which,dir){
   if(basic.state!=="idle")return;
@@ -713,8 +719,8 @@ var helpTexts={
     "時間本身就可以滑動調整。小時往上滑加一小時，往下滑減一小時，滑到底會繞回另一頭。",
     "分鐘往上滑加五分鐘，往下滑減五分鐘，滑到底會繞回另一頭。基礎定時不顯示秒。",
     "加十五分鐘、加三十分鐘、加一小時，按下去是往上堆疊。按兩次加十五分鐘，就變三十分鐘。",
-    "設定好按開始。開始和暫停是同一個按鈕。暫停後再按，就接著倒數。",
-    "重新設定會全部歸零。每次打開基礎定時，也都從零開始。",
+    "設定好按開始計時。開始計時和暫停計時是同一個按鈕，兩個交換。暫停後再按開始計時，就接著倒數。",
+    "重新計時會全部歸零。每次打開基礎定時，也都從零開始。",
     "提示頻率在下面選。低，只在最後一分鐘提示。中，每十分鐘提示一次，再加最後一分鐘。高，每五分鐘提示一次，再加最後一分鐘。",
     "三種頻率最後三秒都會倒數三、二、一，結束只敲鐘一聲，不再多講話。",
     "開始計時後切到別的畫面，或把畫面鎖起來，都會繼續計時，該提示的剩餘時間、最後三秒和敲鐘照常出聲。第一次開始可能會問要不要允許通知，允許後在背景也會跳提示。",
