@@ -126,7 +126,7 @@ nav.tabs button[aria-selected="true"]{background:#2c2c2e;color:#fff;border:2px s
 
 <script>
 "use strict";
-var APP_VERSION="202612171010";
+var APP_VERSION="202612171015";
 var $=function(id){return document.getElementById(id)};
 var live=$("live");
 function announce(t){live.textContent="";setTimeout(function(){live.textContent=t},30)}
@@ -403,7 +403,6 @@ function adjustBasic(which,dir){
   basic.s=0;
   basic.totalMs=(basic.h*60+basic.m)*60000;basic.remainMs=basic.totalMs;
   saveBasicChoice();renderBasic();
-  announce("定時"+basic.h+"小時"+basic.m+"分鐘");
 }
 function basicTick(){
   if(basic.state!=="running")return;
@@ -584,7 +583,6 @@ function renderGroups(){
           var max=cfg[0]==="h"?24:60;
           it[cfg[0]]=(it[cfg[0]]+d+max)%max;
           saveGroups();renderGroups();
-          announce("第"+(ii+1)+"個，"+pad(it.h)+"點"+pad(it.m)+"分");
           var sliders=box.querySelectorAll(".group")[gi].querySelectorAll(".item")[ii].querySelectorAll(".picker");
           sliders[cfg[0]==="h"?0:1].focus();
         });
