@@ -134,7 +134,9 @@ button:disabled{opacity:.45;cursor:default}
 <div class="helpList" id="helpList" hidden></div>
 <h2 tabindex="0">提示頻率</h2>
 <div class="freqOptions" id="freqOptions"></div>
-<div class="promptBox"><label for="promptInput">提示詞</label><input id="promptInput" type="text" autocomplete="off" placeholder="寫提醒時要唸的話"></div>
+<div class="promptBox"><label for="promptStart">開始提示詞</label><input id="promptStart" type="text" autocomplete="off" placeholder="開始時要唸的話"></div>
+<div class="promptBox"><label for="promptMiddle">中間提示詞</label><input id="promptMiddle" type="text" autocomplete="off" placeholder="中間提醒要唸的話"></div>
+<div class="promptBox"><label for="promptEnd">結束提示詞</label><input id="promptEnd" type="text" autocomplete="off" placeholder="結束時要唸的話"></div>
 </section>
 <p class="sr" id="live" aria-live="polite"></p>
 </div>
@@ -155,7 +157,7 @@ button:disabled{opacity:.45;cursor:default}
 
 <script>
 "use strict";
-var APP_VERSION="202612172010";
+var APP_VERSION="202612172015";
 var $=function(id){return document.getElementById(id)};
 var live=$("live");
 var announceTimer=null;
@@ -441,10 +443,18 @@ try{
   if(savedFreq){if(savedFreq.basic)freqSettings.basic=savedFreq.basic;if(savedFreq.seq)freqSettings.seq=savedFreq.seq}
 }catch(e){}
 function saveFreq(){try{localStorage.setItem("timer-freq",JSON.stringify(freqSettings))}catch(e){}}
-var promptSettings={basic:"",seq:""};
-try{var savedPrompt=JSON.parse(localStorage.getItem("timer-prompt")||"null");if(savedPrompt){promptSettings.basic=savedPrompt.basic||"";promptSettings.seq=savedPrompt.seq||""}}catch(e){}
+var promptSettings={basic:{start:"",middle:"",end:""},seq:{start:"",middle:"",end:""}};
+try{var savedPrompt=JSON.parse(localStorage.getItem("timer-prompt")||"null");if(savedPrompt){["basic","seq"].forEach(function(mode){var v=savedPrompt[mode];if(typeof v==="string")promptSettings[mode].middle=v;else if(v){promptSettings[mode].start=v.start||"";promptSettings[mode].middle=v.middle||"";promptSettings[mode].end=v.end||""}})}}catch(e){}
 function savePrompt(){try{localStorage.setItem("timer-prompt",JSON.stringify(promptSettings))}catch(e){}}
-function reminderText(mode,ms){var custom=(promptSettings[mode]||"").trim();var remain=ms===60000?"剩餘一分鐘":speakText(ms);return custom?custom+"，"+remain:remain}
+function promptText(mode,kind){return ((promptSettings[mode]||{})[kind]||"").trim()}
+function reminderText(mode,ms){var custom=promptText(mode,"middle");var remain=ms===60000?"剩餘一分鐘":speakText(ms);return custom?custom+"，"+remain:remain}
+function startText(mode,fallback){var custom=promptText(mode,"start");return custom?custom+"，"+fallback:fallback}
+function speakEndThenBell(mode){
+  var custom=promptText(mode,"end");
+  if(!custom){bell();vibrate();return}
+  speak(custom);vibrate();
+  setTimeout(function(){bell()},Math.min(6000,900+custom.length*260));
+}
 function thresholds(totalMs,mode){
   var out=[];
   var step=mode==="low"?0:(mode==="mid"?10*60000:5*60000);
@@ -582,7 +592,7 @@ function basicTick(){
 }
 function finishBasic(){
   basic.state="done";basic.remainMs=0;releaseWake();clearRunState();
-  bell();vibrate();stopKeepAlive(2600);
+  speakEndThenBell("basic");stopKeepAlive(9000);
   renderBasic();schedulePreciseTick();
 }
 $("basicStart").addEventListener("click",function(){
@@ -593,6 +603,7 @@ $("basicStart").addEventListener("click",function(){
     updateMediaSession(true);
     speak("已暫停，"+speakText(basic.remainMs));
   }else if(basic.state==="paused"||basic.state==="idle"||basic.state==="done"){
+    var wasPaused=basic.state==="paused";
     if(basic.state!=="paused"){
       basic.remainMs=basic.totalMs;
       basic.pending=thresholds(basic.totalMs,freqSettings.basic);basic.counted={};
@@ -601,7 +612,7 @@ $("basicStart").addEventListener("click",function(){
     basic.endAt=Date.now()+basic.remainMs;
     basic.state="running";requestWake();startKeepAlive();saveRunState(true);
     updateMediaSession(true);
-    speak("開始計時，"+speakText(basic.remainMs));
+    speak(wasPaused?"繼續計時，"+speakText(basic.remainMs):startText("basic","開始計時，"+speakText(basic.remainMs)));
   }
   renderBasic();schedulePreciseTick();
 });
@@ -924,7 +935,7 @@ function toggleSeq(gi,ii){
     startSeqItem(gi,ii,Date.now());
     requestWake();startKeepAlive();saveRunState(true);
     var g=groups[gi],it=g.items[ii];
-    speak(g.name+"開始，第"+(ii+1)+"個，"+pad(it.h)+"點"+pad(it.m)+"分，"+speakText(seq.remainMs));
+    speak(startText("seq",g.name+"開始，第"+(ii+1)+"個，"+pad(it.h)+"點"+pad(it.m)+"分，"+speakText(seq.remainMs)));
   }
   renderGroups();schedulePreciseTick();
 }
@@ -953,7 +964,7 @@ function seqTick(){
      如果背景被凍住、醒來時下一列指定時刻也已經過了，
      直接接著完成，不會把下一列推到明天；連續幾列都過了只敲一次鐘。 */
   var g=groups[seq.groupIdx];
-  bell();vibrate();
+  speakEndThenBell("seq");
   var preset=seq.targets,anchor=seq.endAt,next=seq.itemIdx+1;
   while(next<g.items.length){
     var nextEnd=(preset&&preset[next])?preset[next]
@@ -1086,8 +1097,8 @@ var helpTexts={
     "開始計時下面是加15分鐘、加30分鐘、加1小時，按下去是往上堆疊。按兩次加15分鐘，就變30分鐘。",
     "重新計時會全部歸零。每次打開基礎定時，也都從零開始。",
     "提示頻率在下面直接攤開，勾選低、中、高其中一個就好。低，只在最後一分鐘提示。中，每十分鐘提示一次，再加最後一分鐘。高，每五分鐘提示一次，再加最後一分鐘。",
-    "三種頻率最後三秒都會倒數三、二、一，結束只敲鐘一聲，不再多講話。",
-    "提示詞可以自己寫。寫了以後，提醒會先唸你寫的話，再唸剩餘時間。沒寫就照原本提醒。",
+    "三種頻率最後三秒都會倒數三、二、一。結束提示詞沒寫時，只敲鐘一聲。",
+    "提示詞分開始、中間、結束三格，可以自己寫。開始時唸開始提示詞，中間依頻率唸中間提示詞加剩餘時間，結束唸結束提示詞再敲鐘。沒寫就照原本。",
     "加入主畫面後，沒網路也能打開使用。第一次載入和更新才需要網路。",
     "開始計時後切到別的畫面，或把畫面鎖起來，都會繼續計時，該提示的剩餘時間、最後三秒和敲鐘照常出聲。鎖畫面按暫停，剩餘時間會停住，鎖畫面按播放就馬上接著倒數，畫面也會跟著跑。第一次開始可能會問要不要允許通知，允許後在背景也會跳提示。",
     "同時播影片或其他播放軟體時，提醒會讓那邊暫時變小聲，系統也可能讓那邊先暫停，計時器這邊不會停。",
@@ -1101,8 +1112,8 @@ var helpTexts={
     "點第一個的開始，就依序跑到每個設定的時刻。開始和暫停是同一個按鈕，旁邊是刪除。",
     "開始後，目前那一列直接顯示剩餘時間，秒縮小放在分鐘後面，滑到它會唸剩餘幾分鐘，不會再唸原本設定的時刻。",
     "提示頻率在下面直接攤開，勾選低、中、高其中一個就好。低，只在最後一分鐘提示。中，每十分鐘提示一次，再加最後一分鐘。高，每五分鐘提示一次，再加最後一分鐘。",
-    "每一列最後三秒都會倒數三、二、一，到時刻只敲鐘一聲，不再多講話，然後自己跑下一列。全部指定時刻一開始就先算好，第一個到時馬上切第二個，第二個照原本指定時刻準時結束，不會因為切換慢幾秒就往後推。",
-    "提示詞可以自己寫。寫了以後，提醒會先唸你寫的話，再唸剩餘時間。沒寫就照原本提醒。",
+    "每一列最後三秒都會倒數三、二、一，到時刻唸結束提示詞再敲鐘，沒寫只敲鐘，然後自己跑下一列。全部指定時刻一開始就先算好，第一個到時馬上切第二個，第二個照原本指定時刻準時結束，不會因為切換慢幾秒就往後推。",
+    "提示詞分開始、中間、結束三格，可以自己寫。開始時唸開始提示詞，中間依頻率唸中間提示詞加剩餘時間，結束唸結束提示詞再敲鐘。沒寫就照原本。",
     "加入主畫面後，沒網路也能打開使用。第一次載入和更新才需要網路。",
     "已經過的時刻會排到明天。暫停後繼續，剩餘時間照走，後面的時刻跟著順延。",
     "開始後切到別的畫面，或把畫面鎖起來，都會繼續跑，剩餘時間提示、最後三秒和敲鐘照常出聲。鎖畫面按暫停，剩餘時間會停住，鎖畫面按播放就馬上接著倒數，畫面也會跟著跑，只差真正暫停的那段時間，不會多延。第一次開始可能會問要不要允許通知，允許後在背景也會跳提示。",
@@ -1156,10 +1167,14 @@ function renderSettings(){
     });
     box.appendChild(b);
   });
-  $("promptInput").value=promptSettings[settingsMode]||"";
+  $("promptStart").value=promptSettings[settingsMode].start||"";
+  $("promptMiddle").value=promptSettings[settingsMode].middle||"";
+  $("promptEnd").value=promptSettings[settingsMode].end||"";
 }
-$("promptInput").addEventListener("input",function(){
-  promptSettings[settingsMode]=this.value;savePrompt();
+[["promptStart","start"],["promptMiddle","middle"],["promptEnd","end"]].forEach(function(pair){
+  $(pair[0]).addEventListener("input",function(){
+    promptSettings[settingsMode][pair[1]]=this.value;savePrompt();
+  });
 });
 /* 旁白兩指掃 Z 返回：網頁收不到這個手勢本身，系統是把它當成瀏覽器上一頁。
    所以每一層進去時先記一筆歷史，掃 Z 或按上一頁就退回上一層，
@@ -1287,7 +1302,7 @@ function renderNow(){
       basic.pending=pendingFor(basic.totalMs,basic.remainMs,freqSettings.basic);
     }else{
       basic.state="done";basic.remainMs=0;clearRunState();
-      setTimeout(function(){bell();vibrate();notifyBackground("時間到");renderBasic()},600);
+      setTimeout(function(){speakEndThenBell("basic");notifyBackground("時間到");renderBasic()},600);
     }
   }else if(data.kind==="seq"&&groups[data.groupIdx]&&groups[data.groupIdx].items[data.itemIdx]){
     seq.groupIdx=data.groupIdx;seq.itemIdx=data.itemIdx;
@@ -1388,7 +1403,7 @@ setInterval(checkUpdate,60000);
 if("serviceWorker" in navigator){
   deferIdle(function(){navigator.serviceWorker.register("sw.js").catch(function(){})});
 }
-window.__timerTest={thresholds:thresholds,targetTime:targetTime,fmtRemain:fmtRemain};
+window.__timerTest={thresholds:thresholds,targetTime:targetTime,fmtRemain:fmtRemain,promptSettings:promptSettings,reminderText:reminderText,startText:startText,promptText:promptText};
 </script>
 </body>
 </html>
