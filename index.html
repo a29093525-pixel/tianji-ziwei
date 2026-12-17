@@ -162,7 +162,7 @@ button:disabled{opacity:.45;cursor:default}
 
 <script>
 "use strict";
-var APP_VERSION="202612172040";
+var APP_VERSION="202612172245";
 var $=function(id){return document.getElementById(id)};
 var live=$("live");
 var announceTimer=null;
@@ -1017,8 +1017,12 @@ function openTimeEditor(title,maxHour,onApply,returnFocus,firstDigit){
   $("timeEditorTitle").textContent=title;
   $("timeEditor").hidden=false;
   renderTimeEditor();
+  var inp=$("timeEditorInput");
+  void inp.offsetHeight;
+  inp.focus({preventScroll:true});
+  inp.click();
+  try{inp.setSelectionRange(inp.value.length,inp.value.length)}catch(e){}
   pushLayer("time");
-  var inp=$("timeEditorInput");inp.focus();try{inp.setSelectionRange(inp.value.length,inp.value.length)}catch(e){}
 }
 function closeTimeEditorUI(){
   var rf=timeEditorState&&timeEditorState.returnFocus;
