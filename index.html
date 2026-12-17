@@ -20,7 +20,7 @@ h1{font-size:28px;margin:4px 0 6px;font-weight:700}
 .now{font-size:18px;color:#ddd;margin:0 0 18px}
 h2{font-size:22px;margin:0 0 14px}
 button,input{font:inherit;color:#fff;background:#1c1c1e;border:1px solid #555;border-radius:999px}
-button{cursor:pointer;padding:14px 18px}
+button{cursor:pointer;padding:14px 18px;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 button:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:3px solid #fff;outline-offset:2px}
 button:active{background:#333}
 button:disabled{opacity:.45;cursor:default}
@@ -96,7 +96,7 @@ button:disabled{opacity:.45;cursor:default}
 <p class="now" id="nowText" aria-hidden="true"></p>
 
 <section class="panel" id="panel-basic">
-<div class="panelHead"><button type="button" class="gearBtn" id="basicSettingsBtn" aria-label="基礎定時設定">&#9881;</button></div>
+<div class="panelHead"><button type="button" class="gearBtn" id="basicSettingsBtn" aria-label="基礎定時設定"><span aria-hidden="true">&#9881;</span></button></div>
 <div class="timeDisplay" id="basicTimeDisplay">
 <div class="picker" id="basicHour" role="slider" tabindex="0" aria-label="小時" aria-valuemin="0" aria-valuemax="24" aria-valuenow="0" aria-valuetext="0小時">
 <div class="num" id="basicHourNum">00</div><div class="unit">小時</div>
@@ -122,7 +122,7 @@ button:disabled{opacity:.45;cursor:default}
 </section>
 
 <section class="panel" id="panel-seq" hidden>
-<div class="panelHead"><button type="button" class="gearBtn" id="seqSettingsBtn" aria-label="連續定時設定">&#9881;</button></div>
+<div class="panelHead"><button type="button" class="gearBtn" id="seqSettingsBtn" aria-label="連續定時設定"><span aria-hidden="true">&#9881;</span></button></div>
 <div id="groups"></div>
 </section>
 
@@ -143,10 +143,11 @@ button:disabled{opacity:.45;cursor:default}
 
 <script>
 "use strict";
-var APP_VERSION="202612171315";
+var APP_VERSION="202612171400";
 var $=function(id){return document.getElementById(id)};
 var live=$("live");
-function announce(t){live.textContent="";setTimeout(function(){live.textContent=t;setTimeout(function(){if(live.textContent===t)live.textContent=""},2000)},30)}
+var announceTimer=null;
+function announce(t){if(announceTimer)clearTimeout(announceTimer);live.textContent="";announceTimer=setTimeout(function(){live.textContent=t;announceTimer=setTimeout(function(){if(live.textContent===t)live.textContent=""},2000)},30)}
 function pad(n){return (n<10?"0":"")+n}
 function fmtRemain(ms){
   var s=Math.max(0,Math.ceil(ms/1000));
@@ -445,6 +446,9 @@ var basic={h:0,m:0,s:0,state:"idle",endAt:0,remainMs:0,totalMs:0,pending:[],coun
 try{localStorage.removeItem("timer-basic")}catch(e){}
 function saveBasicChoice(){try{localStorage.removeItem("timer-basic")}catch(e){}}
 var lastBasicAriaMinute=-1;
+function setText(el,v){if(el.textContent!==v)el.textContent=v}
+function setAttr(el,k,v){v=String(v);if(el.getAttribute(k)!==v)el.setAttribute(k,v)}
+var quickBtns=document.querySelectorAll(".quickBtn");
 function basicRemainText(){
   var ms=basic.state==="running"?Math.max(0,basic.endAt-Date.now()):Math.max(0,basic.remainMs);
   var totalSec=Math.ceil(ms/1000);
@@ -457,20 +461,19 @@ function renderBasic(){
   var bh=$("basicHour"),bm=$("basicMin"),box=$("basicTimeDisplay");
   var locked=basic.state!=="idle";
   if(locked){
-    /* 開始後同一組時間直接倒數剩餘：小時、分鐘大字，秒縮小放在分鐘後面 */
     var ms=basic.state==="running"?Math.max(0,basic.endAt-Date.now()):Math.max(0,basic.remainMs);
     var totalSec=Math.ceil(ms/1000);
     var dispH=Math.floor(totalSec/3600),dispM=Math.floor(totalSec%3600/60),dispS=totalSec%60;
-    $("basicHourNum").textContent=pad(dispH);
-    $("basicMinNum").textContent=pad(dispM);
-    $("basicSecNum").textContent=pad(dispS);
-    $("basicSec").hidden=false;$("basicSecColon").hidden=false;
-    /* 旁白只停一站聽剩餘時間，不再滑到設定用的小時、分鐘滑桿，
-       也不每秒改名稱，避免旁白跟著倒數一直唸。 */
-    bh.setAttribute("aria-hidden","true");bm.setAttribute("aria-hidden","true");
-    bh.tabIndex=-1;bm.tabIndex=-1;
-    box.setAttribute("role","timer");
-    box.tabIndex=0;
+    setText($("basicHourNum"),pad(dispH));
+    setText($("basicMinNum"),pad(dispM));
+    setText($("basicSecNum"),pad(dispS));
+    if($("basicSec").hidden)$("basicSec").hidden=false;
+    if($("basicSecColon").hidden)$("basicSecColon").hidden=false;
+    setAttr(bh,"aria-hidden","true");setAttr(bm,"aria-hidden","true");
+    if(bh.tabIndex!==-1)bh.tabIndex=-1;
+    if(bm.tabIndex!==-1)bm.tabIndex=-1;
+    setAttr(box,"role","timer");
+    if(box.tabIndex!==0)box.tabIndex=0;
     var minuteKey=dispH*60+dispM;
     if(minuteKey!==lastBasicAriaMinute){
       lastBasicAriaMinute=minuteKey;
@@ -478,21 +481,26 @@ function renderBasic(){
     }
   }else{
     lastBasicAriaMinute=-1;
-    $("basicHourNum").textContent=pad(basic.h);
-    $("basicMinNum").textContent=pad(basic.m);
-    $("basicSec").hidden=true;$("basicSecColon").hidden=true;
-    bh.removeAttribute("aria-hidden");bm.removeAttribute("aria-hidden");
-    bh.tabIndex=0;bm.tabIndex=0;
-    box.removeAttribute("role");
-    box.tabIndex=-1;box.removeAttribute("aria-label");
-    bh.setAttribute("aria-valuenow",basic.h);bh.setAttribute("aria-valuetext",basic.h+"小時");
-    bm.setAttribute("aria-valuenow",basic.m);bm.setAttribute("aria-valuetext",basic.m+"分鐘");
+    setText($("basicHourNum"),pad(basic.h));
+    setText($("basicMinNum"),pad(basic.m));
+    if(!$("basicSec").hidden)$("basicSec").hidden=true;
+    if(!$("basicSecColon").hidden)$("basicSecColon").hidden=true;
+    if(bh.hasAttribute("aria-hidden"))bh.removeAttribute("aria-hidden");
+    if(bm.hasAttribute("aria-hidden"))bm.removeAttribute("aria-hidden");
+    if(bh.tabIndex!==0)bh.tabIndex=0;
+    if(bm.tabIndex!==0)bm.tabIndex=0;
+    if(box.hasAttribute("role"))box.removeAttribute("role");
+    if(box.tabIndex!==-1)box.tabIndex=-1;
+    if(box.hasAttribute("aria-label"))box.removeAttribute("aria-label");
+    setAttr(bh,"aria-valuenow",basic.h);setAttr(bh,"aria-valuetext",basic.h+"小時");
+    setAttr(bm,"aria-valuenow",basic.m);setAttr(bm,"aria-valuetext",basic.m+"分鐘");
   }
-  bh.setAttribute("aria-disabled",locked);bm.setAttribute("aria-disabled",locked);
-  $("basicStart").textContent=basic.state==="running"?"暫停計時":"開始計時";
-  $("basicStart").disabled=(basic.state==="idle"&&basic.totalMs<=0);
+  setAttr(bh,"aria-disabled",locked);setAttr(bm,"aria-disabled",locked);
+  setText($("basicStart"),basic.state==="running"?"暫停計時":"開始計時");
+  var startDisabled=(basic.state==="idle"&&basic.totalMs<=0);
+  if($("basicStart").disabled!==startDisabled)$("basicStart").disabled=startDisabled;
   var quickLocked=basic.state==="running"||basic.state==="paused";
-  document.querySelectorAll(".quickBtn").forEach(function(b){b.disabled=quickLocked});
+  quickBtns.forEach(function(b){if(b.disabled!==quickLocked)b.disabled=quickLocked});
 }
 function adjustBasic(which,dir){
   if(basic.state!=="idle")return;
@@ -500,15 +508,14 @@ function adjustBasic(which,dir){
   else basic.m=(basic.m+dir*5+60)%60;
   basic.s=0;
   basic.totalMs=(basic.h*60+basic.m)*60000;basic.remainMs=basic.totalMs;
-  saveBasicChoice();renderBasic();
+  renderBasic();
 }
 /* 準時檢查：不要只靠每五百毫秒輪詢，那樣到時最多晚半秒，背景被拖慢還會晚幾秒。
    先算好下一個要出聲的時刻（提示、最後三秒、到時），用定時器對準那一刻叫醒檢查；
    同時把同一時刻交給工作執行緒，背景時主畫面被拖慢也有另一路準時叫醒。
    輪詢留著當備援，但結束時刻永遠照原本算好的絕對時刻，不因檢查晚到就往後推。 */
-var preciseTimer=null,lastWorkerWake=0;
+var preciseTimer=null,lastWorkerWake=0,lastPreciseWake=0;
 function schedulePreciseTick(){
-  if(preciseTimer){clearTimeout(preciseTimer);preciseTimer=null}
   var now=Date.now(),wake=Infinity;
   function consider(endAt,pending){
     if(endAt<=now){wake=now;return}
@@ -526,13 +533,18 @@ function schedulePreciseTick(){
   if(typeof seq!=="undefined"&&seq&&seq.state==="running")
     consider(seq.endAt,seq.pending);
   if(wake===Infinity){
+    if(preciseTimer){clearTimeout(preciseTimer);preciseTimer=null}
+    lastPreciseWake=0;
     lastWorkerWake=0;
     try{if(typeof tickWorker!=="undefined"&&tickWorker)tickWorker.postMessage(0)}catch(e){}
     return;
   }
+  if(preciseTimer&&Math.abs(wake-lastPreciseWake)<=50)return;
+  if(preciseTimer)clearTimeout(preciseTimer);
+  lastPreciseWake=wake;
   var delay=Math.max(0,Math.min(wake-now,2147483647));
   preciseTimer=setTimeout(function(){
-    preciseTimer=null;basicTick();seqTick();schedulePreciseTick();
+    preciseTimer=null;lastPreciseWake=0;basicTick();seqTick();schedulePreciseTick();
   },delay);
   /* 同一個叫醒時刻不重複交給工作執行緒，避免輪詢一直重置它 */
   if(Math.abs(wake-lastWorkerWake)>50){
@@ -617,7 +629,7 @@ document.querySelectorAll(".quickBtn").forEach(function(btn){
     basic.s=totalSec%60;
     basic.state="idle";
     basic.totalMs=totalSec*1000;basic.remainMs=basic.totalMs;basic.pending=[];
-    saveBasicChoice();renderBasic();
+    renderBasic();
     announce("已加"+(mins===60?"1小時":mins+"分鐘")+"，定時"+basic.h+"小時"+basic.m+"分鐘");
   });
 });
@@ -633,6 +645,8 @@ if(!groups||!groups.length){
   ];
 }
 function saveGroups(){try{localStorage.setItem("timer-groups",JSON.stringify(groups))}catch(e){}}
+var saveGroupsTimer=null;
+function saveGroupsSoon(){if(saveGroupsTimer)clearTimeout(saveGroupsTimer);saveGroupsTimer=setTimeout(function(){saveGroupsTimer=null;saveGroups()},400)}
 /* seq: 目前連續計時狀態 */
 var seq={state:"idle",groupIdx:-1,itemIdx:-1,endAt:0,remainMs:0,pending:[],targets:[],counted:{}};
 function targetTime(h,m,after){
@@ -645,7 +659,11 @@ function focusGroupHead(gi,selector){
   var heads=document.querySelectorAll("#groups .groupHead");
   if(heads[gi]){var el=heads[gi].querySelector(selector);if(el)el.focus()}
 }
+var groupsRendered=false,groupsDirty=false;
 function renderGroups(){
+  /* 連續定時畫面沒打開就不建那一整份清單，開啟和切換才不卡 */
+  if($("panel-seq").hidden){groupsDirty=true;return}
+  groupsRendered=true;groupsDirty=false;
   var box=$("groups");box.innerHTML="";
   groups.forEach(function(g,gi){
     var wrap=document.createElement("div");wrap.className="group";
@@ -747,9 +765,11 @@ function renderGroups(){
             for(var ri=ii;ri<g.items.length;ri++)seq.targets[ri]=rebuilt[ri];
             saveRunState(true);
           }
-          saveGroups();renderGroups();
-          var sliders=box.querySelectorAll(".group")[gi].querySelectorAll(".item")[ii].querySelectorAll(".picker");
-          sliders[cfg[0]==="h"?0:1].focus();
+          /* 只改這一格，不整份重畫、不重設焦點，旁白快速上下滑才跟得上 */
+          var numEl=p.querySelector(".num");if(numEl)numEl.textContent=pad(it[cfg[0]]||0);
+          p.setAttribute("aria-valuenow",it[cfg[0]]);
+          p.setAttribute("aria-valuetext",it[cfg[0]]+(cfg[0]==="h"?"點":"分"));
+          saveGroupsSoon();
         });
         pickers.appendChild(p);
         if(segIdx<segCfgs.length-1){
@@ -814,8 +834,8 @@ function renderSeqStatus(){
   segs.forEach(function(p){
     var idx=parseInt(p.getAttribute("data-seq-current"),10);
     var part=parts[idx];if(!part)return;
-    p.querySelector(".num").textContent=pad(part[0]);
-    p.querySelector(".unit").textContent=part[1];
+    setText(p.querySelector(".num"),pad(part[0]));
+    setText(p.querySelector(".unit"),part[1]);
     /* 名稱只在分鐘改變時更新，旁白滑到才唸，不跟著每秒唸 */
     if(idx===0&&h*60+m!==lastSeqAriaMinute){
       lastSeqAriaMinute=h*60+m;
@@ -966,12 +986,17 @@ var freqOptions=[
   ["mid","中"],
   ["high","高"]
 ];
+var helpRenderedMode="";
 function renderSettings(){
   $("settingsTitle").textContent=settingsMode==="basic"?"基礎定時設定":"連續定時設定";
-  var ul=$("helpList");ul.innerHTML="";ul.hidden=true;$("helpToggle").setAttribute("aria-expanded","false");
-  helpTexts[settingsMode].forEach(function(t){
-    var li=document.createElement("p");li.tabIndex=0;li.textContent=t;ul.appendChild(li);
-  });
+  var ul=$("helpList");ul.hidden=true;$("helpToggle").setAttribute("aria-expanded","false");
+  if(helpRenderedMode!==settingsMode){
+    helpRenderedMode=settingsMode;
+    ul.innerHTML="";
+    helpTexts[settingsMode].forEach(function(t){
+      var li=document.createElement("p");li.tabIndex=0;li.textContent=t;ul.appendChild(li);
+    });
+  }
   /* 提示頻率直接攤開勾選，不折疊、不加說明，差異寫在使用說明裡 */
   var box=$("freqOptions");box.innerHTML="";
   freqOptions.forEach(function(opt){
@@ -1097,7 +1122,7 @@ function showTab(which){
   $("panel-seq").hidden=basicOn;
   $("tab-basic").setAttribute("aria-pressed",basicOn?"true":"false");
   $("tab-seq").setAttribute("aria-pressed",basicOn?"false":"true");
-  announce(basicOn?"基礎定時":"連續定時");
+  if(!basicOn&&(!groupsRendered||groupsDirty))renderGroups();else if(!basicOn)renderSeqStatus();
 }
 $("tab-basic").addEventListener("click",function(){showTab("basic")});
 $("tab-seq").addEventListener("click",function(){showTab("seq")});
@@ -1158,7 +1183,7 @@ function lockResume(){
   else if(seq.state==="paused")toggleSeq(seq.groupIdx,seq.itemIdx);
   else if(timerActive())startKeepAlive();
   updateMediaSession(true);
-  renderBasic();renderGroups();
+  renderBasic();renderSeqStatus();
 }
 try{
   if("mediaSession" in navigator){
@@ -1169,9 +1194,9 @@ try{
     navigator.mediaSession.setActionHandler("stop",lockPause);
   }
 }catch(e){}
-renderNow();renderBasic();renderGroups();
+renderNow();renderBasic();
 if(timerActive()){startKeepAlive();if(timerRunning())requestWake()}
-setInterval(function(){renderNow();basicTick();seqTick()},500);
+setInterval(function(){renderNow();if(timerRunning()){basicTick();seqTick()}},1000);
 /* 背景時主計時器容易被系統拖慢，多一路工作執行緒對準下一個出聲時刻叫醒檢查。
    主程式把距離下一個提示或到時還有幾毫秒交給它，它到時才回報，不再每五百毫秒亂叫。 */
 var tickWorker=null;
@@ -1189,32 +1214,44 @@ document.addEventListener("visibilitychange",function(){
   }else if(document.visibilityState==="visible"){
     checkUpdate();
     if(timerActive()){unlockAudio();startKeepAlive();if(timerRunning())requestWake()}
-    basicTick();seqTick();renderBasic();renderGroups();updateMediaSession(true);
+    if(timerRunning()){basicTick();seqTick()}
+    renderBasic();renderSeqStatus();updateMediaSession(true);
   }
 });
-window.addEventListener("pagehide",function(){saveRunState(true)});
+window.addEventListener("pagehide",function(){saveRunState(true);if(saveGroupsTimer){clearTimeout(saveGroupsTimer);saveGroupsTimer=null;saveGroups()}});
 
-/* 自動更新 */
-var updateTried=false;
-function checkUpdate(){
+/* 自動更新：開啟和回前景時查，但延後到畫面先能操作、且一分鐘內不重複查，
+   不要一打開就跟旁白搶主執行緒和網路。 */
+var updateTried=false,lastUpdateCheck=0;
+function checkUpdate() {
   if(updateTried)return;
-  fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(v){
+  var now=Date.now();
+  if(now-lastUpdateCheck<60000)return;
+  lastUpdateCheck=now;
+  fetch("version.txt?t="+now,{cache:"no-store"}).then(function(r){return r.text()}).then(function(v){
     v=(v||"").trim();
     if(v&&v!==APP_VERSION&&!timerActive()){
-      updateTried=true;location.reload();
+      updateTried=true;
+      location.replace(location.pathname+"?v="+encodeURIComponent(v));
     }
   }).catch(function(){});
 }
-checkUpdate();
+function deferIdle(fn){
+  if(window.requestIdleCallback)requestIdleCallback(fn,{timeout:3000});
+  else setTimeout(fn,1500);
+}
+deferIdle(checkUpdate);
 window.addEventListener("pageshow",function(){
-  checkUpdate();basicTick();seqTick();renderBasic();renderGroups();
+  if(timerRunning()){basicTick();seqTick()}
+  renderBasic();renderSeqStatus();
 });
 window.addEventListener("focus",function(){
-  checkUpdate();basicTick();seqTick();renderBasic();renderSeqStatus();
+  if(timerRunning()){basicTick();seqTick()}
+  renderBasic();renderSeqStatus();
 });
 setInterval(checkUpdate,60000);
 if("serviceWorker" in navigator){
-  navigator.serviceWorker.register("sw.js").catch(function(){});
+  deferIdle(function(){navigator.serviceWorker.register("sw.js").catch(function(){})});
 }
 window.__timerTest={thresholds:thresholds,targetTime:targetTime,fmtRemain:fmtRemain};
 </script>
