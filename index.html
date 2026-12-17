@@ -85,9 +85,9 @@ nav.tabs button[aria-selected="true"]{background:#2c2c2e;color:#fff;border:2px s
 </div>
 </div>
 <div class="quick" aria-label="快速定時">
-<button type="button" class="quickBtn" data-minutes="15" aria-label="加十五分鐘">加15分鐘</button>
-<button type="button" class="quickBtn" data-minutes="30" aria-label="加三十分鐘">加30分鐘</button>
-<button type="button" class="quickBtn" data-minutes="60" aria-label="加一小時">加1小時</button>
+<button type="button" class="quickBtn" data-minutes="15" aria-label="加十五分鐘">加十五分鐘</button>
+<button type="button" class="quickBtn" data-minutes="30" aria-label="加三十分鐘">加三十分鐘</button>
+<button type="button" class="quickBtn" data-minutes="60" aria-label="加一小時">加一小時</button>
 </div>
 <p class="status" id="basicStatus" tabindex="0">還沒開始</p>
 <div class="controls">
@@ -110,7 +110,7 @@ nav.tabs button[aria-selected="true"]{background:#2c2c2e;color:#fff;border:2px s
 
 <script>
 "use strict";
-var APP_VERSION="202612170905";
+var APP_VERSION="202612170910";
 var $=function(id){return document.getElementById(id)};
 var live=$("live");
 function announce(t){live.textContent="";setTimeout(function(){live.textContent=t},30)}
