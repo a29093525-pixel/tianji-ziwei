@@ -76,8 +76,8 @@ nav.tabs button[aria-selected="true"]{background:#2c2c2e;color:#fff;border:2px s
 <section class="panel" id="panel-basic" aria-label="基礎定時">
 <h2 tabindex="0">基礎定時</h2>
 <div class="timeDisplay" aria-label="定時時間">
-<div class="picker" id="basicHour" role="slider" tabindex="0" aria-label="小時" aria-valuemin="0" aria-valuemax="24" aria-valuenow="1" aria-valuetext="1小時">
-<div class="num" id="basicHourNum">01</div><div class="unit">小時</div>
+<div class="picker" id="basicHour" role="slider" tabindex="0" aria-label="小時" aria-valuemin="0" aria-valuemax="24" aria-valuenow="0" aria-valuetext="0小時">
+<div class="num" id="basicHourNum">00</div><div class="unit">小時</div>
 </div>
 <div class="colon" aria-hidden="true">:</div>
 <div class="picker" id="basicMin" role="slider" tabindex="0" aria-label="分鐘" aria-valuemin="0" aria-valuemax="55" aria-valuenow="0" aria-valuetext="0分鐘">
@@ -114,7 +114,7 @@ nav.tabs button[aria-selected="true"]{background:#2c2c2e;color:#fff;border:2px s
 
 <script>
 "use strict";
-var APP_VERSION="202612170945";
+var APP_VERSION="202612170915";
 var $=function(id){return document.getElementById(id)};
 var live=$("live");
 function announce(t){live.textContent="";setTimeout(function(){live.textContent=t},30)}
@@ -220,12 +220,10 @@ function thresholds(totalMs){
 }
 
 /* ===== 基礎定時 ===== */
-var basic={h:1,m:0,s:0,state:"idle",endAt:0,remainMs:3600000,totalMs:3600000,pending:[],counted:{}};
-try{
-  var savedBasic=JSON.parse(localStorage.getItem("timer-basic")||"null");
-  if(savedBasic&&savedBasic.h!=null){basic.h=savedBasic.h;basic.m=savedBasic.m;basic.s=savedBasic.s||0;basic.totalMs=((basic.h*60+basic.m)*60+basic.s)*1000;basic.remainMs=basic.totalMs}
-}catch(e){}
-function saveBasicChoice(){try{localStorage.setItem("timer-basic",JSON.stringify({h:basic.h,m:basic.m,s:basic.s}))}catch(e){}}
+var basic={h:0,m:0,s:0,state:"idle",endAt:0,remainMs:0,totalMs:0,pending:[],counted:{}};
+/* 基礎定時每次打開都從零開始，不記住上次設定 */
+try{localStorage.removeItem("timer-basic")}catch(e){}
+function saveBasicChoice(){try{localStorage.removeItem("timer-basic")}catch(e){}}
 function renderBasic(){
   var bh=$("basicHour"),bm=$("basicMin"),bs=$("basicSec");
   var ms=basic.state==="running"?Math.max(0,basic.endAt-Date.now()):basic.remainMs;
@@ -294,9 +292,10 @@ $("basicStart").addEventListener("click",function(){
   renderBasic();
 });
 $("basicReset").addEventListener("click",function(){
-  basic.state="idle";basic.remainMs=basic.totalMs;basic.pending=[];releaseWake();
+  basic.h=0;basic.m=0;basic.s=0;basic.totalMs=0;
+  basic.state="idle";basic.remainMs=0;basic.pending=[];basic.counted={};releaseWake();
   try{if(window.speechSynthesis)speechSynthesis.cancel()}catch(e){}
-  renderBasic();announce("已重新設定");
+  renderBasic();announce("已歸零，零小時零分鐘零秒");
 });
 
 /* 撥桿共用：方向鍵與旁白上下滑 */
@@ -322,7 +321,7 @@ document.querySelectorAll(".quickBtn").forEach(function(btn){
     if(basic.state==="running"||basic.state==="paused")return;
     var mins=parseInt(btn.getAttribute("data-minutes"),10);
     /* 快速按鈕往上堆疊：加在目前定時時間上，不取代 */
-    var totalSec=Math.round(basic.totalMs/1000)+mins*60;
+    var totalSec=(basic.state==="done"?0:Math.round(basic.totalMs/1000))+mins*60;
     if(totalSec>24*3600)totalSec=24*3600;
     basic.h=Math.floor(totalSec/3600);
     basic.m=Math.floor(totalSec%3600/60);
