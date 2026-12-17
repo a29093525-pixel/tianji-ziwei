@@ -68,7 +68,11 @@ nav.tabs button[aria-selected="true"]{background:#2c2c2e;color:#fff;border:2px s
 .settingsHead{display:flex;align-items:center;gap:14px;margin:0 0 18px}
 .settingsHead h2{margin:0;font-size:26px}
 .backBtn{flex:none;font-size:20px;padding:12px 20px}
+.helpToggle{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left;font-size:24px;font-weight:700;padding:16px 22px;margin:0 0 18px}
+.helpToggle .chev{width:26px;height:26px;flex:none;transition:transform .2s}
+.helpToggle[aria-expanded="true"] .chev{transform:rotate(180deg)}
 .helpList{margin:0 0 28px;padding:0;list-style:none}
+.helpList[hidden]{display:none}
 .helpList li{font-size:20px;line-height:1.55;padding:10px 4px;border-bottom:1px solid #333}
 .freqSelect{width:100%;font:inherit;color:#fff;background:#1c1c1e;border:2px solid #fff;border-radius:999px;font-size:22px;padding:18px 22px;margin:0 0 10px}
 .freqSelect:focus-visible{outline:3px solid #fff;outline-offset:2px}
@@ -110,8 +114,8 @@ nav.tabs button[aria-selected="true"]{background:#2c2c2e;color:#fff;border:2px s
 
 <section class="panel" id="panel-settings" aria-label="設定" hidden>
 <div class="settingsHead"><button type="button" class="backBtn" id="settingsBack">返回</button><h2 tabindex="0" id="settingsTitle">設定</h2></div>
-<h2 tabindex="0">使用說明</h2>
-<ul class="helpList" id="helpList"></ul>
+<button type="button" class="helpToggle" id="helpToggle" aria-expanded="false" aria-controls="helpList"><span>使用說明</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 9l7 7 7-7" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+<ul class="helpList" id="helpList" hidden></ul>
 <h2 tabindex="0">提示頻率</h2>
 <select class="freqSelect" id="freqSelect" aria-label="提示頻率"></select>
 </section>
@@ -125,7 +129,7 @@ nav.tabs button[aria-selected="true"]{background:#2c2c2e;color:#fff;border:2px s
 
 <script>
 "use strict";
-var APP_VERSION="202612171020";
+var APP_VERSION="202612171030";
 var $=function(id){return document.getElementById(id)};
 var live=$("live");
 function announce(t){live.textContent="";setTimeout(function(){live.textContent=t},30)}
@@ -741,7 +745,7 @@ var freqOptions=[
 ];
 function renderSettings(){
   $("settingsTitle").textContent=settingsMode==="basic"?"基礎定時設定":"連續定時設定";
-  var ul=$("helpList");ul.innerHTML="";
+  var ul=$("helpList");ul.innerHTML="";ul.hidden=true;$("helpToggle").setAttribute("aria-expanded","false");
   helpTexts[settingsMode].forEach(function(t){
     var li=document.createElement("li");li.tabIndex=0;li.textContent=t;ul.appendChild(li);
   });
@@ -779,6 +783,11 @@ function closeSettings(){
 $("basicSettingsBtn").addEventListener("click",function(){openSettings("basic",this)});
 $("seqSettingsBtn").addEventListener("click",function(){openSettings("seq",this)});
 $("settingsBack").addEventListener("click",closeSettings);
+$("helpToggle").addEventListener("click",function(){
+  var open=this.getAttribute("aria-expanded")==="true";
+  this.setAttribute("aria-expanded",open?"false":"true");
+  $("helpList").hidden=open;
+});
 
 /* 分頁切換 */
 function showTab(which){
