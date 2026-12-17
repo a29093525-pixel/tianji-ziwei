@@ -143,7 +143,7 @@ nav.tabs button[aria-selected="true"]{background:#2c2c2e;color:#fff;border:2px s
 
 <script>
 "use strict";
-var APP_VERSION="202612171200";
+var APP_VERSION="202612171230";
 var $=function(id){return document.getElementById(id)};
 var live=$("live");
 function announce(t){live.textContent="";setTimeout(function(){live.textContent=t},30)}
@@ -363,6 +363,7 @@ function bell(){
   mixAudioSession();
   notifyBackground("時間到");
   if(!audioCtx)return;
+  if(audioCtx.state==="suspended")audioCtx.resume();
   var t=audioCtx.currentTime;
   [660,990,1320].forEach(function(freq,i){
     var o=audioCtx.createOscillator(),g=audioCtx.createGain();
@@ -411,7 +412,7 @@ function saveRunState(force){
     }else if(typeof seq!=="undefined"&&seq&&(seq.state==="running"||seq.state==="paused")){
       data={kind:"seq",state:seq.state,endAt:seq.endAt,
         remainMs:seq.state==="running"?Math.max(0,seq.endAt-now):seq.remainMs,
-        groupIdx:seq.groupIdx,itemIdx:seq.itemIdx,
+        groupIdx:seq.groupIdx,itemIdx:seq.itemIdx,targets:seq.targets,
         pending:seq.pending,counted:seq.counted};
     }
     if(data)localStorage.setItem("timer-running",JSON.stringify(data));
@@ -501,6 +502,44 @@ function adjustBasic(which,dir){
   basic.totalMs=(basic.h*60+basic.m)*60000;basic.remainMs=basic.totalMs;
   saveBasicChoice();renderBasic();
 }
+/* 準時檢查：不要只靠每五百毫秒輪詢，那樣到時最多晚半秒，背景被拖慢還會晚幾秒。
+   先算好下一個要出聲的時刻（提示、最後三秒、到時），用定時器對準那一刻叫醒檢查；
+   同時把同一時刻交給工作執行緒，背景時主畫面被拖慢也有另一路準時叫醒。
+   輪詢留著當備援，但結束時刻永遠照原本算好的絕對時刻，不因檢查晚到就往後推。 */
+var preciseTimer=null,lastWorkerWake=0;
+function schedulePreciseTick(){
+  if(preciseTimer){clearTimeout(preciseTimer);preciseTimer=null}
+  var now=Date.now(),wake=Infinity;
+  function consider(endAt,pending){
+    if(endAt<=now){wake=now;return}
+    if(endAt<wake)wake=endAt;
+    [3000,2000,1000].forEach(function(off){
+      var t=endAt-off;if(t>now&&t<wake)wake=t;
+    });
+    if(pending&&pending.length){
+      var t=endAt-pending[0];
+      if(t<=now)wake=now;else if(t<wake)wake=t;
+    }
+  }
+  if(typeof basic!=="undefined"&&basic&&basic.state==="running")
+    consider(basic.endAt,basic.pending);
+  if(typeof seq!=="undefined"&&seq&&seq.state==="running")
+    consider(seq.endAt,seq.pending);
+  if(wake===Infinity){
+    lastWorkerWake=0;
+    try{if(typeof tickWorker!=="undefined"&&tickWorker)tickWorker.postMessage(0)}catch(e){}
+    return;
+  }
+  var delay=Math.max(0,Math.min(wake-now,2147483647));
+  preciseTimer=setTimeout(function(){
+    preciseTimer=null;basicTick();seqTick();schedulePreciseTick();
+  },delay);
+  /* 同一個叫醒時刻不重複交給工作執行緒，避免輪詢一直重置它 */
+  if(Math.abs(wake-lastWorkerWake)>50){
+    lastWorkerWake=wake;
+    try{if(typeof tickWorker!=="undefined"&&tickWorker)tickWorker.postMessage(delay)}catch(e){}
+  }
+}
 function basicTick(){
   if(basic.state!=="running")return;
   var ms=basic.endAt-Date.now();
@@ -511,12 +550,12 @@ function basicTick(){
   }
   countLastThree(ms,basic);
   saveRunState(false);updateMediaSession(false);
-  renderBasic();
+  renderBasic();schedulePreciseTick();
 }
 function finishBasic(){
   basic.state="done";basic.remainMs=0;releaseWake();clearRunState();
   bell();vibrate();stopKeepAlive(2600);
-  renderBasic();
+  renderBasic();schedulePreciseTick();
 }
 $("basicStart").addEventListener("click",function(){
   unlockAudio();requestNotifyPermission();
@@ -536,14 +575,14 @@ $("basicStart").addEventListener("click",function(){
     updateMediaSession(true);
     speak("開始計時，"+speakText(basic.remainMs));
   }
-  renderBasic();
+  renderBasic();schedulePreciseTick();
 });
 $("basicReset").addEventListener("click",function(){
   basic.h=0;basic.m=0;basic.s=0;basic.totalMs=0;
   basic.state="idle";basic.remainMs=0;basic.pending=[];basic.counted={};releaseWake();
   clearRunState();stopKeepAlive(0);
   try{if(window.speechSynthesis)speechSynthesis.cancel()}catch(e){}
-  renderBasic();announce("已歸零，零小時零分鐘");
+  renderBasic();schedulePreciseTick();announce("已歸零，零小時零分鐘");
 });
 
 /* 撥桿共用：方向鍵與旁白上下滑 */
@@ -701,6 +740,12 @@ function renderGroups(){
           if(seq.state==="running"&&seq.groupIdx===gi){announce("計時中，先暫停再改時間");return}
           var max=cfg[0]==="h"?24:60;
           it[cfg[0]]=(it[cfg[0]]+d+max)%max;
+          /* 暫停中改後面列的時刻，後面全部照新時刻重算，不用舊的預算時刻 */
+          if(seq.state==="paused"&&seq.groupIdx===gi&&ii>seq.itemIdx){
+            var rebuilt=buildSeqTargets(gi,ii,seq.targets[ii-1]||(Date.now()+seq.remainMs));
+            for(var ri=ii;ri<g.items.length;ri++)seq.targets[ri]=rebuilt[ri];
+            saveRunState(true);
+          }
           saveGroups();renderGroups();
           var sliders=box.querySelectorAll(".group")[gi].querySelectorAll(".item")[ii].querySelectorAll(".picker");
           sliders[cfg[0]==="h"?0:1].focus();
@@ -777,13 +822,27 @@ function renderSeqStatus(){
     }
   });
 }
-function startSeqItem(gi,ii,fromTime){
-  var g=groups[gi],it=g.items[ii];
+/* 一開始就把這一組全部指定時刻先算好存起來。
+   第一個到時切第二個，直接用先算好的第二個時刻，不用切換當下重新算，
+   所以切換檢查就算晚幾秒，第二個還是照原本指定時刻準時結束，誤差不累積。
+   這跟 iTimer 一樣：中間切換可以有一點誤差，但指定時刻不往後推。 */
+function buildSeqTargets(gi,ii,fromTime){
+  var g=groups[gi],targets=[],prev=fromTime;
+  for(var i=ii;i<g.items.length;i++){
+    var t=targetTime(g.items[i].h,g.items[i].m,prev);
+    targets[i]=t;prev=t;
+  }
+  return targets;
+}
+function startSeqItem(gi,ii,fromTime,presetTargets){
   seq.groupIdx=gi;seq.itemIdx=ii;
-  seq.endAt=targetTime(it.h,it.m,fromTime||Date.now());
+  seq.targets=(presetTargets&&presetTargets[ii])?presetTargets
+    :buildSeqTargets(gi,ii,fromTime||Date.now());
+  seq.endAt=seq.targets[ii];
   seq.remainMs=seq.endAt-Date.now();
-  seq.pending=thresholds(seq.remainMs,freqSettings.seq);seq.counted={};
+  seq.pending=thresholds(Math.max(0,seq.remainMs),freqSettings.seq);seq.counted={};
   seq.state="running";
+  schedulePreciseTick();
 }
 function toggleSeq(gi,ii){
   unlockAudio();requestNotifyPermission();
@@ -794,8 +853,23 @@ function toggleSeq(gi,ii){
     updateMediaSession(true);
     speak("已暫停，"+speakText(seq.remainMs));
   }else if(isCurrent&&seq.state==="paused"){
-    /* 繼續：剩餘時間照走，目標時刻跟著順延 */
+    /* 繼續：剩餘時間照走，後面全部預算時刻一起順延暫停的那段時間 */
+    var oldEnd=seq.endAt;
     seq.endAt=Date.now()+seq.remainMs;
+    var shift=seq.endAt-oldEnd;
+    if(seq.targets&&seq.targets[seq.itemIdx]){
+      for(var ti=seq.itemIdx;ti<seq.targets.length;ti++)
+        if(seq.targets[ti])seq.targets[ti]+=shift;
+      seq.endAt=seq.targets[seq.itemIdx];
+    }else{
+      seq.targets=buildSeqTargets(gi,ii,Date.now());
+      seq.targets[ii]=seq.endAt;
+      var prevT=seq.endAt;
+      for(var tj=ii+1;tj<groups[gi].items.length;tj++){
+        seq.targets[tj]=targetTime(groups[gi].items[tj].h,groups[gi].items[tj].m,prevT);
+        prevT=seq.targets[tj];
+      }
+    }
     seq.state="running";requestWake();startKeepAlive();saveRunState(true);
     updateMediaSession(true);
     speak("繼續計時，"+speakText(seq.remainMs));
@@ -808,14 +882,14 @@ function toggleSeq(gi,ii){
     var g=groups[gi],it=g.items[ii];
     speak(g.name+"開始，第"+(ii+1)+"個，"+pad(it.h)+"點"+pad(it.m)+"分，"+speakText(seq.remainMs));
   }
-  renderGroups();
+  renderGroups();schedulePreciseTick();
 }
 function stopSeq(announceIt){
   if(seq.state==="idle")return;
-  seq.state="idle";seq.groupIdx=-1;seq.itemIdx=-1;releaseWake();
+  seq.state="idle";seq.groupIdx=-1;seq.itemIdx=-1;seq.targets=[];releaseWake();
   clearRunState();stopKeepAlive(0);
   if(announceIt)speak("連續定時已停止");
-  renderGroups();
+  renderGroups();schedulePreciseTick();
 }
 function seqTick(){
   if(seq.state!=="running")return;
@@ -827,20 +901,33 @@ function seqTick(){
     }
     countLastThree(ms,seq);
     saveRunState(false);updateMediaSession(false);
-    renderSeqStatus();return;
+    renderSeqStatus();schedulePreciseTick();return;
   }
-  var g=groups[seq.groupIdx],it=g.items[seq.itemIdx];
+  /* 到指定時刻：敲鐘一聲，馬上切下一列。
+     下一列用一開始預算好的指定時刻，不用現在時間重算，
+     切換檢查晚幾秒也不會把下一列結束往後推。
+     如果背景被凍住、醒來時下一列指定時刻也已經過了，
+     直接接著完成，不會把下一列推到明天；連續幾列都過了只敲一次鐘。 */
+  var g=groups[seq.groupIdx];
   bell();vibrate();
-  if(seq.itemIdx+1<g.items.length){
-    var prevEnd=seq.endAt;
-    startSeqItem(seq.groupIdx,seq.itemIdx+1,Math.max(prevEnd,Date.now()-1000));
-    startKeepAlive();saveRunState(true);
-    renderGroups();
-  }else{
-    seq.state="idle";seq.groupIdx=-1;seq.itemIdx=-1;releaseWake();
-    clearRunState();stopKeepAlive(2600);
-    renderGroups();
+  var preset=seq.targets,anchor=seq.endAt,next=seq.itemIdx+1;
+  while(next<g.items.length){
+    var nextEnd=(preset&&preset[next])?preset[next]
+      :targetTime(g.items[next].h,g.items[next].m,anchor);
+    if(nextEnd>Date.now()){
+      if(!preset)preset=[];
+      preset[next]=nextEnd;
+      startSeqItem(seq.groupIdx,next,anchor,preset);
+      startKeepAlive();saveRunState(true);
+      renderGroups();schedulePreciseTick();
+      return;
+    }
+    if(!preset)preset=[];
+    preset[next]=nextEnd;anchor=nextEnd;next++;
   }
+  seq.state="idle";seq.groupIdx=-1;seq.itemIdx=-1;seq.targets=[];releaseWake();
+  clearRunState();stopKeepAlive(2600);
+  renderGroups();schedulePreciseTick();
 }
 
 /* 設定：使用說明在第一個，下面才是提示頻率。基礎與連續分開設定、分開記住。 */
@@ -864,7 +951,7 @@ var helpTexts={
     "點第一個的開始，就依序跑到每個設定的時刻。開始和暫停是同一個按鈕，旁邊是刪除。",
     "開始後，目前那一列直接顯示剩餘時間，秒縮小放在分鐘後面，滑到它會唸剩餘幾分鐘，不會再唸原本設定的時刻。",
     "提示頻率在下面直接攤開，勾選低、中、高其中一個就好。低，只在最後一分鐘提示。中，每十分鐘提示一次，再加最後一分鐘。高，每五分鐘提示一次，再加最後一分鐘。",
-    "每一列最後三秒都會倒數三、二、一，到時刻只敲鐘一聲，不再多講話，然後自己跑下一列。",
+    "每一列最後三秒都會倒數三、二、一，到時刻只敲鐘一聲，不再多講話，然後自己跑下一列。全部指定時刻一開始就先算好，第一個到時馬上切第二個，第二個照原本指定時刻準時結束，不會因為切換慢幾秒就往後推。",
     "已經過的時刻會排到明天。暫停後繼續，剩餘時間照走，後面的時刻跟著順延。",
     "開始後切到別的畫面，或把畫面鎖起來，都會繼續跑，剩餘時間提示、最後三秒和敲鐘照常出聲。鎖畫面按暫停，剩餘時間會停住，鎖畫面按播放就馬上接著倒數，畫面也會跟著跑，只差真正暫停的那段時間，不會多延。第一次開始可能會問要不要允許通知，允許後在背景也會跳提示。"
   ]
@@ -906,6 +993,7 @@ function renderSettings(){
         btn.setAttribute("aria-label",freqOptions[i][1]+(on?"，已勾選":""));
         btn.querySelector(".check").textContent=on?"✓":"";
       });
+      schedulePreciseTick();
       announce("提示頻率，"+opt[1]+"，已勾選");
     });
     box.appendChild(b);
@@ -975,6 +1063,7 @@ function renderNow(){
     }
   }else if(data.kind==="seq"&&groups[data.groupIdx]&&groups[data.groupIdx].items[data.itemIdx]){
     seq.groupIdx=data.groupIdx;seq.itemIdx=data.itemIdx;
+    seq.targets=data.targets||[];
     seq.pending=data.pending||[];seq.counted=data.counted||{};
     groups[data.groupIdx].open=true;
     if(data.state==="paused"){
@@ -1015,12 +1104,17 @@ try{
 renderNow();renderBasic();renderGroups();
 if(timerActive()){startKeepAlive();if(timerRunning())requestWake()}
 setInterval(function(){renderNow();basicTick();seqTick()},500);
-/* 背景時主計時器容易被系統拖慢，多一路工作執行緒提醒檢查時刻 */
+/* 背景時主計時器容易被系統拖慢，多一路工作執行緒對準下一個出聲時刻叫醒檢查。
+   主程式把距離下一個提示或到時還有幾毫秒交給它，它到時才回報，不再每五百毫秒亂叫。 */
+var tickWorker=null;
 try{
-  var tickWorker=new Worker(URL.createObjectURL(new Blob(
-    ["setInterval(function(){postMessage(1)},500)"],{type:"text/javascript"})));
-  tickWorker.onmessage=function(){basicTick();seqTick()};
-}catch(e){}
+  tickWorker=new Worker(URL.createObjectURL(new Blob(
+    ["var t=null;onmessage=function(e){if(t){clearTimeout(t);t=null}"+
+     "var d=e.data;if(d>0){t=setTimeout(function(){t=null;postMessage(1)},Math.min(d,2147483647))}}"],
+    {type:"text/javascript"})));
+  tickWorker.onmessage=function(){basicTick();seqTick();schedulePreciseTick()};
+}catch(e){tickWorker=null}
+schedulePreciseTick();
 document.addEventListener("visibilitychange",function(){
   if(document.visibilityState==="hidden"){
     if(timerActive()){startKeepAlive();saveRunState(true)}
