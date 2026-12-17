@@ -26,24 +26,24 @@ button:active{background:#333}
 button:disabled{opacity:.45;cursor:default}
 .panel[hidden]{display:none}
 .timeDisplay{display:flex;align-items:stretch;justify-content:center;gap:8px;margin:18px 0 20px}
-.colon{font-size:88px;font-weight:700;line-height:1;align-self:center}
+.colon{font-size:104px;font-weight:700;line-height:1;align-self:center}
 .pickers{display:flex;align-items:stretch;gap:8px;justify-content:center;margin:10px 0 16px}
 .picker{flex:1;max-width:220px;text-align:center;background:#111;border:1px solid #555;border-radius:40px;padding:18px 6px 14px;touch-action:pan-x}
-.picker .num{font-size:92px;font-weight:700;line-height:1.05;font-variant-numeric:tabular-nums}
+.picker .num{font-size:118px;font-weight:700;line-height:1.05;font-variant-numeric:tabular-nums}
 .picker .unit{font-size:21px;color:#ddd;margin-top:4px}
 .secSeg{opacity:.92}
 .picker.small{flex:.55;max-width:120px;padding:18px 2px 14px}
-.picker.small .num{font-size:42px}
+.picker.small .num{font-size:50px}
 .picker.small .unit{font-size:16px}
-.colon.small{font-size:44px}
+.colon.small{font-size:52px}
 .item .picker.small{flex:.6;padding:12px 2px 9px}
 .item .picker.small .num{font-size:27px}
 .item .picker.small .unit{font-size:14px}
 .item .colon.small{font-size:28px}
 .picker[aria-disabled="true"]{opacity:.5}
-.quick{display:flex;gap:12px;justify-content:center;margin:0 0 22px}
+.quick{display:flex;gap:12px;justify-content:center;margin:16px 0 22px}
 .quick button{flex:1;max-width:220px;font-size:22px;padding:16px 8px}
-.controls{display:flex;gap:14px;justify-content:center}
+.controls{display:flex;gap:14px;justify-content:center;margin:0 0 6px}
 .controls button{font-size:24px;min-width:150px;padding:18px}
 .startBtn{background:#2c2c2e;color:#fff;border:2px solid #fff;font-weight:700}
 .group{width:100%;border:1px solid #555;border-radius:36px;margin:0 0 16px;background:#0d0d0d;overflow:hidden}
@@ -87,7 +87,7 @@ nav.tabs button[aria-selected="true"]{background:#2c2c2e;color:#fff;border:2px s
 .freqOption .check{flex:none;width:34px;height:34px;border:2px solid #fff;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:22px;line-height:1}
 .freqOption[aria-checked="true"]{background:#2c2c2e;border:2px solid #fff;font-weight:700}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-@media(max-width:480px){.picker.small .num{font-size:34px}.colon.small{font-size:36px}.item .picker.small .num{font-size:23px}.picker .num{font-size:66px}.colon{font-size:58px}.item .picker .num{font-size:38px}.item .colon{font-size:34px}.itemsGrid{gap:9px}.item{padding:12px 7px;border-radius:28px}.itemTitle{font-size:18px}.picker{border-radius:34px;padding:14px 2px 10px}.controls button{min-width:130px}}
+@media(max-width:480px){.picker.small .num{font-size:40px}.colon.small{font-size:42px}.item .picker.small .num{font-size:23px}.picker .num{font-size:86px}.colon{font-size:72px}.item .picker .num{font-size:38px}.item .colon{font-size:34px}.itemsGrid{gap:9px}.item{padding:12px 7px;border-radius:28px}.itemTitle{font-size:18px}.picker{border-radius:34px;padding:14px 2px 10px}.controls button{min-width:130px}}
 </style>
 </head>
 <body>
@@ -110,14 +110,14 @@ nav.tabs button[aria-selected="true"]{background:#2c2c2e;color:#fff;border:2px s
 <div class="num" id="basicSecNum">00</div><div class="unit">秒</div>
 </div>
 </div>
+<div class="controls">
+<button type="button" class="startBtn" id="basicStart">開始計時</button>
+<button type="button" id="basicReset">重新計時</button>
+</div>
 <div class="quick" aria-label="快速定時">
 <button type="button" class="quickBtn" data-minutes="15" aria-label="加十五分鐘">加十五分鐘</button>
 <button type="button" class="quickBtn" data-minutes="30" aria-label="加三十分鐘">加三十分鐘</button>
 <button type="button" class="quickBtn" data-minutes="60" aria-label="加一小時">加一小時</button>
-</div>
-<div class="controls">
-<button type="button" class="startBtn" id="basicStart">開始計時</button>
-<button type="button" id="basicReset">重新計時</button>
 </div>
 </section>
 
@@ -143,7 +143,7 @@ nav.tabs button[aria-selected="true"]{background:#2c2c2e;color:#fff;border:2px s
 
 <script>
 "use strict";
-var APP_VERSION="202612171125";
+var APP_VERSION="202612171130";
 var $=function(id){return document.getElementById(id)};
 var live=$("live");
 function announce(t){live.textContent="";setTimeout(function(){live.textContent=t},30)}
@@ -420,6 +420,7 @@ function renderBasic(){
        也不每秒改名稱，避免旁白跟著倒數一直唸。 */
     bh.setAttribute("aria-hidden","true");bm.setAttribute("aria-hidden","true");
     bh.tabIndex=-1;bm.tabIndex=-1;
+    box.setAttribute("role","timer");
     box.tabIndex=0;
     var minuteKey=dispH*60+dispM;
     if(minuteKey!==lastBasicAriaMinute){
@@ -433,6 +434,7 @@ function renderBasic(){
     $("basicSec").hidden=true;$("basicSecColon").hidden=true;
     bh.removeAttribute("aria-hidden");bm.removeAttribute("aria-hidden");
     bh.tabIndex=0;bm.tabIndex=0;
+    box.removeAttribute("role");
     box.tabIndex=-1;box.setAttribute("aria-label","定時時間");
     bh.setAttribute("aria-valuenow",basic.h);bh.setAttribute("aria-valuetext",basic.h+"小時");
     bm.setAttribute("aria-valuenow",basic.m);bm.setAttribute("aria-valuetext",basic.m+"分鐘");
@@ -795,8 +797,8 @@ var helpTexts={
   basic:[
     "時間本身就可以滑動調整。小時往上滑加一小時，往下滑減一小時，滑到底會繞回另一頭。",
     "分鐘往上滑加五分鐘，往下滑減五分鐘，滑到底會繞回另一頭。開始計時後，同一組時間直接倒數剩餘時間，秒會縮小放在分鐘後面，滑到時間會唸剩餘幾分鐘。",
-    "加十五分鐘、加三十分鐘、加一小時，按下去是往上堆疊。按兩次加十五分鐘，就變三十分鐘。",
-    "設定好按開始計時。開始計時和暫停計時是同一個按鈕，兩個交換。暫停後再按開始計時，就接著倒數。",
+    "設定好時間，下面就是開始計時和重新計時。開始計時和暫停計時是同一個按鈕，兩個交換。暫停後再按開始計時，就接著倒數。",
+    "開始計時下面是加十五分鐘、加三十分鐘、加一小時，按下去是往上堆疊。按兩次加十五分鐘，就變三十分鐘。",
     "重新計時會全部歸零。每次打開基礎定時，也都從零開始。",
     "提示頻率在下面直接攤開，勾選低、中、高其中一個就好。低，只在最後一分鐘提示。中，每十分鐘提示一次，再加最後一分鐘。高，每五分鐘提示一次，再加最後一分鐘。",
     "三種頻率最後三秒都會倒數三、二、一，結束只敲鐘一聲，不再多講話。",
