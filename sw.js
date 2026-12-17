@@ -1,5 +1,10 @@
-var CACHE="timer-202612171400";
-self.addEventListener("install",function(e){self.skipWaiting()});
+var CACHE="timer-202612172010";
+self.addEventListener("install",function(e){
+  /* 第一次載入就把整個計時器存好，加入主畫面後沒網路也能打開 */
+  e.waitUntil(caches.open(CACHE).then(function(c){
+    return c.addAll(["./","./index.html","./manifest.webmanifest","./icon.svg"]);
+  }).then(function(){return self.skipWaiting()}));
+});
 self.addEventListener("activate",function(e){
   e.waitUntil(caches.keys().then(function(keys){
     return Promise.all(keys.filter(function(k){return k!==CACHE}).map(function(k){return caches.delete(k)}));
@@ -19,7 +24,11 @@ self.addEventListener("fetch",function(e){
         caches.open(CACHE).then(function(c){c.put(e.request,copy)});
       }
       return resp;
-    }).catch(function(){return cached});
+    }).catch(function(){
+      if(cached)return cached;
+      if(e.request.mode==="navigate")return caches.match("./index.html");
+      return Response.error();
+    });
     return cached||network;
   }));
 });
