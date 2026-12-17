@@ -115,9 +115,9 @@ nav.tabs button[aria-selected="true"]{background:#2c2c2e;color:#fff;border:2px s
 <button type="button" id="basicReset">重新計時</button>
 </div>
 <div class="quick" aria-label="快速定時">
-<button type="button" class="quickBtn" data-minutes="15" aria-label="加十五分鐘">加十五分鐘</button>
-<button type="button" class="quickBtn" data-minutes="30" aria-label="加三十分鐘">加三十分鐘</button>
-<button type="button" class="quickBtn" data-minutes="60" aria-label="加一小時">加一小時</button>
+<button type="button" class="quickBtn" data-minutes="15" aria-label="加15分鐘">+15分</button>
+<button type="button" class="quickBtn" data-minutes="30" aria-label="加30分鐘">+30分</button>
+<button type="button" class="quickBtn" data-minutes="60" aria-label="加1小時">+1小時</button>
 </div>
 </section>
 
@@ -143,7 +143,7 @@ nav.tabs button[aria-selected="true"]{background:#2c2c2e;color:#fff;border:2px s
 
 <script>
 "use strict";
-var APP_VERSION="202612171245";
+var APP_VERSION="202612171300";
 var $=function(id){return document.getElementById(id)};
 var live=$("live");
 function announce(t){live.textContent="";setTimeout(function(){live.textContent=t},30)}
@@ -618,7 +618,7 @@ document.querySelectorAll(".quickBtn").forEach(function(btn){
     basic.state="idle";
     basic.totalMs=totalSec*1000;basic.remainMs=basic.totalMs;basic.pending=[];
     saveBasicChoice();renderBasic();
-    announce("已加"+(mins===60?"一小時":mins+"分鐘")+"，定時"+basic.h+"小時"+basic.m+"分鐘");
+    announce("已加"+(mins===60?"1小時":mins+"分鐘")+"，定時"+basic.h+"小時"+basic.m+"分鐘");
   });
 });
 
@@ -938,7 +938,7 @@ var helpTexts={
     "時間本身就可以滑動調整。小時往上滑加一小時，往下滑減一小時，滑到底會繞回另一頭。",
     "分鐘往上滑加五分鐘，往下滑減五分鐘，滑到底會繞回另一頭。開始計時後，同一組時間直接倒數剩餘時間，秒會縮小放在分鐘後面，滑到時間會唸剩餘幾分鐘。",
     "設定好時間，下面就是開始計時和重新計時。開始計時和暫停計時是同一個按鈕，兩個交換。暫停後再按開始計時，就接著倒數。",
-    "開始計時下面是加十五分鐘、加三十分鐘、加一小時，按下去是往上堆疊。按兩次加十五分鐘，就變三十分鐘。",
+    "開始計時下面是加15分鐘、加30分鐘、加1小時，按下去是往上堆疊。按兩次加15分鐘，就變30分鐘。",
     "重新計時會全部歸零。每次打開基礎定時，也都從零開始。",
     "提示頻率在下面直接攤開，勾選低、中、高其中一個就好。低，只在最後一分鐘提示。中，每十分鐘提示一次，再加最後一分鐘。高，每五分鐘提示一次，再加最後一分鐘。",
     "三種頻率最後三秒都會倒數三、二、一，結束只敲鐘一聲，不再多講話。",
