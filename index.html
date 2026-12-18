@@ -29,15 +29,15 @@ button:disabled{opacity:.45;cursor:default}
 .colon{font-size:104px;font-weight:700;line-height:1;align-self:center}
 .pickers{display:flex;align-items:stretch;gap:8px;justify-content:center;margin:10px 0 16px}
 .picker{flex:1;max-width:220px;text-align:center;background:#111;border:1px solid #555;border-radius:40px;padding:18px 6px 14px;touch-action:pan-x}
-.picker .num{font-size:118px;font-weight:700;line-height:1.05;font-variant-numeric:tabular-nums}
+.picker .num,.picker .numInput{font-size:118px;font-weight:700;line-height:1.05;font-variant-numeric:tabular-nums}
 .picker .unit{font-size:21px;color:#ddd;margin-top:4px}
 .secSeg{opacity:.92}
 .picker.small{flex:.55;max-width:120px;padding:18px 2px 14px}
-.picker.small .num{font-size:50px}
+.picker.small .num,.picker.small .numInput{font-size:50px}
 .picker.small .unit{font-size:16px}
 .colon.small{font-size:52px}
 .item .picker.small{flex:.6;padding:12px 2px 9px}
-.item .picker.small .num{font-size:27px}
+.item .picker.small .num,.item .picker.small .numInput{font-size:27px}
 .item .picker.small .unit{font-size:14px}
 .item .colon.small{font-size:28px}
 .picker[aria-disabled="true"]{opacity:.5}
@@ -62,7 +62,7 @@ button:disabled{opacity:.45;cursor:default}
 .itemTitle{font-size:20px;margin:0 0 10px}
 .item .pickers{margin-bottom:12px}
 .item .picker{padding:12px 2px 9px;border-radius:32px;min-width:0}
-.item .picker .num{font-size:48px}
+.item .picker .num,.item .picker .numInput{font-size:48px}
 .item .colon{font-size:42px}
 .itemBtns{display:flex;gap:12px}
 .itemBtns button{flex:1;font-size:19px;padding:12px 4px;min-width:0}
@@ -87,10 +87,10 @@ button:disabled{opacity:.45;cursor:default}
 .freqOption .check{flex:none;width:34px;height:34px;border:2px solid #fff;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:22px;line-height:1}
 .freqOption[aria-pressed="true"]{background:#2c2c2e;border:2px solid #fff;font-weight:700}
 .promptSettings[hidden],.freqSettings[hidden]{display:none}.freqSettings{margin:0 0 28px}.previewBtn{width:100%;font-size:23px;font-weight:700;padding:17px;margin:28px 0 0}.promptBox{margin:28px 0 0}.promptBox label{display:block;font-size:22px;font-weight:700;margin:0 0 12px}.promptBox input{width:100%;font-size:22px;padding:16px 22px;border-radius:999px}
-.timeEditor{position:fixed;top:0;left:0;right:0;background:#000;z-index:30;padding:24px 16px 20px;border-bottom:2px solid #444}.timeEditor[hidden]{display:none}.timeEditorInner{max-width:520px;margin:0 auto}.timeEditor h2{font-size:28px}.timeEditor input{width:100%;font-size:54px;font-weight:700;text-align:center;padding:16px;border-radius:36px;margin:8px 0 18px;font-variant-numeric:tabular-nums}.editorBtns{display:flex;gap:12px;margin-top:16px}.editorBtns button{flex:1;font-size:23px;padding:17px}
-.picker .numInput{width:100%;min-width:0;background:transparent;border:0;border-radius:0;outline:none;color:#fff;text-align:center;font-weight:700;line-height:1.05;padding:0;font-variant-numeric:tabular-nums}
+.picker .numInput{width:100%;min-width:0;background:transparent;border:0;border-radius:0;outline:none;color:#fff;text-align:center;font-weight:700;line-height:1.05;padding:0;font-variant-numeric:tabular-nums;-webkit-appearance:none;appearance:none}
+.picker:focus-within{outline:3px solid #fff;outline-offset:2px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-@media(max-width:480px){.picker.small .num{font-size:40px}.colon.small{font-size:42px}.item .picker.small .num{font-size:23px}.picker .num{font-size:86px}.colon{font-size:72px}.item .picker .num{font-size:38px}.item .colon{font-size:34px}.itemsGrid{gap:9px}.item{padding:12px 7px;border-radius:28px}.itemTitle{font-size:18px}.picker{border-radius:34px;padding:14px 2px 10px}.controls button{min-width:130px}}
+@media(max-width:480px){.picker.small .num,.picker.small .numInput{font-size:40px}.colon.small{font-size:42px}.item .picker.small .num,.item .picker.small .numInput{font-size:23px}.picker .num,.picker .numInput{font-size:86px}.colon{font-size:72px}.item .picker .num,.item .picker .numInput{font-size:38px}.item .colon{font-size:34px}.itemsGrid{gap:9px}.item{padding:12px 7px;border-radius:28px}.itemTitle{font-size:18px}.picker{border-radius:34px;padding:14px 2px 10px}.controls button{min-width:130px}}
 </style>
 </head>
 <body>
@@ -101,12 +101,12 @@ button:disabled{opacity:.45;cursor:default}
 <section class="panel" id="panel-basic">
 <div class="panelHead"><button type="button" class="gearBtn" id="basicSettingsBtn" aria-label="基礎定時設定"><span aria-hidden="true">&#9881;</span></button></div>
 <div class="timeDisplay" id="basicTimeDisplay">
-<div class="picker" id="basicHour" role="slider" tabindex="0" aria-label="小時" aria-valuemin="0" aria-valuemax="24" aria-valuenow="0" aria-valuetext="0小時">
-<div class="num" id="basicHourNum">00</div><div class="unit">小時</div>
+<div class="picker" id="basicHour">
+<input id="basicHourNum"><div class="unit" aria-hidden="true">小時</div>
 </div>
 <div class="colon" aria-hidden="true">:</div>
-<div class="picker" id="basicMin" role="slider" tabindex="0" aria-label="分鐘" aria-valuemin="0" aria-valuemax="59" aria-valuenow="0" aria-valuetext="0分鐘">
-<div class="num" id="basicMinNum">00</div><div class="unit">分鐘</div>
+<div class="picker" id="basicMin">
+<input id="basicMinNum"><div class="unit" aria-hidden="true">分鐘</div>
 </div>
 <div class="colon small" id="basicSecColon" aria-hidden="true" hidden>:</div>
 <div class="picker small" id="basicSec" aria-hidden="true" hidden>
@@ -148,14 +148,6 @@ button:disabled{opacity:.45;cursor:default}
 <p class="sr" id="live" aria-live="polite"></p>
 </div>
 
-<section class="timeEditor" id="timeEditor" hidden aria-label="時間輸入">
-<div class="timeEditorInner">
-<h2 tabindex="0" id="timeEditorTitle">輸入時間</h2>
-<input id="timeEditorInput" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" enterkeyhint="done" aria-label="時間數字">
-<div class="editorBtns"><button type="button" id="timeEditorCancel">取消</button><button type="button" class="startBtn" id="timeEditorOk">確定</button></div>
-</div>
-</section>
-
 <div class="tabs" id="tabs">
 <button type="button" id="tab-basic" aria-pressed="true">基礎定時</button>
 <button type="button" id="tab-seq" aria-pressed="false">連續定時</button>
@@ -163,7 +155,7 @@ button:disabled{opacity:.45;cursor:default}
 
 <script>
 "use strict";
-var APP_VERSION="202612181015";
+var APP_VERSION="202612181044";
 var $=function(id){return document.getElementById(id)};
 var live=$("live");
 var announceTimer=null;
@@ -479,6 +471,7 @@ try{localStorage.removeItem("timer-basic")}catch(e){}
 function saveBasicChoice(){try{localStorage.removeItem("timer-basic")}catch(e){}}
 var lastBasicAriaMinute=-1;
 function setText(el,v){if(el.textContent!==v)el.textContent=v}
+function setNum(el,v){if(el.value!==v)el.value=v}
 function setAttr(el,k,v){v=String(v);if(el.getAttribute(k)!==v)el.setAttribute(k,v)}
 var quickBtns=document.querySelectorAll(".quickBtn");
 function basicRemainText(){
@@ -491,19 +484,21 @@ function basicRemainText(){
 }
 function renderBasic(){
   var bh=$("basicHour"),bm=$("basicMin"),box=$("basicTimeDisplay");
+  var hin=$("basicHourNum"),min=$("basicMinNum");
   var locked=basic.state!=="idle";
   if(locked){
     var ms=basic.state==="running"?Math.max(0,basic.endAt-Date.now()):Math.max(0,basic.remainMs);
     var totalSec=Math.ceil(ms/1000);
     var dispH=Math.floor(totalSec/3600),dispM=Math.floor(totalSec%3600/60),dispS=totalSec%60;
-    setText($("basicHourNum"),pad(dispH));
-    setText($("basicMinNum"),pad(dispM));
+    setNum(hin,pad(dispH));
+    setNum(min,pad(dispM));
     setText($("basicSecNum"),pad(dispS));
     if($("basicSec").hidden)$("basicSec").hidden=false;
     if($("basicSecColon").hidden)$("basicSecColon").hidden=false;
-    setAttr(bh,"aria-hidden","true");setAttr(bm,"aria-hidden","true");
-    if(bh.tabIndex!==-1)bh.tabIndex=-1;
-    if(bm.tabIndex!==-1)bm.tabIndex=-1;
+    hin.readOnly=true;min.readOnly=true;
+    if(hin.tabIndex!==-1)hin.tabIndex=-1;
+    if(min.tabIndex!==-1)min.tabIndex=-1;
+    setAttr(hin,"aria-hidden","true");setAttr(min,"aria-hidden","true");
     setAttr(box,"role","timer");
     if(box.tabIndex!==0)box.tabIndex=0;
     var minuteKey=dispH*60+dispM;
@@ -513,21 +508,21 @@ function renderBasic(){
     }
   }else{
     lastBasicAriaMinute=-1;
-    setText($("basicHourNum"),pad(basic.h));
-    setText($("basicMinNum"),pad(basic.m));
+    setNum(hin,pad(basic.h));
+    setNum(min,pad(basic.m));
     if(!$("basicSec").hidden)$("basicSec").hidden=true;
     if(!$("basicSecColon").hidden)$("basicSecColon").hidden=true;
-    if(bh.hasAttribute("aria-hidden"))bh.removeAttribute("aria-hidden");
-    if(bm.hasAttribute("aria-hidden"))bm.removeAttribute("aria-hidden");
-    if(bh.tabIndex!==0)bh.tabIndex=0;
-    if(bm.tabIndex!==0)bm.tabIndex=0;
+    hin.readOnly=false;min.readOnly=false;
+    if(hin.tabIndex!==0)hin.tabIndex=0;
+    if(min.tabIndex!==0)min.tabIndex=0;
+    if(hin.hasAttribute("aria-hidden"))hin.removeAttribute("aria-hidden");
+    if(min.hasAttribute("aria-hidden"))min.removeAttribute("aria-hidden");
     if(box.hasAttribute("role"))box.removeAttribute("role");
     if(box.tabIndex!==-1)box.tabIndex=-1;
     if(box.hasAttribute("aria-label"))box.removeAttribute("aria-label");
-    setAttr(bh,"aria-valuenow",basic.h);setAttr(bh,"aria-valuetext",basic.h+"小時");
-    setAttr(bm,"aria-valuenow",basic.m);setAttr(bm,"aria-valuetext",basic.m+"分鐘");
+    hin.sync();min.sync();
   }
-  setAttr(bh,"aria-disabled",locked);setAttr(bm,"aria-disabled",locked);
+  setAttr(hin,"aria-disabled",locked);setAttr(min,"aria-disabled",locked);
   setText($("basicStart"),basic.state==="running"?"暫停計時":"開始計時");
   var startDisabled=(basic.state==="idle"&&basic.totalMs<=0);
   if($("basicStart").disabled!==startDisabled)$("basicStart").disabled=startDisabled;
@@ -652,11 +647,82 @@ function makeSlider(el,onAdjust,onOpen){
     if(Math.abs(dy)>=24)onAdjust(dy>0?1:-1);
   },{passive:true});
 }
+function bindNum(inp,cfg){
+  /* cfg: max, label, unit, get(), set(v), adjust(dir), canEdit(), prev(), next(), valueText(v) */
+  inp.type="text";inp.className="numInput";
+  inp.setAttribute("role","spinbutton");
+  inp.setAttribute("inputmode","numeric");inp.setAttribute("pattern","[0-9]*");
+  inp.setAttribute("autocomplete","off");inp.setAttribute("autocorrect","off");
+  inp.setAttribute("enterkeyhint",cfg.next?"next":"done");
+  inp.setAttribute("aria-valuemin","0");inp.setAttribute("aria-valuemax",String(cfg.max));
+  inp.setAttribute("aria-label",cfg.label);
+  inp.maxLength=2;
+  inp.sync=function(){
+    var v=cfg.get();
+    inp.value=pad(v);
+    inp.setAttribute("aria-valuenow",String(v));
+    inp.setAttribute("aria-valuetext",cfg.valueText(v));
+  };
+  function commit(){
+    if(!cfg.canEdit())return;
+    var v=parseInt(inp.value,10);if(isNaN(v))v=0;if(v>cfg.max)v=cfg.max;
+    cfg.set(v);inp.sync();
+  }
+  inp.addEventListener("focus",function(){
+    if(!cfg.canEdit())return;
+    var el=inp;
+    el.select();
+    try{el.setSelectionRange(0,el.value.length)}catch(e){}
+  });
+  inp.addEventListener("keydown",function(e){
+    if(e.key==="ArrowUp"||e.key==="ArrowRight"){e.preventDefault();if(cfg.canEdit())cfg.adjust(1);inp.sync()}
+    else if(e.key==="ArrowDown"||e.key==="ArrowLeft"){e.preventDefault();if(cfg.canEdit())cfg.adjust(-1);inp.sync()}
+    else if(e.key==="Enter"){e.preventDefault();commit();inp.blur()}
+    else if(e.key==="Backspace"&&inp.value===""&&cfg.prev){
+      e.preventDefault();commit();var p=cfg.prev();if(p){p.focus();try{p.setSelectionRange(p.value.length,p.value.length)}catch(x){}}
+    }
+  });
+  inp.addEventListener("beforeinput",function(e){
+    if(e.inputType==="deleteContentBackward"&&inp.value===""&&cfg.prev){
+      e.preventDefault();commit();var p=cfg.prev();if(p){p.focus();try{p.setSelectionRange(p.value.length,p.value.length)}catch(x){}}
+    }
+  });
+  inp.addEventListener("input",function(){
+    if(!cfg.canEdit()){inp.sync();return}
+    inp.value=inp.value.replace(/\D/g,"").slice(0,2);
+    var s=inp.value;
+    if(s.length>=2||(s.length===1&&parseInt(s,10)*10>cfg.max)){
+      commit();
+      var n=cfg.next&&cfg.next();
+      /* 同步 focus 到下一格，鍵盤才不會收起來 */
+      if(n){n.focus();n.select();try{n.setSelectionRange(0,n.value.length)}catch(x){}}
+      else inp.blur();
+      announce(cfg.summary?cfg.summary():"");
+    }
+  });
+  inp.addEventListener("blur",function(){commit()});
+  inp.sync();
+  return inp;
+}
 $("basicTimeDisplay").addEventListener("focus",function(){
   if(basic.state!=="idle")this.setAttribute("aria-label",basicRemainText());
 });
-makeSlider($("basicHour"),function(d){adjustBasic("h",d)},function(first){openBasicInline("h",first)});
-makeSlider($("basicMin"),function(d){adjustBasic("m",d)},function(first){openBasicInline("m",first)});
+bindNum($("basicHourNum"),{max:24,label:"小時",
+  get:function(){return basic.h},
+  set:function(v){basic.h=v;if(v===24)basic.m=0;basic.s=0;basic.totalMs=(basic.h*60+basic.m)*60000;basic.remainMs=basic.totalMs;basic.pending=[];renderBasic()},
+  adjust:function(d){adjustBasic("h",d)},
+  canEdit:function(){return basic.state==="idle"},
+  valueText:function(v){return v+"小時"},
+  next:function(){return $("basicMinNum")},
+  summary:function(){return "定時"+basic.h+"小時"+basic.m+"分鐘"}});
+bindNum($("basicMinNum"),{max:59,label:"分鐘",
+  get:function(){return basic.m},
+  set:function(v){basic.m=v;if(basic.h===24)basic.m=0;basic.s=0;basic.totalMs=(basic.h*60+basic.m)*60000;basic.remainMs=basic.totalMs;basic.pending=[];renderBasic()},
+  adjust:function(d){adjustBasic("m",d)},
+  canEdit:function(){return basic.state==="idle"},
+  valueText:function(v){return v+"分鐘"},
+  prev:function(){return $("basicHourNum")},
+  summary:function(){return "定時"+basic.h+"小時"+basic.m+"分鐘"}});
 document.querySelectorAll(".quickBtn").forEach(function(btn){
   btn.addEventListener("click",function(){
     if(basic.state==="running"||basic.state==="paused")return;
@@ -786,31 +852,63 @@ function renderGroups(){
           }else{
             p.tabIndex=-1;p.setAttribute("aria-hidden","true");
           }
+          p.innerHTML='<div class="num">'+pad(it[cfg[0]]||0)+'</div><div class="unit">'+cfg[1]+"</div>";
+          makeSlider(p,function(d){
+            if(isCurrent){announce(seqRemainText());return}
+            if(seq.state==="running"&&seq.groupIdx===gi){announce("計時中，先暫停再改時間");return}
+            var max=cfg[0]==="h"?24:60;
+            it[cfg[0]]=(it[cfg[0]]+d+max)%max;
+            /* 暫停中改後面列的時刻，後面全部照新時刻重算，不用舊的預算時刻 */
+            if(seq.state==="paused"&&seq.groupIdx===gi&&ii>seq.itemIdx){
+              var rebuilt=buildSeqTargets(gi,ii,seq.targets[ii-1]||(Date.now()+seq.remainMs));
+              for(var ri=ii;ri<g.items.length;ri++)seq.targets[ri]=rebuilt[ri];
+              saveRunState(true);
+            }
+            /* 只改這一格，不整份重畫、不重設焦點，旁白快速上下滑才跟得上 */
+            var numEl=p.querySelector(".num");if(numEl)numEl.textContent=pad(it[cfg[0]]||0);
+            p.setAttribute("aria-valuenow",it[cfg[0]]);
+            p.setAttribute("aria-valuetext",it[cfg[0]]+(cfg[0]==="h"?"點":"分"));
+            saveGroupsSoon();
+          },null);
         }else{
-          p.setAttribute("role","slider");
-          p.setAttribute("aria-label","第"+(ii+1)+"個，"+cfg[1]);
-          p.setAttribute("aria-valuemin","0");p.setAttribute("aria-valuemax",cfg[2]);
-          p.setAttribute("aria-valuenow",it[cfg[0]]);
-          p.setAttribute("aria-valuetext",it[cfg[0]]+(cfg[0]==="h"?"點":"分"));
+          p.removeAttribute("tabindex");
+          var inp=document.createElement("input");
+          p.appendChild(inp);
+          var unitEl=document.createElement("div");unitEl.className="unit";
+          unitEl.setAttribute("aria-hidden","true");unitEl.textContent=cfg[1];
+          p.appendChild(unitEl);
+          bindNum(inp,{
+            max:cfg[2],label:"第"+(ii+1)+"個，"+cfg[1],
+            get:function(){return it[cfg[0]]||0},
+            set:function(v){
+              it[cfg[0]]=v;
+              /* 暫停中改後面列的時刻，後面全部照新時刻重算，不用舊的預算時刻 */
+              if(seq.state==="paused"&&seq.groupIdx===gi&&ii>seq.itemIdx){
+                var rebuilt=buildSeqTargets(gi,ii,seq.targets[ii-1]||(Date.now()+seq.remainMs));
+                for(var ri=ii;ri<g.items.length;ri++)seq.targets[ri]=rebuilt[ri];
+                saveRunState(true);
+              }
+              saveGroupsSoon();
+            },
+            adjust:function(d){
+              if(seq.state==="running"&&seq.groupIdx===gi){announce("計時中，先暫停再改時間");return}
+              var max=cfg[0]==="h"?24:60;
+              it[cfg[0]]=(it[cfg[0]]+d+max)%max;
+              /* 暫停中改後面列的時刻，後面全部照新時刻重算，不用舊的預算時刻 */
+              if(seq.state==="paused"&&seq.groupIdx===gi&&ii>seq.itemIdx){
+                var rebuilt=buildSeqTargets(gi,ii,seq.targets[ii-1]||(Date.now()+seq.remainMs));
+                for(var ri=ii;ri<g.items.length;ri++)seq.targets[ri]=rebuilt[ri];
+                saveRunState(true);
+              }
+              saveGroupsSoon();
+            },
+            canEdit:function(){return !(seq.state==="running"&&seq.groupIdx===gi)},
+            valueText:function(v){return v+(cfg[0]==="h"?"點":"分")},
+            next:cfg[0]==="h"?function(){var ins=p.parentNode.querySelectorAll(".numInput");return ins[1]||null}:null,
+            prev:cfg[0]==="m"?function(){var ins=p.parentNode.querySelectorAll(".numInput");return ins[0]||null}:null,
+            summary:function(){return "第"+(ii+1)+"個，"+pad(it.h)+"點"+pad(it.m)+"分"}
+          });
         }
-        p.innerHTML='<div class="num">'+pad(it[cfg[0]]||0)+'</div><div class="unit">'+cfg[1]+"</div>";
-        makeSlider(p,function(d){
-          if(isCurrent){announce(seqRemainText());return}
-          if(seq.state==="running"&&seq.groupIdx===gi){announce("計時中，先暫停再改時間");return}
-          var max=cfg[0]==="h"?24:60;
-          it[cfg[0]]=(it[cfg[0]]+d+max)%max;
-          /* 暫停中改後面列的時刻，後面全部照新時刻重算，不用舊的預算時刻 */
-          if(seq.state==="paused"&&seq.groupIdx===gi&&ii>seq.itemIdx){
-            var rebuilt=buildSeqTargets(gi,ii,seq.targets[ii-1]||(Date.now()+seq.remainMs));
-            for(var ri=ii;ri<g.items.length;ri++)seq.targets[ri]=rebuilt[ri];
-            saveRunState(true);
-          }
-          /* 只改這一格，不整份重畫、不重設焦點，旁白快速上下滑才跟得上 */
-          var numEl=p.querySelector(".num");if(numEl)numEl.textContent=pad(it[cfg[0]]||0);
-          p.setAttribute("aria-valuenow",it[cfg[0]]);
-          p.setAttribute("aria-valuetext",it[cfg[0]]+(cfg[0]==="h"?"點":"分"));
-          saveGroupsSoon();
-        },isCurrent?null:function(first){openSeqInline(gi,ii,p,cfg[0],first)});
         pickers.appendChild(p);
         if(segIdx<segCfgs.length-1){
           var colon=document.createElement("div");
@@ -992,237 +1090,12 @@ function seqTick(){
 }
 
 
-/* 輸入框常駐在畫面外，點兩下時同步 focus，iOS 才會跳出數字鍵盤 */
-var kbInput=document.createElement("input");
-kbInput.type="text";
-kbInput.id="kbInput";
-kbInput.setAttribute("inputmode","numeric");
-kbInput.setAttribute("pattern","[0-9]*");
-kbInput.setAttribute("autocomplete","off");
-kbInput.setAttribute("autocorrect","off");
-kbInput.setAttribute("enterkeyhint","done");
-kbInput.maxLength=2;
-kbInput.setAttribute("aria-label","輸入數字");
-kbInput.style.cssText="position:fixed;left:0;top:0;width:60px;height:44px;opacity:0.01;font-size:16px;border:0;padding:0;z-index:-1;background:transparent;color:transparent;caret-color:transparent";
-document.body.appendChild(kbInput);
-var kbSession=null;
-function inlineEdit(picker,max,cur,commit,opts){
-  opts=opts||{};
-  if(kbSession)kbFinish(true,false);
-  var num=picker.querySelector(".num");
-  var savedRole=picker.getAttribute("role"),savedLabel=picker.getAttribute("aria-label");
-  kbSession={picker:picker,num:num,max:max,commit:commit,opts:opts,savedRole:savedRole,savedLabel:savedLabel,done:false};
-  kbInput.maxLength=2;
-  kbInput.setAttribute("enterkeyhint",opts.next?"next":"done");
-  kbInput.setAttribute("aria-label",(savedLabel||"")+"，輸入數字");
-  kbInput.value=(opts.first!=null)?String(opts.first):pad(cur);
-  picker.style.outline="3px solid #fff";
-  picker.removeAttribute("role");
-  /* 同步 focus，必須在使用者手勢的同一個事件裡 */
-  kbInput.focus();
-  try{
-    if(opts.first!=null||opts.caret==="end")kbInput.setSelectionRange(kbInput.value.length,kbInput.value.length);
-    else kbInput.setSelectionRange(0,kbInput.value.length);
-  }catch(e){}
-  kbShow();
-  if(opts.first!=null)kbCheck();
-}
-function kbShow(){
-  if(!kbSession)return;
-  var s=kbSession.num;
-  s.textContent=kbInput.value===""?"__":kbInput.value;
-}
-function kbFinish(save,refocus,after){
-  var s=kbSession;if(!s||s.done)return;
-  s.done=true;kbSession=null;
-  var v=parseInt(kbInput.value,10);if(isNaN(v))v=0;if(v>s.max)v=s.max;
-  s.picker.style.outline="";
-  if(s.savedRole)s.picker.setAttribute("role",s.savedRole);
-  if(s.savedLabel)s.picker.setAttribute("aria-label",s.savedLabel);
-  s.num.textContent=pad(v);
-  if(save)s.commit(v);
-  if(after){after()}
-  else{
-    kbInput.blur();
-    if(refocus)s.picker.focus();
-  }
-}
-function kbCheck(){
-  var s=kbSession;if(!s)return;
-  var t=kbInput.value;
-  if(t.length>=2||(t.length===1&&parseInt(t,10)*10>s.max)){
-    if(s.opts.next)kbFinish(true,false,s.opts.next);
-    else kbFinish(true,true);
-  }
-}
-kbInput.addEventListener("input",function(){
-  this.value=this.value.replace(/\D/g,"").slice(0,2);
-  kbShow();kbCheck();
-});
-kbInput.addEventListener("beforeinput",function(e){
-  var s=kbSession;
-  if(s&&e.inputType==="deleteContentBackward"&&this.value===""&&s.opts.prev){
-    e.preventDefault();kbFinish(true,false,s.opts.prev);
-  }
-});
-kbInput.addEventListener("keydown",function(e){
-  var s=kbSession;if(!s)return;
-  e.stopPropagation();
-  if(e.key==="Enter"){
-    e.preventDefault();
-    if(s.opts.next)kbFinish(true,false,s.opts.next);else kbFinish(true,true);
-  }else if(e.key==="Escape"){
-    e.preventDefault();kbFinish(false,true);
-  }else if(e.key==="Backspace"&&kbInput.value===""&&s.opts.prev){
-    e.preventDefault();kbFinish(true,false,s.opts.prev);
-  }
-});
-kbInput.addEventListener("blur",function(){
-  setTimeout(function(){if(kbSession&&document.activeElement!==kbInput)kbFinish(true,false)},0);
-});
-function openBasicInline(which,first,caret){
-  if(basic.state!=="idle")return;
-  var el=$(which==="h"?"basicHour":"basicMin");
-  inlineEdit(el,which==="h"?24:59,which==="h"?basic.h:basic.m,function(v){
-    if(which==="h")basic.h=v;else basic.m=v;
-    if(basic.h===24)basic.m=0;
-    basic.s=0;basic.state="idle";
-    basic.totalMs=(basic.h*60+basic.m)*60000;basic.remainMs=basic.totalMs;basic.pending=[];
-    renderBasic();
-    announce("定時"+basic.h+"小時"+basic.m+"分鐘");
-  },{
-    first:first,caret:caret,
-    next:which==="h"?function(){openBasicInline("m")}:null,
-    prev:which==="m"?function(){openBasicInline("h",null,"end")}:null
-  });
-}
-function openSeqInline(gi,ii,p,k,first,caret){
-  if(seq.state==="running"&&seq.groupIdx===gi){announce("計時中，先暫停再改時間");return}
-  var g=groups[gi],it=g.items[ii];
-  var ps=p.parentNode.querySelectorAll(".picker");
-  inlineEdit(p,k==="h"?23:59,it[k]||0,function(v){
-    it[k]=v;
-    if(seq.state==="paused"&&seq.groupIdx===gi&&ii>seq.itemIdx){
-      var rebuilt=buildSeqTargets(gi,ii,seq.targets[ii-1]||(Date.now()+seq.remainMs));
-      for(var ri=ii;ri<g.items.length;ri++)seq.targets[ri]=rebuilt[ri];
-      saveRunState(true);
-    }
-    p.querySelector(".num").textContent=pad(v);
-    p.setAttribute("aria-valuenow",v);
-    p.setAttribute("aria-valuetext",v+(k==="h"?"點":"分"));
-    saveGroupsSoon();
-    announce("第"+(ii+1)+"個，"+pad(it.h)+"點"+pad(it.m)+"分");
-  },{
-    first:first,caret:caret,
-    next:k==="h"&&ps[1]?function(){openSeqInline(gi,ii,ps[1],"m")}:null,
-    prev:k==="m"&&ps[0]?function(){openSeqInline(gi,ii,ps[0],"h",null,"end")}:null
-  });
-}
-/* ===== 時間直接輸入：單純數字鍵盤，打數字依序填，刪除往後刪 ===== */
-var timeEditorState=null;
-function formatDigits(d){
-  if(d.length<=2)return d;
-  return d.slice(0,2)+":"+d.slice(2);
-}
-function renderTimeEditor(){
-  var input=$("timeEditorInput");
-  input.value=formatDigits(timeEditorState.digits);
-  input.setAttribute("aria-label","時間數字，"+(timeEditorState.digits?formatDigits(timeEditorState.digits):"空白"));
-}
-function timeEditorDigit(d){
-  if(!timeEditorState||timeEditorState.digits.length>=4)return;
-  timeEditorState.digits+=d;renderTimeEditor();
-  announce(formatDigits(timeEditorState.digits));
-}
-function timeEditorDelete(){
-  if(!timeEditorState||!timeEditorState.digits.length)return;
-  timeEditorState.digits=timeEditorState.digits.slice(0,-1);renderTimeEditor();
-  announce(timeEditorState.digits?formatDigits(timeEditorState.digits):"已刪完");
-}
-function openTimeEditor(title,maxHour,onApply,returnFocus,firstDigit){
-  timeEditorState={digits:firstDigit||"",maxHour:maxHour,onApply:onApply,returnFocus:returnFocus};
-  $("timeEditorTitle").textContent=title;
-  $("timeEditor").hidden=false;
-  renderTimeEditor();
-  pushLayer("time");
-  var inp=$("timeEditorInput");inp.focus();try{inp.setSelectionRange(inp.value.length,inp.value.length)}catch(e){}
-}
-function closeTimeEditorUI(){
-  var rf=timeEditorState&&timeEditorState.returnFocus;
-  $("timeEditor").hidden=true;timeEditorState=null;
-  if(rf)rf.focus();
-}
-function closeTimeEditor(){consumeLayer("time");closeTimeEditorUI()}
-function confirmTimeEditor(){
-  if(!timeEditorState)return;
-  var d=timeEditorState.digits;
-  if(!d){announce("還沒輸入時間");$("timeEditorInput").focus();return}
-  var padded=(d+"0000").slice(0,4);
-  var h=parseInt(padded.slice(0,2),10),m=parseInt(padded.slice(2,4),10);
-  if(h>timeEditorState.maxHour||m>59||(h===24&&m!==0)){
-    announce("時間不對，請改一下");$("timeEditorInput").focus();return;
-  }
-  var apply=timeEditorState.onApply;
-  closeTimeEditor();
-  apply(h,m);
-}
-function openBasicTimeEditor(first){
-  if(basic.state!=="idle")return;
-  openTimeEditor("輸入定時時間",24,function(h,m){
-    basic.h=h;basic.m=m;basic.s=0;basic.state="idle";
-    basic.totalMs=(h*60+m)*60000;basic.remainMs=basic.totalMs;basic.pending=[];
-    renderBasic();announce("定時"+h+"小時"+m+"分鐘");
-  },$("basicHour"),first);
-}
-function openSeqTimeEditor(gi,ii,pickers,first){
-  if(seq.state==="running"&&seq.groupIdx===gi){announce("計時中，先暫停再改時間");return}
-  var g=groups[gi],it=g.items[ii];
-  var firstPicker=pickers.querySelector(".picker");
-  openTimeEditor("輸入第"+(ii+1)+"個時刻",23,function(h,m){
-    it.h=h;it.m=m;
-    if(seq.state==="paused"&&seq.groupIdx===gi&&ii>seq.itemIdx){
-      var rebuilt=buildSeqTargets(gi,ii,seq.targets[ii-1]||(Date.now()+seq.remainMs));
-      for(var ri=ii;ri<g.items.length;ri++)seq.targets[ri]=rebuilt[ri];
-      saveRunState(true);
-    }
-    var ps=pickers.querySelectorAll(".picker");
-    if(ps[0]){ps[0].querySelector(".num").textContent=pad(h);ps[0].setAttribute("aria-valuenow",h);ps[0].setAttribute("aria-valuetext",h+"點")}
-    if(ps[1]){ps[1].querySelector(".num").textContent=pad(m);ps[1].setAttribute("aria-valuenow",m);ps[1].setAttribute("aria-valuetext",m+"分")}
-    saveGroupsSoon();
-    announce("第"+(ii+1)+"個，"+pad(h)+"點"+pad(m)+"分");
-  },firstPicker,first);
-}
-(function bindTimeInput(){
-  var input=$("timeEditorInput");
-  input.addEventListener("beforeinput",function(e){
-    e.preventDefault();
-    if(e.inputType==="deleteContentBackward")timeEditorDelete();
-    else if(e.data&&/^[0-9]+$/.test(e.data)){
-      e.data.split("").forEach(timeEditorDigit);
-    }
-  });
-  input.addEventListener("keydown",function(e){
-    if(/^[0-9]$/.test(e.key)){e.preventDefault();timeEditorDigit(e.key)}
-    else if(e.key==="Backspace"||e.key==="Delete"){e.preventDefault();timeEditorDelete()}
-    else if(e.key==="Enter"){e.preventDefault();confirmTimeEditor()}
-    else if(e.key==="Escape"){e.preventDefault();closeTimeEditor()}
-  });
-  document.addEventListener("keydown",function(e){
-    if($("timeEditor").hidden)return;
-    if(/^[0-9]$/.test(e.key)){e.preventDefault();timeEditorDigit(e.key)}
-    else if(e.key==="Backspace"||e.key==="Delete"){e.preventDefault();timeEditorDelete()}
-    else if(e.key==="Enter"){e.preventDefault();confirmTimeEditor()}
-  });
-  $("timeEditorOk").addEventListener("click",confirmTimeEditor);
-  $("timeEditorCancel").addEventListener("click",closeTimeEditor);
-})();
-
 /* 設定：使用說明在第一個，下面才是提示頻率。基礎與連續分開設定、分開記住。 */
 var settingsMode="basic",settingsReturnFocus=null,currentTab="basic";
 var helpTexts={
   basic:[
     "時間本身就可以滑動調整。小時往上滑加一小時，往下滑減一小時，滑到底會繞回另一頭。",
-    "分鐘往上滑加一分鐘，往下滑減一分鐘，滑到底會繞回另一頭。點時間兩下可以自己輸入數字，打一一二零就是十一小時二十分，刪除可以往後刪。開始計時後，同一組時間直接倒數剩餘時間，秒會縮小放在分鐘後面，滑到時間會唸剩餘幾分鐘。",
+    "分鐘往上滑加一分鐘，往下滑減一分鐘，滑到底會繞回另一頭。小時和分鐘都是輸入框。旁白往上滑加一、往下滑減一。點兩下進入輸入，鍵盤跳出來，打兩位數的小時會自動跳到分鐘，分鐘空的時候再按刪除會回到小時。開始計時後，同一組時間直接倒數剩餘時間，秒會縮小放在分鐘後面，滑到時間會唸剩餘幾分鐘。",
     "設定好時間，下面就是開始計時和重新計時。開始計時和暫停計時是同一個按鈕，兩個交換。暫停後再按開始計時，就接著倒數。",
     "開始計時下面是加15分鐘、加30分鐘、加1小時，按下去是往上堆疊。按兩次加15分鐘，就變30分鐘。",
     "重新計時會全部歸零。每次打開基礎定時，也都從零開始。",
@@ -1238,7 +1111,7 @@ var helpTexts={
   seq:[
     "連續定時有公司一、公司二、公司三。點公司名稱就展開，再點一次就收合。名稱旁邊的編輯按鈕才改名字，改完按確定。",
     "展開後按加入定時器，就多一列。一排兩個，順序由左到右、由上到下。往右滑會聽到加入定時器，再加入就是下一個。",
-    "每一列設定的是實際時刻，不是倒數。點往上滑加一小時，往下滑減一小時，零再往下滑會變二十三。分往上滑加一分鐘，往下滑減一分鐘，五十九再往上滑會變零。點時間兩下可以自己輸入數字，打一一二零就是十一點二十分，刪除可以往後刪。",
+    "每一列設定的是實際時刻，不是倒數。點往上滑加一小時，往下滑減一小時，零再往下滑會變二十三。分往上滑加一分鐘，往下滑減一分鐘，五十九再往上滑會變零。小時和分鐘都是輸入框。旁白往上滑加一、往下滑減一。點兩下進入輸入，鍵盤跳出來，打兩位數的小時會自動跳到分鐘，分鐘空的時候再按刪除會回到小時。",
     "點第一個的開始，就依序跑到每個設定的時刻。開始和暫停是同一個按鈕，旁邊是刪除。",
     "開始後，目前那一列直接顯示剩餘時間，秒縮小放在分鐘後面，滑到它會唸剩餘幾分鐘，不會再唸原本設定的時刻。",
     "點提示頻率才展開，勾選低、中、高其中一個就好。低，只在最後一分鐘提示。中，每十分鐘提示一次，再加最後一分鐘。高，每五分鐘提示一次，再加最後一分鐘。",
@@ -1348,7 +1221,6 @@ window.addEventListener("popstate",function(){
   if(suppressPops>0){suppressPops--;return}
   if(layer==="settings")closeSettingsUI();
   else if(layer==="edit")cancelEditUI();
-  else if(layer==="time")closeTimeEditorUI();
 });
 /* 第一項與最後一項：旁白四指點螢幕最上方到第一項、點最下方到最後一項，
    這是系統手勢，網頁收不到，所以頁面本身不能把最後一項包進群組裡，
@@ -1380,8 +1252,7 @@ document.addEventListener("keydown",function(e){
 });
 document.addEventListener("keydown",function(e){
   if(e.key!=="Escape")return;
-  if(!$("timeEditor").hidden)closeTimeEditor();
-  else if(!$("panel-settings").hidden)closeSettings();
+  if(!$("panel-settings").hidden)closeSettings();
   else if(editingGroup>=0){consumeLayer("edit");cancelEditUI()}
 });
 function openSettings(mode,btn){
@@ -1529,7 +1400,7 @@ function checkUpdate() {
   lastUpdateCheck=now;
   fetch("version.txt?t="+now,{cache:"no-store"}).then(function(r){return r.text()}).then(function(v){
     v=(v||"").trim();
-    if(v&&v!==APP_VERSION&&!timerActive()&&$("panel-settings").hidden&&$("timeEditor").hidden&&!navStack.length){
+    if(v&&v!==APP_VERSION&&!timerActive()&&$("panel-settings").hidden&&!navStack.length){
       var tried="";try{tried=sessionStorage.getItem("timer-update-tried")||""}catch(e){}
       if(tried===v)return;
       try{sessionStorage.setItem("timer-update-tried",v)}catch(e){}
