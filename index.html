@@ -88,6 +88,7 @@ button:disabled{opacity:.45;cursor:default}
 .freqOption[aria-pressed="true"]{background:#2c2c2e;border:2px solid #fff;font-weight:700}
 .promptSettings[hidden],.freqSettings[hidden]{display:none}.freqSettings{margin:0 0 28px}.previewBtn{width:100%;font-size:23px;font-weight:700;padding:17px;margin:28px 0 0}.promptBox{margin:28px 0 0}.promptBox label{display:block;font-size:22px;font-weight:700;margin:0 0 12px}.promptBox input{width:100%;font-size:22px;padding:16px 22px;border-radius:999px}
 .timeEditor{position:fixed;top:0;left:0;right:0;background:#000;z-index:30;padding:24px 16px 20px;border-bottom:2px solid #444}.timeEditor[hidden]{display:none}.timeEditorInner{max-width:520px;margin:0 auto}.timeEditor h2{font-size:28px}.timeEditor input{width:100%;font-size:54px;font-weight:700;text-align:center;padding:16px;border-radius:36px;margin:8px 0 18px;font-variant-numeric:tabular-nums}.editorBtns{display:flex;gap:12px;margin-top:16px}.editorBtns button{flex:1;font-size:23px;padding:17px}
+.picker .numInput{width:100%;min-width:0;background:transparent;border:0;border-radius:0;outline:none;color:#fff;text-align:center;font-weight:700;line-height:1.05;padding:0;font-variant-numeric:tabular-nums}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 @media(max-width:480px){.picker.small .num{font-size:40px}.colon.small{font-size:42px}.item .picker.small .num{font-size:23px}.picker .num{font-size:86px}.colon{font-size:72px}.item .picker .num{font-size:38px}.item .colon{font-size:34px}.itemsGrid{gap:9px}.item{padding:12px 7px;border-radius:28px}.itemTitle{font-size:18px}.picker{border-radius:34px;padding:14px 2px 10px}.controls button{min-width:130px}}
 </style>
@@ -162,7 +163,7 @@ button:disabled{opacity:.45;cursor:default}
 
 <script>
 "use strict";
-var APP_VERSION="202612180847";
+var APP_VERSION="202612181010";
 var $=function(id){return document.getElementById(id)};
 var live=$("live");
 var announceTimer=null;
@@ -654,8 +655,8 @@ function makeSlider(el,onAdjust,onOpen){
 $("basicTimeDisplay").addEventListener("focus",function(){
   if(basic.state!=="idle")this.setAttribute("aria-label",basicRemainText());
 });
-makeSlider($("basicHour"),function(d){adjustBasic("h",d)},function(first){openBasicTimeEditor(first)});
-makeSlider($("basicMin"),function(d){adjustBasic("m",d)},function(first){openBasicTimeEditor(first)});
+makeSlider($("basicHour"),function(d){adjustBasic("h",d)},function(first){openBasicInline("h",first)});
+makeSlider($("basicMin"),function(d){adjustBasic("m",d)},function(first){openBasicInline("m",first)});
 document.querySelectorAll(".quickBtn").forEach(function(btn){
   btn.addEventListener("click",function(){
     if(basic.state==="running"||basic.state==="paused")return;
@@ -809,7 +810,7 @@ function renderGroups(){
           p.setAttribute("aria-valuenow",it[cfg[0]]);
           p.setAttribute("aria-valuetext",it[cfg[0]]+(cfg[0]==="h"?"點":"分"));
           saveGroupsSoon();
-        },isCurrent?null:function(first){openSeqTimeEditor(gi,ii,pickers,first)});
+        },isCurrent?null:function(first){openSeqInline(gi,ii,p,cfg[0],first)});
         pickers.appendChild(p);
         if(segIdx<segCfgs.length-1){
           var colon=document.createElement("div");
@@ -991,6 +992,112 @@ function seqTick(){
 }
 
 
+/* ===== 原地編輯：在數字上直接變成輸入框 ===== */
+function inlineEdit(picker,max,cur,commit,opts){
+  opts=opts||{};
+  var old=picker.querySelector(".numInput");
+  if(old){old.focus();return}
+  var num=picker.querySelector(".num");
+  var savedRole=picker.getAttribute("role"),savedLabel=picker.getAttribute("aria-label");
+  var inp=document.createElement("input");
+  inp.type="text";inp.className="numInput";inp.maxLength=2;
+  inp.setAttribute("inputmode","numeric");inp.setAttribute("pattern","[0-9]*");
+  inp.setAttribute("enterkeyhint",opts.next?"next":"done");inp.setAttribute("autocomplete","off");
+  inp.setAttribute("aria-label",(savedLabel||"")+"，輸入數字");
+  inp.style.fontSize=getComputedStyle(num).fontSize;
+  inp.value=(opts.first!=null)?opts.first:pad(cur);
+  picker.removeAttribute("role");picker.removeAttribute("aria-label");
+  picker.style.outline="3px solid #fff";
+  num.style.display="none";
+  picker.insertBefore(inp,num);
+  var done=false;
+  function finish(save,refocus,after){
+    if(done)return;done=true;
+    var v=parseInt(inp.value,10);if(isNaN(v))v=0;if(v>max)v=max;
+    if(inp.parentNode)inp.parentNode.removeChild(inp);
+    num.style.display="";picker.style.outline="";
+    if(savedRole)picker.setAttribute("role",savedRole);
+    if(savedLabel)picker.setAttribute("aria-label",savedLabel);
+    if(save)commit(v);
+    if(after)after();
+    else if(refocus)picker.focus();
+  }
+  function checkComplete(){
+    var s=inp.value;
+    if(s.length>=2||(s.length===1&&parseInt(s,10)*10>max)){
+      if(opts.next)finish(true,false,opts.next);
+      else finish(true,true);
+    }
+  }
+  inp.addEventListener("input",function(){
+    this.value=this.value.replace(/\D/g,"").slice(0,2);
+    checkComplete();
+  });
+  inp.addEventListener("beforeinput",function(e){
+    if(e.inputType==="deleteContentBackward"&&this.value===""&&opts.prev){
+      e.preventDefault();finish(true,false,opts.prev);
+    }
+  });
+  inp.addEventListener("keydown",function(e){
+    e.stopPropagation();
+    if(e.key==="Enter"){
+      e.preventDefault();
+      if(opts.next)finish(true,false,opts.next);else finish(true,true);
+    }
+    else if(e.key==="Escape"){e.preventDefault();finish(false,true)}
+    else if(e.key==="Backspace"&&inp.value===""&&opts.prev){
+      e.preventDefault();finish(true,false,opts.prev);
+    }
+  });
+  inp.addEventListener("blur",function(){finish(true,false)});
+  ["click","touchstart","touchend","wheel"].forEach(function(ev){
+    inp.addEventListener(ev,function(e){e.stopPropagation()},{passive:true});
+  });
+  inp.focus();
+  try{
+    if(opts.first!=null||opts.caret==="end")inp.setSelectionRange(inp.value.length,inp.value.length);
+    else inp.setSelectionRange(0,inp.value.length);
+  }catch(e){}
+  if(opts.first!=null)checkComplete();
+}
+function openBasicInline(which,first,caret){
+  if(basic.state!=="idle")return;
+  var el=$(which==="h"?"basicHour":"basicMin");
+  inlineEdit(el,which==="h"?24:59,which==="h"?basic.h:basic.m,function(v){
+    if(which==="h")basic.h=v;else basic.m=v;
+    if(basic.h===24)basic.m=0;
+    basic.s=0;basic.state="idle";
+    basic.totalMs=(basic.h*60+basic.m)*60000;basic.remainMs=basic.totalMs;basic.pending=[];
+    renderBasic();
+    announce("定時"+basic.h+"小時"+basic.m+"分鐘");
+  },{
+    first:first,caret:caret,
+    next:which==="h"?function(){openBasicInline("m")}:null,
+    prev:which==="m"?function(){openBasicInline("h",null,"end")}:null
+  });
+}
+function openSeqInline(gi,ii,p,k,first,caret){
+  if(seq.state==="running"&&seq.groupIdx===gi){announce("計時中，先暫停再改時間");return}
+  var g=groups[gi],it=g.items[ii];
+  var ps=p.parentNode.querySelectorAll(".picker");
+  inlineEdit(p,k==="h"?23:59,it[k]||0,function(v){
+    it[k]=v;
+    if(seq.state==="paused"&&seq.groupIdx===gi&&ii>seq.itemIdx){
+      var rebuilt=buildSeqTargets(gi,ii,seq.targets[ii-1]||(Date.now()+seq.remainMs));
+      for(var ri=ii;ri<g.items.length;ri++)seq.targets[ri]=rebuilt[ri];
+      saveRunState(true);
+    }
+    p.querySelector(".num").textContent=pad(v);
+    p.setAttribute("aria-valuenow",v);
+    p.setAttribute("aria-valuetext",v+(k==="h"?"點":"分"));
+    saveGroupsSoon();
+    announce("第"+(ii+1)+"個，"+pad(it.h)+"點"+pad(it.m)+"分");
+  },{
+    first:first,caret:caret,
+    next:k==="h"&&ps[1]?function(){openSeqInline(gi,ii,ps[1],"m")}:null,
+    prev:k==="m"&&ps[0]?function(){openSeqInline(gi,ii,ps[0],"h",null,"end")}:null
+  });
+}
 /* ===== 時間直接輸入：單純數字鍵盤，打數字依序填，刪除往後刪 ===== */
 var timeEditorState=null;
 function formatDigits(d){
