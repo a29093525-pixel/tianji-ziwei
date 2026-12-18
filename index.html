@@ -29,15 +29,15 @@ button:disabled{opacity:.45;cursor:default}
 .colon{font-size:104px;font-weight:700;line-height:1;align-self:center}
 .pickers{display:flex;align-items:stretch;gap:8px;justify-content:center;margin:10px 0 16px}
 .picker{flex:1;max-width:220px;text-align:center;background:#111;border:1px solid #555;border-radius:40px;padding:18px 6px 14px;touch-action:pan-x}
-.picker .num,.picker .numInput{font-size:118px;font-weight:700;line-height:1.05;font-variant-numeric:tabular-nums}
+.picker .num{font-size:118px;font-weight:700;line-height:1.05;font-variant-numeric:tabular-nums}
 .picker .unit{font-size:21px;color:#ddd;margin-top:4px}
 .secSeg{opacity:.92}
 .picker.small{flex:.55;max-width:120px;padding:18px 2px 14px}
-.picker.small .num,.picker.small .numInput{font-size:50px}
+.picker.small .num{font-size:50px}
 .picker.small .unit{font-size:16px}
 .colon.small{font-size:52px}
 .item .picker.small{flex:.6;padding:12px 2px 9px}
-.item .picker.small .num,.item .picker.small .numInput{font-size:27px}
+.item .picker.small .num{font-size:27px}
 .item .picker.small .unit{font-size:14px}
 .item .colon.small{font-size:28px}
 .picker[aria-disabled="true"]{opacity:.5}
@@ -62,7 +62,7 @@ button:disabled{opacity:.45;cursor:default}
 .itemTitle{font-size:20px;margin:0 0 10px}
 .item .pickers{margin-bottom:12px}
 .item .picker{padding:12px 2px 9px;border-radius:32px;min-width:0}
-.item .picker .num,.item .picker .numInput{font-size:48px}
+.item .picker .num{font-size:48px}
 .item .colon{font-size:42px}
 .itemBtns{display:flex;gap:12px}
 .itemBtns button{flex:1;font-size:19px;padding:12px 4px;min-width:0}
@@ -87,10 +87,8 @@ button:disabled{opacity:.45;cursor:default}
 .freqOption .check{flex:none;width:34px;height:34px;border:2px solid #fff;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:22px;line-height:1}
 .freqOption[aria-pressed="true"]{background:#2c2c2e;border:2px solid #fff;font-weight:700}
 .promptSettings[hidden],.freqSettings[hidden]{display:none}.freqSettings{margin:0 0 28px}.previewBtn{width:100%;font-size:23px;font-weight:700;padding:17px;margin:28px 0 0}.promptBox{margin:28px 0 0}.promptBox label{display:block;font-size:22px;font-weight:700;margin:0 0 12px}.promptBox input{width:100%;font-size:22px;padding:16px 22px;border-radius:999px}
-.picker .numInput{width:100%;min-width:0;background:transparent;border:0;border-radius:0;outline:none;color:#fff;text-align:center;font-weight:700;line-height:1.05;padding:0;font-variant-numeric:tabular-nums;-webkit-appearance:none;appearance:none}
-.picker:focus-within{outline:3px solid #fff;outline-offset:2px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-@media(max-width:480px){.picker.small .num,.picker.small .numInput{font-size:40px}.colon.small{font-size:42px}.item .picker.small .num,.item .picker.small .numInput{font-size:23px}.picker .num,.picker .numInput{font-size:86px}.colon{font-size:72px}.item .picker .num,.item .picker .numInput{font-size:38px}.item .colon{font-size:34px}.itemsGrid{gap:9px}.item{padding:12px 7px;border-radius:28px}.itemTitle{font-size:18px}.picker{border-radius:34px;padding:14px 2px 10px}.controls button{min-width:130px}}
+@media(max-width:480px){.picker.small .num{font-size:40px}.colon.small{font-size:42px}.item .picker.small .num{font-size:23px}.picker .num{font-size:86px}.colon{font-size:72px}.item .picker .num{font-size:38px}.item .colon{font-size:34px}.itemsGrid{gap:9px}.item{padding:12px 7px;border-radius:28px}.itemTitle{font-size:18px}.picker{border-radius:34px;padding:14px 2px 10px}.controls button{min-width:130px}}
 </style>
 </head>
 <body>
@@ -101,12 +99,12 @@ button:disabled{opacity:.45;cursor:default}
 <section class="panel" id="panel-basic">
 <div class="panelHead"><button type="button" class="gearBtn" id="basicSettingsBtn" aria-label="基礎定時設定"><span aria-hidden="true">&#9881;</span></button></div>
 <div class="timeDisplay" id="basicTimeDisplay">
-<div class="picker" id="basicHour">
-<input id="basicHourNum"><div class="unit" aria-hidden="true">小時</div>
+<div class="picker" id="basicHour" role="slider" tabindex="0" aria-label="小時" aria-valuemin="0" aria-valuemax="24" aria-valuenow="0" aria-valuetext="0小時">
+<div class="num" id="basicHourNum">00</div><div class="unit">小時</div>
 </div>
 <div class="colon" aria-hidden="true">:</div>
-<div class="picker" id="basicMin">
-<input id="basicMinNum"><div class="unit" aria-hidden="true">分鐘</div>
+<div class="picker" id="basicMin" role="slider" tabindex="0" aria-label="分鐘" aria-valuemin="0" aria-valuemax="59" aria-valuenow="0" aria-valuetext="0分鐘">
+<div class="num" id="basicMinNum">00</div><div class="unit">分鐘</div>
 </div>
 <div class="colon small" id="basicSecColon" aria-hidden="true" hidden>:</div>
 <div class="picker small" id="basicSec" aria-hidden="true" hidden>
@@ -155,7 +153,7 @@ button:disabled{opacity:.45;cursor:default}
 
 <script>
 "use strict";
-var APP_VERSION="202612181044";
+var APP_VERSION="202612181052";
 var $=function(id){return document.getElementById(id)};
 var live=$("live");
 var announceTimer=null;
@@ -471,7 +469,6 @@ try{localStorage.removeItem("timer-basic")}catch(e){}
 function saveBasicChoice(){try{localStorage.removeItem("timer-basic")}catch(e){}}
 var lastBasicAriaMinute=-1;
 function setText(el,v){if(el.textContent!==v)el.textContent=v}
-function setNum(el,v){if(el.value!==v)el.value=v}
 function setAttr(el,k,v){v=String(v);if(el.getAttribute(k)!==v)el.setAttribute(k,v)}
 var quickBtns=document.querySelectorAll(".quickBtn");
 function basicRemainText(){
@@ -484,21 +481,19 @@ function basicRemainText(){
 }
 function renderBasic(){
   var bh=$("basicHour"),bm=$("basicMin"),box=$("basicTimeDisplay");
-  var hin=$("basicHourNum"),min=$("basicMinNum");
   var locked=basic.state!=="idle";
   if(locked){
     var ms=basic.state==="running"?Math.max(0,basic.endAt-Date.now()):Math.max(0,basic.remainMs);
     var totalSec=Math.ceil(ms/1000);
     var dispH=Math.floor(totalSec/3600),dispM=Math.floor(totalSec%3600/60),dispS=totalSec%60;
-    setNum(hin,pad(dispH));
-    setNum(min,pad(dispM));
+    setText($("basicHourNum"),pad(dispH));
+    setText($("basicMinNum"),pad(dispM));
     setText($("basicSecNum"),pad(dispS));
     if($("basicSec").hidden)$("basicSec").hidden=false;
     if($("basicSecColon").hidden)$("basicSecColon").hidden=false;
-    hin.readOnly=true;min.readOnly=true;
-    if(hin.tabIndex!==-1)hin.tabIndex=-1;
-    if(min.tabIndex!==-1)min.tabIndex=-1;
-    setAttr(hin,"aria-hidden","true");setAttr(min,"aria-hidden","true");
+    setAttr(bh,"aria-hidden","true");setAttr(bm,"aria-hidden","true");
+    if(bh.tabIndex!==-1)bh.tabIndex=-1;
+    if(bm.tabIndex!==-1)bm.tabIndex=-1;
     setAttr(box,"role","timer");
     if(box.tabIndex!==0)box.tabIndex=0;
     var minuteKey=dispH*60+dispM;
@@ -508,21 +503,21 @@ function renderBasic(){
     }
   }else{
     lastBasicAriaMinute=-1;
-    setNum(hin,pad(basic.h));
-    setNum(min,pad(basic.m));
+    setText($("basicHourNum"),pad(basic.h));
+    setText($("basicMinNum"),pad(basic.m));
     if(!$("basicSec").hidden)$("basicSec").hidden=true;
     if(!$("basicSecColon").hidden)$("basicSecColon").hidden=true;
-    hin.readOnly=false;min.readOnly=false;
-    if(hin.tabIndex!==0)hin.tabIndex=0;
-    if(min.tabIndex!==0)min.tabIndex=0;
-    if(hin.hasAttribute("aria-hidden"))hin.removeAttribute("aria-hidden");
-    if(min.hasAttribute("aria-hidden"))min.removeAttribute("aria-hidden");
+    if(bh.hasAttribute("aria-hidden"))bh.removeAttribute("aria-hidden");
+    if(bm.hasAttribute("aria-hidden"))bm.removeAttribute("aria-hidden");
+    if(bh.tabIndex!==0)bh.tabIndex=0;
+    if(bm.tabIndex!==0)bm.tabIndex=0;
     if(box.hasAttribute("role"))box.removeAttribute("role");
     if(box.tabIndex!==-1)box.tabIndex=-1;
     if(box.hasAttribute("aria-label"))box.removeAttribute("aria-label");
-    hin.sync();min.sync();
+    setAttr(bh,"aria-valuenow",basic.h);setAttr(bh,"aria-valuetext",basic.h+"小時");
+    setAttr(bm,"aria-valuenow",basic.m);setAttr(bm,"aria-valuetext",basic.m+"分鐘");
   }
-  setAttr(hin,"aria-disabled",locked);setAttr(min,"aria-disabled",locked);
+  setAttr(bh,"aria-disabled",locked);setAttr(bm,"aria-disabled",locked);
   setText($("basicStart"),basic.state==="running"?"暫停計時":"開始計時");
   var startDisabled=(basic.state==="idle"&&basic.totalMs<=0);
   if($("basicStart").disabled!==startDisabled)$("basicStart").disabled=startDisabled;
@@ -626,18 +621,11 @@ $("basicReset").addEventListener("click",function(){
 });
 
 /* 撥桿共用：方向鍵與旁白上下滑 */
-function makeSlider(el,onAdjust,onOpen){
+function makeSlider(el,onAdjust){
   el.addEventListener("keydown",function(e){
     if(e.key==="ArrowUp"||e.key==="ArrowRight"){e.preventDefault();onAdjust(1)}
     else if(e.key==="ArrowDown"||e.key==="ArrowLeft"){e.preventDefault();onAdjust(-1)}
-    else if(onOpen&&(e.key==="Enter"||e.key===" ")){e.preventDefault();onOpen()}
-    else if(onOpen&&/^[0-9]$/.test(e.key)){e.preventDefault();onOpen(e.key)}
   });
-  if(onOpen){
-    /* 旁白點兩下會送出一次 click，滑鼠點兩下也會進編輯 */
-    el.addEventListener("click",function(){onOpen()});
-    el.addEventListener("dblclick",function(e){e.preventDefault()});
-  }
   el.addEventListener("wheel",function(e){e.preventDefault();onAdjust(e.deltaY<0?1:-1)},{passive:false});
   var startY=null;
   el.addEventListener("touchstart",function(e){startY=e.touches[0].clientY},{passive:true});
@@ -647,82 +635,11 @@ function makeSlider(el,onAdjust,onOpen){
     if(Math.abs(dy)>=24)onAdjust(dy>0?1:-1);
   },{passive:true});
 }
-function bindNum(inp,cfg){
-  /* cfg: max, label, unit, get(), set(v), adjust(dir), canEdit(), prev(), next(), valueText(v) */
-  inp.type="text";inp.className="numInput";
-  inp.setAttribute("role","spinbutton");
-  inp.setAttribute("inputmode","numeric");inp.setAttribute("pattern","[0-9]*");
-  inp.setAttribute("autocomplete","off");inp.setAttribute("autocorrect","off");
-  inp.setAttribute("enterkeyhint",cfg.next?"next":"done");
-  inp.setAttribute("aria-valuemin","0");inp.setAttribute("aria-valuemax",String(cfg.max));
-  inp.setAttribute("aria-label",cfg.label);
-  inp.maxLength=2;
-  inp.sync=function(){
-    var v=cfg.get();
-    inp.value=pad(v);
-    inp.setAttribute("aria-valuenow",String(v));
-    inp.setAttribute("aria-valuetext",cfg.valueText(v));
-  };
-  function commit(){
-    if(!cfg.canEdit())return;
-    var v=parseInt(inp.value,10);if(isNaN(v))v=0;if(v>cfg.max)v=cfg.max;
-    cfg.set(v);inp.sync();
-  }
-  inp.addEventListener("focus",function(){
-    if(!cfg.canEdit())return;
-    var el=inp;
-    el.select();
-    try{el.setSelectionRange(0,el.value.length)}catch(e){}
-  });
-  inp.addEventListener("keydown",function(e){
-    if(e.key==="ArrowUp"||e.key==="ArrowRight"){e.preventDefault();if(cfg.canEdit())cfg.adjust(1);inp.sync()}
-    else if(e.key==="ArrowDown"||e.key==="ArrowLeft"){e.preventDefault();if(cfg.canEdit())cfg.adjust(-1);inp.sync()}
-    else if(e.key==="Enter"){e.preventDefault();commit();inp.blur()}
-    else if(e.key==="Backspace"&&inp.value===""&&cfg.prev){
-      e.preventDefault();commit();var p=cfg.prev();if(p){p.focus();try{p.setSelectionRange(p.value.length,p.value.length)}catch(x){}}
-    }
-  });
-  inp.addEventListener("beforeinput",function(e){
-    if(e.inputType==="deleteContentBackward"&&inp.value===""&&cfg.prev){
-      e.preventDefault();commit();var p=cfg.prev();if(p){p.focus();try{p.setSelectionRange(p.value.length,p.value.length)}catch(x){}}
-    }
-  });
-  inp.addEventListener("input",function(){
-    if(!cfg.canEdit()){inp.sync();return}
-    inp.value=inp.value.replace(/\D/g,"").slice(0,2);
-    var s=inp.value;
-    if(s.length>=2||(s.length===1&&parseInt(s,10)*10>cfg.max)){
-      commit();
-      var n=cfg.next&&cfg.next();
-      /* 同步 focus 到下一格，鍵盤才不會收起來 */
-      if(n){n.focus();n.select();try{n.setSelectionRange(0,n.value.length)}catch(x){}}
-      else inp.blur();
-      announce(cfg.summary?cfg.summary():"");
-    }
-  });
-  inp.addEventListener("blur",function(){commit()});
-  inp.sync();
-  return inp;
-}
 $("basicTimeDisplay").addEventListener("focus",function(){
   if(basic.state!=="idle")this.setAttribute("aria-label",basicRemainText());
 });
-bindNum($("basicHourNum"),{max:24,label:"小時",
-  get:function(){return basic.h},
-  set:function(v){basic.h=v;if(v===24)basic.m=0;basic.s=0;basic.totalMs=(basic.h*60+basic.m)*60000;basic.remainMs=basic.totalMs;basic.pending=[];renderBasic()},
-  adjust:function(d){adjustBasic("h",d)},
-  canEdit:function(){return basic.state==="idle"},
-  valueText:function(v){return v+"小時"},
-  next:function(){return $("basicMinNum")},
-  summary:function(){return "定時"+basic.h+"小時"+basic.m+"分鐘"}});
-bindNum($("basicMinNum"),{max:59,label:"分鐘",
-  get:function(){return basic.m},
-  set:function(v){basic.m=v;if(basic.h===24)basic.m=0;basic.s=0;basic.totalMs=(basic.h*60+basic.m)*60000;basic.remainMs=basic.totalMs;basic.pending=[];renderBasic()},
-  adjust:function(d){adjustBasic("m",d)},
-  canEdit:function(){return basic.state==="idle"},
-  valueText:function(v){return v+"分鐘"},
-  prev:function(){return $("basicHourNum")},
-  summary:function(){return "定時"+basic.h+"小時"+basic.m+"分鐘"}});
+makeSlider($("basicHour"),function(d){adjustBasic("h",d)});
+makeSlider($("basicMin"),function(d){adjustBasic("m",d)});
 document.querySelectorAll(".quickBtn").forEach(function(btn){
   btn.addEventListener("click",function(){
     if(basic.state==="running"||basic.state==="paused")return;
@@ -852,63 +769,31 @@ function renderGroups(){
           }else{
             p.tabIndex=-1;p.setAttribute("aria-hidden","true");
           }
-          p.innerHTML='<div class="num">'+pad(it[cfg[0]]||0)+'</div><div class="unit">'+cfg[1]+"</div>";
-          makeSlider(p,function(d){
-            if(isCurrent){announce(seqRemainText());return}
-            if(seq.state==="running"&&seq.groupIdx===gi){announce("計時中，先暫停再改時間");return}
-            var max=cfg[0]==="h"?24:60;
-            it[cfg[0]]=(it[cfg[0]]+d+max)%max;
-            /* 暫停中改後面列的時刻，後面全部照新時刻重算，不用舊的預算時刻 */
-            if(seq.state==="paused"&&seq.groupIdx===gi&&ii>seq.itemIdx){
-              var rebuilt=buildSeqTargets(gi,ii,seq.targets[ii-1]||(Date.now()+seq.remainMs));
-              for(var ri=ii;ri<g.items.length;ri++)seq.targets[ri]=rebuilt[ri];
-              saveRunState(true);
-            }
-            /* 只改這一格，不整份重畫、不重設焦點，旁白快速上下滑才跟得上 */
-            var numEl=p.querySelector(".num");if(numEl)numEl.textContent=pad(it[cfg[0]]||0);
-            p.setAttribute("aria-valuenow",it[cfg[0]]);
-            p.setAttribute("aria-valuetext",it[cfg[0]]+(cfg[0]==="h"?"點":"分"));
-            saveGroupsSoon();
-          },null);
         }else{
-          p.removeAttribute("tabindex");
-          var inp=document.createElement("input");
-          p.appendChild(inp);
-          var unitEl=document.createElement("div");unitEl.className="unit";
-          unitEl.setAttribute("aria-hidden","true");unitEl.textContent=cfg[1];
-          p.appendChild(unitEl);
-          bindNum(inp,{
-            max:cfg[2],label:"第"+(ii+1)+"個，"+cfg[1],
-            get:function(){return it[cfg[0]]||0},
-            set:function(v){
-              it[cfg[0]]=v;
-              /* 暫停中改後面列的時刻，後面全部照新時刻重算，不用舊的預算時刻 */
-              if(seq.state==="paused"&&seq.groupIdx===gi&&ii>seq.itemIdx){
-                var rebuilt=buildSeqTargets(gi,ii,seq.targets[ii-1]||(Date.now()+seq.remainMs));
-                for(var ri=ii;ri<g.items.length;ri++)seq.targets[ri]=rebuilt[ri];
-                saveRunState(true);
-              }
-              saveGroupsSoon();
-            },
-            adjust:function(d){
-              if(seq.state==="running"&&seq.groupIdx===gi){announce("計時中，先暫停再改時間");return}
-              var max=cfg[0]==="h"?24:60;
-              it[cfg[0]]=(it[cfg[0]]+d+max)%max;
-              /* 暫停中改後面列的時刻，後面全部照新時刻重算，不用舊的預算時刻 */
-              if(seq.state==="paused"&&seq.groupIdx===gi&&ii>seq.itemIdx){
-                var rebuilt=buildSeqTargets(gi,ii,seq.targets[ii-1]||(Date.now()+seq.remainMs));
-                for(var ri=ii;ri<g.items.length;ri++)seq.targets[ri]=rebuilt[ri];
-                saveRunState(true);
-              }
-              saveGroupsSoon();
-            },
-            canEdit:function(){return !(seq.state==="running"&&seq.groupIdx===gi)},
-            valueText:function(v){return v+(cfg[0]==="h"?"點":"分")},
-            next:cfg[0]==="h"?function(){var ins=p.parentNode.querySelectorAll(".numInput");return ins[1]||null}:null,
-            prev:cfg[0]==="m"?function(){var ins=p.parentNode.querySelectorAll(".numInput");return ins[0]||null}:null,
-            summary:function(){return "第"+(ii+1)+"個，"+pad(it.h)+"點"+pad(it.m)+"分"}
-          });
+          p.setAttribute("role","slider");
+          p.setAttribute("aria-label","第"+(ii+1)+"個，"+cfg[1]);
+          p.setAttribute("aria-valuemin","0");p.setAttribute("aria-valuemax",cfg[2]);
+          p.setAttribute("aria-valuenow",it[cfg[0]]);
+          p.setAttribute("aria-valuetext",it[cfg[0]]+(cfg[0]==="h"?"點":"分"));
         }
+        p.innerHTML='<div class="num">'+pad(it[cfg[0]]||0)+'</div><div class="unit">'+cfg[1]+"</div>";
+        makeSlider(p,function(d){
+          if(isCurrent){announce(seqRemainText());return}
+          if(seq.state==="running"&&seq.groupIdx===gi){announce("計時中，先暫停再改時間");return}
+          var max=cfg[0]==="h"?24:60;
+          it[cfg[0]]=(it[cfg[0]]+d+max)%max;
+          /* 暫停中改後面列的時刻，後面全部照新時刻重算，不用舊的預算時刻 */
+          if(seq.state==="paused"&&seq.groupIdx===gi&&ii>seq.itemIdx){
+            var rebuilt=buildSeqTargets(gi,ii,seq.targets[ii-1]||(Date.now()+seq.remainMs));
+            for(var ri=ii;ri<g.items.length;ri++)seq.targets[ri]=rebuilt[ri];
+            saveRunState(true);
+          }
+          /* 只改這一格，不整份重畫、不重設焦點，旁白快速上下滑才跟得上 */
+          var numEl=p.querySelector(".num");if(numEl)numEl.textContent=pad(it[cfg[0]]||0);
+          p.setAttribute("aria-valuenow",it[cfg[0]]);
+          p.setAttribute("aria-valuetext",it[cfg[0]]+(cfg[0]==="h"?"點":"分"));
+          saveGroupsSoon();
+        });
         pickers.appendChild(p);
         if(segIdx<segCfgs.length-1){
           var colon=document.createElement("div");
@@ -1095,7 +980,7 @@ var settingsMode="basic",settingsReturnFocus=null,currentTab="basic";
 var helpTexts={
   basic:[
     "時間本身就可以滑動調整。小時往上滑加一小時，往下滑減一小時，滑到底會繞回另一頭。",
-    "分鐘往上滑加一分鐘，往下滑減一分鐘，滑到底會繞回另一頭。小時和分鐘都是輸入框。旁白往上滑加一、往下滑減一。點兩下進入輸入，鍵盤跳出來，打兩位數的小時會自動跳到分鐘，分鐘空的時候再按刪除會回到小時。開始計時後，同一組時間直接倒數剩餘時間，秒會縮小放在分鐘後面，滑到時間會唸剩餘幾分鐘。",
+    "分鐘往上滑加一分鐘，往下滑減一分鐘，滑到底會繞回另一頭。開始計時後，同一組時間直接倒數剩餘時間，秒會縮小放在分鐘後面，滑到時間會唸剩餘幾分鐘。",
     "設定好時間，下面就是開始計時和重新計時。開始計時和暫停計時是同一個按鈕，兩個交換。暫停後再按開始計時，就接著倒數。",
     "開始計時下面是加15分鐘、加30分鐘、加1小時，按下去是往上堆疊。按兩次加15分鐘，就變30分鐘。",
     "重新計時會全部歸零。每次打開基礎定時，也都從零開始。",
@@ -1111,7 +996,7 @@ var helpTexts={
   seq:[
     "連續定時有公司一、公司二、公司三。點公司名稱就展開，再點一次就收合。名稱旁邊的編輯按鈕才改名字，改完按確定。",
     "展開後按加入定時器，就多一列。一排兩個，順序由左到右、由上到下。往右滑會聽到加入定時器，再加入就是下一個。",
-    "每一列設定的是實際時刻，不是倒數。點往上滑加一小時，往下滑減一小時，零再往下滑會變二十三。分往上滑加一分鐘，往下滑減一分鐘，五十九再往上滑會變零。小時和分鐘都是輸入框。旁白往上滑加一、往下滑減一。點兩下進入輸入，鍵盤跳出來，打兩位數的小時會自動跳到分鐘，分鐘空的時候再按刪除會回到小時。",
+    "每一列設定的是實際時刻，不是倒數。點往上滑加一小時，往下滑減一小時，零再往下滑會變二十三。分往上滑加一分鐘，往下滑減一分鐘，五十九再往上滑會變零。",
     "點第一個的開始，就依序跑到每個設定的時刻。開始和暫停是同一個按鈕，旁邊是刪除。",
     "開始後，目前那一列直接顯示剩餘時間，秒縮小放在分鐘後面，滑到它會唸剩餘幾分鐘，不會再唸原本設定的時刻。",
     "點提示頻率才展開，勾選低、中、高其中一個就好。低，只在最後一分鐘提示。中，每十分鐘提示一次，再加最後一分鐘。高，每五分鐘提示一次，再加最後一分鐘。",
