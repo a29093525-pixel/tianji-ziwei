@@ -88,8 +88,12 @@ button:disabled{opacity:.45;cursor:default}
 .freqOption[aria-pressed="true"]{background:#2c2c2e;border:2px solid #fff;font-weight:700}
 .promptSettings[hidden],.freqSettings[hidden]{display:none}.freqSettings{margin:0 0 28px}.previewBtn{width:100%;font-size:23px;font-weight:700;padding:17px;margin:28px 0 0}.promptBox{margin:28px 0 0}.promptBox label{display:block;font-size:22px;font-weight:700;margin:0 0 12px}.promptBox input{width:100%;font-size:22px;padding:16px 22px;border-radius:999px}
 .timeField{flex:1;max-width:460px;min-width:0;font-size:118px;font-weight:700;line-height:1.05;text-align:center;padding:18px 6px 14px;border-radius:40px;background:#111;font-variant-numeric:tabular-nums;box-sizing:border-box}
+.timeField.unitField{max-width:300px}
+.seqTimePair{display:flex;align-items:stretch;gap:6px;margin:0 0 12px}
+.seqTimePair .timeField{flex:1 1 0;width:auto;max-width:none;margin:0}
+.seqColon{font-size:38px;font-weight:700;align-self:center}
 .timeUnits{display:flex;justify-content:center;gap:8px;margin:-8px 0 4px}
-.timeUnits span{flex:1;max-width:460px;text-align:center;font-size:21px;color:#ddd}
+.timeUnits span{flex:1;max-width:300px;text-align:center;font-size:21px;color:#ddd}
 .item .timeField{width:100%;max-width:none;font-size:48px;padding:12px 2px 9px;border-radius:32px;margin:0 0 12px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 @media(max-width:480px){.picker.small .num{font-size:40px}.colon.small{font-size:42px}.item .picker.small .num{font-size:23px}.picker .num{font-size:86px}.timeField{font-size:86px}.item .timeField{font-size:38px}.colon{font-size:72px}.item .picker .num{font-size:38px}.item .colon{font-size:34px}.itemsGrid{gap:9px}.item{padding:12px 7px;border-radius:28px}.itemTitle{font-size:18px}.picker{border-radius:34px;padding:14px 2px 10px}.controls button{min-width:130px}}
@@ -103,13 +107,15 @@ button:disabled{opacity:.45;cursor:default}
 <section class="panel" id="panel-basic">
 <div class="panelHead"><button type="button" class="gearBtn" id="basicSettingsBtn" aria-label="基礎定時設定"><span aria-hidden="true">&#9881;</span></button></div>
 <div class="timeDisplay" id="basicTimeDisplay">
-<input class="timeField" id="basicTimeInput" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" autocorrect="off" enterkeyhint="done" aria-label="定時時間" value="00:00">
+<input class="timeField unitField" id="basicHourInput" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" autocorrect="off" enterkeyhint="done" aria-label="小時" value="00">
+<div class="colon" aria-hidden="true">:</div>
+<input class="timeField unitField" id="basicMinInput" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" autocorrect="off" enterkeyhint="done" aria-label="分鐘" value="00">
 <div class="colon small" id="basicSecColon" aria-hidden="true" hidden>:</div>
 <div class="picker small" id="basicSec" aria-hidden="true" hidden>
 <div class="num" id="basicSecNum">00</div><div class="unit">秒</div>
 </div>
 </div>
-<div class="timeUnits" id="basicTimeUnits" aria-hidden="true"><span>小時 : 分鐘</span></div>
+<div class="timeUnits" id="basicTimeUnits" aria-hidden="true"><span>小時</span><span style="flex:none;width:34px"></span><span>分鐘</span></div>
 <div class="controls">
 <button type="button" class="startBtn" id="basicStart">開始計時</button>
 <button type="button" id="basicReset">重新計時</button>
@@ -152,7 +158,7 @@ button:disabled{opacity:.45;cursor:default}
 
 <script>
 "use strict";
-var APP_VERSION="202612180746";
+var APP_VERSION="202612180811";
 var $=function(id){return document.getElementById(id)};
 var live=$("live");
 var announceTimer=null;
@@ -479,33 +485,36 @@ function basicRemainText(){
   return "剩餘"+sec+"秒";
 }
 function renderBasic(){
-  var inp=$("basicTimeInput"),box=$("basicTimeDisplay");
+  var hInp=$("basicHourInput"),mInp=$("basicMinInput"),box=$("basicTimeDisplay");
   var locked=basic.state!=="idle";
-  var editing=(timeEdit&&timeEdit.input===inp);
+  var editing=(timeEdit&&timeEdit.hourInput===hInp);
   if(locked){
     var ms=basic.state==="running"?Math.max(0,basic.endAt-Date.now()):Math.max(0,basic.remainMs);
     var totalSec=Math.ceil(ms/1000);
     var dispH=Math.floor(totalSec/3600),dispM=Math.floor(totalSec%3600/60),dispS=totalSec%60;
-    if(!editing&&inp.value!==pad(dispH)+":"+pad(dispM))inp.value=pad(dispH)+":"+pad(dispM);
+    if(!editing&&hInp.value!==pad(dispH))hInp.value=pad(dispH);
+    if(!editing&&mInp.value!==pad(dispM))mInp.value=pad(dispM);
     setText($("basicSecNum"),pad(dispS));
     if($("basicSec").hidden)$("basicSec").hidden=false;
     if($("basicSecColon").hidden)$("basicSecColon").hidden=false;
     if(!$("basicTimeUnits").hidden)$("basicTimeUnits").hidden=true;
-    inp.readOnly=true;
+    hInp.readOnly=true;mInp.readOnly=true;
     var minuteKey=dispH*60+dispM;
     if(minuteKey!==lastBasicAriaMinute){
       lastBasicAriaMinute=minuteKey;
-      inp.setAttribute("aria-label",basicRemainText());
+      hInp.setAttribute("aria-label",basicRemainText());
     }
   }else{
     lastBasicAriaMinute=-1;
-    if(!editing&&inp.value!==pad(basic.h)+":"+pad(basic.m))inp.value=pad(basic.h)+":"+pad(basic.m);
-    if(!editing&&inp._spinSync)inp._spinSync();
+    if(!editing&&hInp.value!==pad(basic.h))hInp.value=pad(basic.h);
+    if(!editing&&mInp.value!==pad(basic.m))mInp.value=pad(basic.m);
+    if(!editing&&hInp._spinSync)hInp._spinSync();
     if(!$("basicSec").hidden)$("basicSec").hidden=true;
     if(!$("basicSecColon").hidden)$("basicSecColon").hidden=true;
     if($("basicTimeUnits").hidden)$("basicTimeUnits").hidden=false;
-    inp.readOnly=false;
-    if(inp.getAttribute("aria-label")!=="定時時間")inp.setAttribute("aria-label","定時時間");
+    hInp.readOnly=false;mInp.readOnly=false;
+    if(hInp.getAttribute("aria-label")!=="小時")hInp.setAttribute("aria-label","小時");
+    if(mInp.getAttribute("aria-label")!=="分鐘")mInp.setAttribute("aria-label","分鐘");
   }
   setText($("basicStart"),basic.state==="running"?"暫停計時":"開始計時");
   var startDisabled=(basic.state==="idle"&&basic.totalMs<=0);
@@ -761,14 +770,23 @@ function renderGroups(){
         }
       });
       }else{
-        /* 這一列的時間本身就是輸入欄位：旁白點兩下直接開原廠鍵盤打數字，
-           不另外顯示第二個欄位，也沒有自製確定取消。 */
-        var tField=document.createElement("input");tField.type="text";tField.className="timeField seqTimeField";
-        tField.setAttribute("inputmode","numeric");tField.setAttribute("pattern","[0-9]*");
-        tField.autocomplete="off";tField.setAttribute("autocorrect","off");tField.setAttribute("enterkeyhint","done");
-        tField.value=pad(it.h)+":"+pad(it.m);
-        tField.setAttribute("aria-label","第"+(ii+1)+"個時刻");
-        bindTimeField(tField,function(){
+        /* 這一列的時間是小時、分鐘兩個真正的輸入欄位：旁白點兩下直接開原廠鍵盤打數字，
+           不另外彈編輯畫面，也沒有自製確定取消。 */
+        var pair=document.createElement("div");pair.className="seqTimePair";
+        var hField=document.createElement("input");hField.type="text";hField.className="timeField seqUnitField";
+        hField.setAttribute("inputmode","numeric");hField.setAttribute("pattern","[0-9]*");
+        hField.autocomplete="off";hField.setAttribute("autocorrect","off");hField.setAttribute("enterkeyhint","done");
+        hField.value=pad(it.h);
+        hField.setAttribute("aria-label","第"+(ii+1)+"個，小時");
+        var pairColon=document.createElement("div");pairColon.className="seqColon";
+        pairColon.setAttribute("aria-hidden","true");pairColon.textContent=":";
+        var mField=document.createElement("input");mField.type="text";mField.className="timeField seqUnitField";
+        mField.setAttribute("inputmode","numeric");mField.setAttribute("pattern","[0-9]*");
+        mField.autocomplete="off";mField.setAttribute("autocorrect","off");mField.setAttribute("enterkeyhint","done");
+        mField.value=pad(it.m);
+        mField.setAttribute("aria-label","第"+(ii+1)+"個，分鐘");
+        pair.appendChild(hField);pair.appendChild(pairColon);pair.appendChild(mField);
+        bindTimePair(hField,mField,function(){
           if(seq.state==="running"&&seq.groupIdx===gi)return null;
           function applyCore(h,m){
             it.h=h;it.m=m;
@@ -779,12 +797,12 @@ function renderGroups(){
             }
             saveGroupsSoon();
           }
-          return {maxHour:23,digits:pad(it.h)+pad(it.m),
+          return {maxHour:23,hour:it.h,minute:it.m,
             onApply:function(h,m){applyCore(h,m);announce("第"+(ii+1)+"個，"+pad(h)+"點"+pad(m)+"分")},
             onAdjust:applyCore,
             doneFocus:function(){return item.querySelector(".startBtn")}};
         });
-        item.appendChild(tField);
+        item.appendChild(pair);
       }
       if(isCurrent)item.appendChild(pickers);
       var btns=document.createElement("div");btns.className="itemBtns";
@@ -959,135 +977,165 @@ function seqTick(){
 }
 
 
-/* ===== 時間直接輸入：時間顯示本身就是真正的文字輸入欄位。
-   旁白點兩下就是系統原生啟用這個欄位，iPhone 原廠數字鍵盤直接跳出來，
-   焦點和游標就在欄位裡。沒有另外的編輯畫面，沒有自製確定、取消按鈕，
-   也沒有自製數字鍵盤。
-   按鍵盤完成（欄位失焦）就套用，焦點跳到開始計時，不用再按一次確定。
-   兩指掃動取消是系統行為：瀏覽器退回上一層，欄位失焦不套用、恢復原值，
-   程式不攔截。打滿四個數字不自動收鍵盤，刪除往回刪不卡、刪後再打接著填。 ===== */
+/* ===== 時間直接輸入：小時、分鐘是兩個獨立的真正文字輸入欄位。
+   旁白點兩下哪一個欄位，原廠數字鍵盤就直接開在哪一個欄位，焦點和游標就在裡面。
+   沒有另外的編輯畫面，沒有自製確定、取消按鈕，也沒有自製數字鍵盤。
+   點小時進編輯：打滿小時兩位自動跳到分鐘欄位，鍵盤不收，接著打分鐘。
+   點分鐘進編輯：只打分鐘。按鍵盤完成（欄位失焦）才收並套用，焦點跳開始計時。
+   兩指掃動取消是系統行為：欄位失焦不套用、恢復原值，程式不攔截。
+   上下滑調整跟打數字並存，還沒進編輯（鍵盤沒開）時：
+   焦點在小時，上下滑一次加減一小時；焦點在分鐘，上下滑一次加減一分鐘，
+   分鐘跨小時自動進位退位。欄位掛 spinbutton 角色和目前數值，
+   旁白調整後自己唸新數值一次，程式不另外播報，才不會唸兩次。
+   進編輯後滑動是鍵盤和游標的事，不觸發調整，兩個操作不互相干擾。 ===== */
 var timeEdit=null;
-function formatDigits(d){
-  if(d.length<=2)return d;
-  return d.slice(0,2)+":"+d.slice(2);
-}
-/* optsFn 在欄位被聚焦時才呼叫，回傳 null 表示現在不能改（計時中）。
-   回傳 {maxHour, digits, onApply(h,m), onAdjust(h,m), doneFocus}
-   上下滑調整跟打數字並存：還沒進編輯（鍵盤沒開）時，旁白焦點停在欄位上，
-   往上滑加一分鐘、往下滑減一分鐘，自動進位，到底循環。
-   欄位掛 spinbutton 角色和目前數值，旁白調整後自己唸新數值一次，
-   程式不另外播報，才不會唸兩次。
-   進編輯後滑動是鍵盤和游標的事，不觸發調整，兩個操作不互相干擾。 */
-function bindTimeField(input,optsFn){
-  input.setAttribute("role","spinbutton");
-  input.setAttribute("aria-valuemin","0");
+/* optsFn 在欄位被聚焦或調整時才呼叫，回傳 null 表示現在不能改（計時中）。
+   回傳 {maxHour, hour, minute, onApply(h,m), onAdjust(h,m), doneFocus} */
+function bindTimePair(hInp,mInp,optsFn){
+  [hInp,mInp].forEach(function(el){
+    el.setAttribute("role","spinbutton");
+    el.setAttribute("aria-valuemin","0");
+  });
   function spinSync(){
-    var mm=/^(\d+):(\d+)$/.exec(input.value||"");
-    if(!mm)return;
-    var total=parseInt(mm[1],10)*60+parseInt(mm[2],10);
-    input.setAttribute("aria-valuenow",String(total));
-    input.setAttribute("aria-valuetext",parseInt(mm[1],10)+"小時"+parseInt(mm[2],10)+"分鐘");
+    var hv=parseInt(hInp.value,10),mv=parseInt(mInp.value,10);
+    if(isNaN(hv)||isNaN(mv))return;
+    hInp.setAttribute("aria-valuenow",String(hv));
+    hInp.setAttribute("aria-valuetext",hv+"小時");
+    mInp.setAttribute("aria-valuenow",String(mv));
+    mInp.setAttribute("aria-valuetext",mv+"分鐘");
   }
-  input._spinSync=spinSync;
+  hInp._spinSync=spinSync;
+  mInp._spinSync=spinSync;
   spinSync();
-  function adjust(dir){
-    if(timeEdit&&timeEdit.input===input)return;
-    if(document.activeElement===input)return;
-    var opts=optsFn();
-    if(!opts)return;
-    var maxTotal=opts.maxHour>=24?24*60:23*60+59;
-    input.setAttribute("aria-valuemax",String(maxTotal));
-    var range=maxTotal+1;
-    var cur=parseInt(opts.digits.slice(0,2),10)*60+parseInt(opts.digits.slice(2,4),10);
-    var next=((cur+dir)%range+range)%range;
-    var h=Math.floor(next/60),m=next%60;
+  function applyAdjust(h,m,opts){
     (opts.onAdjust||opts.onApply)(h,m);
-    input.value=pad(h)+":"+pad(m);
+    hInp.value=pad(h);mInp.value=pad(m);
     spinSync();
   }
-  input.addEventListener("keydown",function(e){
-    if(e.key!=="ArrowUp"&&e.key!=="ArrowDown")return;
-    if(timeEdit&&timeEdit.input===input)return;
-    if(document.activeElement===input)return;
-    e.preventDefault();
-    adjust(e.key==="ArrowUp"?1:-1);
-  });
-  input.addEventListener("wheel",function(e){
-    if(timeEdit&&timeEdit.input===input)return;
-    if(document.activeElement===input)return;
-    e.preventDefault();
-    adjust(e.deltaY<0?1:-1);
-  },{passive:false});
-  var touchY=null;
-  input.addEventListener("touchstart",function(e){touchY=e.touches[0].clientY},{passive:true});
-  input.addEventListener("touchend",function(e){
-    if(touchY==null)return;
-    var dy=touchY-e.changedTouches[0].clientY;touchY=null;
-    if(Math.abs(dy)>=24)adjust(dy>0?1:-1);
-  },{passive:true});
-  input.addEventListener("focus",function(){
-    if(timeEdit&&timeEdit.input===input)return;
+  function adjust(unit,dir){
+    if(timeEdit)return;
+    if(document.activeElement===hInp||document.activeElement===mInp)return;
     var opts=optsFn();
-    if(!opts){input.blur();return}
-    timeEdit={input:input,digits:opts.digits,maxHour:opts.maxHour,
-      onApply:opts.onApply,doneFocus:opts.doneFocus||null,
-      restore:formatDigits(opts.digits)};
-    input.value=timeEdit.restore;
-    try{input.setSelectionRange(0,input.value.length)}catch(e){}
+    if(!opts)return;
+    var h=opts.hour,m=opts.minute;
+    if(unit==="hour"){
+      hInp.setAttribute("aria-valuemax",String(opts.maxHour));
+      var span=opts.maxHour+1;
+      h=((h+dir)%span+span)%span;
+      if(h===24)m=0;
+    }else{
+      var maxTotal=opts.maxHour>=24?24*60:opts.maxHour*60+59;
+      var range=maxTotal+1;
+      var next=((h*60+m+dir)%range+range)%range;
+      h=Math.floor(next/60);m=next%60;
+    }
+    applyAdjust(h,m,opts);
+  }
+  [[hInp,"hour"],[mInp,"min"]].forEach(function(pair){
+    var el=pair[0],unit=pair[1];
+    el.addEventListener("keydown",function(e){
+      if(e.key!=="ArrowUp"&&e.key!=="ArrowDown")return;
+      if(timeEdit)return;
+      if(document.activeElement===hInp||document.activeElement===mInp)return;
+      e.preventDefault();
+      adjust(unit,e.key==="ArrowUp"?1:-1);
+    });
+    el.addEventListener("wheel",function(e){
+      if(timeEdit)return;
+      if(document.activeElement===hInp||document.activeElement===mInp)return;
+      e.preventDefault();
+      adjust(unit,e.deltaY<0?1:-1);
+    },{passive:false});
+    var touchY=null;
+    el.addEventListener("touchstart",function(e){touchY=e.touches[0].clientY},{passive:true});
+    el.addEventListener("touchend",function(e){
+      if(touchY==null)return;
+      var dy=touchY-e.changedTouches[0].clientY;touchY=null;
+      if(Math.abs(dy)>=24)adjust(unit,dy>0?1:-1);
+    },{passive:true});
+  });
+  function selectAll(el){try{el.setSelectionRange(0,el.value.length)}catch(e){}}
+  function startEdit(fromEl){
+    if(timeEdit)return;
+    var opts=optsFn();
+    if(!opts){fromEl.blur();return}
+    timeEdit={hourInput:hInp,minInput:mInp,opts:opts,
+      hourDigits:pad(opts.hour),minDigits:pad(opts.minute),
+      restoreH:opts.hour,restoreM:opts.minute};
+    hInp.value=pad(opts.hour);mInp.value=pad(opts.minute);
+    selectAll(fromEl);
     pushLayer("time");
+  }
+  hInp.addEventListener("focus",function(){startEdit(hInp)});
+  mInp.addEventListener("focus",function(){startEdit(mInp)});
+  hInp.addEventListener("input",function(){
+    if(!timeEdit||timeEdit.hourInput!==hInp)return;
+    var d=hInp.value.replace(/[^0-9]/g,"").slice(0,2);
+    timeEdit.hourDigits=d;
+    if(hInp.value!==d)hInp.value=d;
+    if(d.length===2){
+      mInp.focus();
+      selectAll(mInp);
+    }
   });
-  input.addEventListener("input",function(){
-    if(!timeEdit||timeEdit.input!==input)return;
-    var digits=input.value.replace(/[^0-9]/g,"").slice(0,4);
-    timeEdit.digits=digits;
-    var shown=formatDigits(digits);
-    if(input.value!==shown)input.value=shown;
-    try{input.setSelectionRange(shown.length,shown.length)}catch(e){}
+  mInp.addEventListener("input",function(){
+    if(!timeEdit||timeEdit.minInput!==mInp)return;
+    var d=mInp.value.replace(/[^0-9]/g,"").slice(0,2);
+    timeEdit.minDigits=d;
+    if(mInp.value!==d)mInp.value=d;
   });
-  input.addEventListener("keydown",function(e){
-    if(e.key==="Enter"){e.preventDefault();input.blur()}
-  });
-  input.addEventListener("blur",function(){
-    if(!timeEdit||timeEdit.input!==input)return;
-    finishTimeEdit(true);
+  [hInp,mInp].forEach(function(el){
+    el.addEventListener("keydown",function(e){
+      if(e.key==="Enter"){e.preventDefault();el.blur()}
+    });
+    el.addEventListener("blur",function(e){
+      if(!timeEdit||timeEdit.hourInput!==hInp)return;
+      var to=e.relatedTarget;
+      if(to===hInp||to===mInp)return;
+      finishTimeEdit(true);
+    });
   });
 }
 function finishTimeEdit(apply){
   if(!timeEdit)return;
   var st=timeEdit;timeEdit=null;
   consumeLayer("time");
-  var target=null,h=null,m=null;
-  if(apply&&st.digits){
-    var padded=(st.digits+"0000").slice(0,4);
-    h=parseInt(padded.slice(0,2),10);m=parseInt(padded.slice(2,4),10);
-    if(h<=st.maxHour&&m<=59&&!(h===24&&m!==0)){
-      st.onApply(h,m);
-      st.input.value=pad(h)+":"+pad(m);
-      if(st.doneFocus)target=(typeof st.doneFocus==="function")?st.doneFocus():st.doneFocus;
+  var target=null;
+  if(apply){
+    var h=parseInt(st.hourDigits||"0",10),m=parseInt(st.minDigits||"0",10);
+    if(isNaN(h))h=0;
+    if(isNaN(m))m=0;
+    var opts=st.opts;
+    if(h<=opts.maxHour&&m<=59&&!(h===24&&m!==0)){
+      opts.onApply(h,m);
+      st.hourInput.value=pad(h);st.minInput.value=pad(m);
+      if(opts.doneFocus)target=(typeof opts.doneFocus==="function")?opts.doneFocus():opts.doneFocus;
     }else{
-      st.input.value=st.restore;
+      st.hourInput.value=pad(st.restoreH);st.minInput.value=pad(st.restoreM);
       announce("時間不對，沒有改");
     }
   }else{
-    st.input.value=st.restore;
+    st.hourInput.value=pad(st.restoreH);st.minInput.value=pad(st.restoreM);
   }
-  if(st.input._spinSync)st.input._spinSync();
+  if(st.hourInput._spinSync)st.hourInput._spinSync();
   if(target&&!target.disabled)setTimeout(function(){target.focus()},60);
 }
 function cancelTimeEdit(){
   if(!timeEdit)return;
   var st=timeEdit;timeEdit=null;
-  st.input.value=st.restore;
-  if(document.activeElement===st.input)st.input.blur();
+  st.hourInput.value=pad(st.restoreH);
+  st.minInput.value=pad(st.restoreM);
+  if(st.hourInput._spinSync)st.hourInput._spinSync();
+  if(document.activeElement===st.hourInput||document.activeElement===st.minInput)document.activeElement.blur();
 }
-bindTimeField($("basicTimeInput"),function(){
+bindTimePair($("basicHourInput"),$("basicMinInput"),function(){
   if(basic.state!=="idle")return null;
   function applyCore(h,m){
     basic.h=h;basic.m=m;basic.s=0;basic.state="idle";
     basic.totalMs=(h*60+m)*60000;basic.remainMs=basic.totalMs;basic.pending=[];
     renderBasic();
   }
-  return {maxHour:24,digits:pad(basic.h)+pad(basic.m),
+  return {maxHour:24,hour:basic.h,minute:basic.m,
     onApply:function(h,m){applyCore(h,m);announce("定時"+h+"小時"+m+"分鐘")},
     onAdjust:applyCore,
     doneFocus:$("basicStart")};
@@ -1097,7 +1145,7 @@ bindTimeField($("basicTimeInput"),function(){
 var settingsMode="basic",settingsReturnFocus=null,currentTab="basic";
 var helpTexts={
   basic:[
-    "時間本身就是輸入欄位。滑到時間，往上滑加一分鐘，往下滑減一分鐘，會自動進位，到底會繞回來。點時間兩下，原廠數字鍵盤直接跳出來，打一一二零就是十一小時二十分，刪除可以往後刪。打滿四個數字鍵盤不會自己收，按鍵盤上的完成才收起來，套用後焦點會跳到開始計時。開始計時後，同一組時間直接倒數剩餘時間，秒會縮小放在分鐘後面，滑到時間會唸剩餘幾分鐘。",
+    "時間分成小時和分鐘兩個欄位。滑到小時，往上滑加一小時，往下滑減一小時。滑到分鐘，往上滑加一分鐘，往下滑減一分鐘，五十九分再往上滑會進位到下一小時，零分往下滑會退回上一小時五十九分。點小時兩下，原廠數字鍵盤直接跳出來，先打小時兩位，打滿會自己跳到分鐘，接著打分鐘兩位。點分鐘兩下，就只打分鐘。刪除可以往後刪。按鍵盤上的完成才收起來，套用後焦點會跳到開始計時。開始計時後，同一組時間直接倒數剩餘時間，秒會縮小放在分鐘後面，滑到時間會唸剩餘幾分鐘。",
     "設定好時間，下面就是開始計時和重新計時。開始計時和暫停計時是同一個按鈕，兩個交換。暫停後再按開始計時，就接著倒數。",
     "開始計時下面是加15分鐘、加30分鐘、加1小時，按下去是往上堆疊。按兩次加15分鐘，就變30分鐘。",
     "重新計時會全部歸零。每次打開基礎定時，也都從零開始。",
@@ -1113,7 +1161,7 @@ var helpTexts={
   seq:[
     "連續定時有公司一、公司二、公司三。點公司名稱就展開，再點一次就收合。名稱旁邊的編輯按鈕才改名字，改完按確定。",
     "展開後按加入定時器，就多一列。一排兩個，順序由左到右、由上到下。往右滑會聽到加入定時器，再加入就是下一個。",
-    "每一列設定的是實際時刻，不是倒數。時間本身就是輸入欄位，滑到時間，往上滑加一分鐘，往下滑減一分鐘，會自動進位，到底會繞回來。點兩下原廠數字鍵盤直接跳出來，打一一二零就是十一點二十分，刪除可以往後刪。打滿四個數字鍵盤不會自己收，按鍵盤上的完成才收起來，套用後焦點會跳到那一列的開始。",
+    "每一列設定的是實際時刻，不是倒數。時間分成小時和分鐘兩個欄位。滑到小時，往上滑加一小時，往下滑減一小時。滑到分鐘，往上滑加一分鐘，往下滑減一分鐘，會自動進位。點小時兩下，原廠數字鍵盤直接跳出來，先打小時兩位，打滿會自己跳到分鐘，接著打分鐘兩位。點分鐘兩下，就只打分鐘。刪除可以往後刪。按鍵盤上的完成才收起來，套用後焦點會跳到那一列的開始。",
     "點第一個的開始，就依序跑到每個設定的時刻。開始和暫停是同一個按鈕，旁邊是刪除。",
     "開始後，目前那一列直接顯示剩餘時間，秒縮小放在分鐘後面，滑到它會唸剩餘幾分鐘，不會再唸原本設定的時刻。",
     "點提示頻率才展開，勾選低、中、高其中一個就好。低，只在最後一分鐘提示。中，每十分鐘提示一次，再加最後一分鐘。高，每五分鐘提示一次，再加最後一分鐘。",
