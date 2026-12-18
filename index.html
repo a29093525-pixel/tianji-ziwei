@@ -163,7 +163,7 @@ button:disabled{opacity:.45;cursor:default}
 
 <script>
 "use strict";
-var APP_VERSION="202612181010";
+var APP_VERSION="202612181015";
 var $=function(id){return document.getElementById(id)};
 var live=$("live");
 var announceTimer=null;
@@ -992,74 +992,94 @@ function seqTick(){
 }
 
 
-/* ===== 原地編輯：在數字上直接變成輸入框 ===== */
+/* 輸入框常駐在畫面外，點兩下時同步 focus，iOS 才會跳出數字鍵盤 */
+var kbInput=document.createElement("input");
+kbInput.type="text";
+kbInput.id="kbInput";
+kbInput.setAttribute("inputmode","numeric");
+kbInput.setAttribute("pattern","[0-9]*");
+kbInput.setAttribute("autocomplete","off");
+kbInput.setAttribute("autocorrect","off");
+kbInput.setAttribute("enterkeyhint","done");
+kbInput.maxLength=2;
+kbInput.setAttribute("aria-label","輸入數字");
+kbInput.style.cssText="position:fixed;left:0;top:0;width:60px;height:44px;opacity:0.01;font-size:16px;border:0;padding:0;z-index:-1;background:transparent;color:transparent;caret-color:transparent";
+document.body.appendChild(kbInput);
+var kbSession=null;
 function inlineEdit(picker,max,cur,commit,opts){
   opts=opts||{};
-  var old=picker.querySelector(".numInput");
-  if(old){old.focus();return}
+  if(kbSession)kbFinish(true,false);
   var num=picker.querySelector(".num");
   var savedRole=picker.getAttribute("role"),savedLabel=picker.getAttribute("aria-label");
-  var inp=document.createElement("input");
-  inp.type="text";inp.className="numInput";inp.maxLength=2;
-  inp.setAttribute("inputmode","numeric");inp.setAttribute("pattern","[0-9]*");
-  inp.setAttribute("enterkeyhint",opts.next?"next":"done");inp.setAttribute("autocomplete","off");
-  inp.setAttribute("aria-label",(savedLabel||"")+"，輸入數字");
-  inp.style.fontSize=getComputedStyle(num).fontSize;
-  inp.value=(opts.first!=null)?opts.first:pad(cur);
-  picker.removeAttribute("role");picker.removeAttribute("aria-label");
+  kbSession={picker:picker,num:num,max:max,commit:commit,opts:opts,savedRole:savedRole,savedLabel:savedLabel,done:false};
+  kbInput.maxLength=2;
+  kbInput.setAttribute("enterkeyhint",opts.next?"next":"done");
+  kbInput.setAttribute("aria-label",(savedLabel||"")+"，輸入數字");
+  kbInput.value=(opts.first!=null)?String(opts.first):pad(cur);
   picker.style.outline="3px solid #fff";
-  num.style.display="none";
-  picker.insertBefore(inp,num);
-  var done=false;
-  function finish(save,refocus,after){
-    if(done)return;done=true;
-    var v=parseInt(inp.value,10);if(isNaN(v))v=0;if(v>max)v=max;
-    if(inp.parentNode)inp.parentNode.removeChild(inp);
-    num.style.display="";picker.style.outline="";
-    if(savedRole)picker.setAttribute("role",savedRole);
-    if(savedLabel)picker.setAttribute("aria-label",savedLabel);
-    if(save)commit(v);
-    if(after)after();
-    else if(refocus)picker.focus();
-  }
-  function checkComplete(){
-    var s=inp.value;
-    if(s.length>=2||(s.length===1&&parseInt(s,10)*10>max)){
-      if(opts.next)finish(true,false,opts.next);
-      else finish(true,true);
-    }
-  }
-  inp.addEventListener("input",function(){
-    this.value=this.value.replace(/\D/g,"").slice(0,2);
-    checkComplete();
-  });
-  inp.addEventListener("beforeinput",function(e){
-    if(e.inputType==="deleteContentBackward"&&this.value===""&&opts.prev){
-      e.preventDefault();finish(true,false,opts.prev);
-    }
-  });
-  inp.addEventListener("keydown",function(e){
-    e.stopPropagation();
-    if(e.key==="Enter"){
-      e.preventDefault();
-      if(opts.next)finish(true,false,opts.next);else finish(true,true);
-    }
-    else if(e.key==="Escape"){e.preventDefault();finish(false,true)}
-    else if(e.key==="Backspace"&&inp.value===""&&opts.prev){
-      e.preventDefault();finish(true,false,opts.prev);
-    }
-  });
-  inp.addEventListener("blur",function(){finish(true,false)});
-  ["click","touchstart","touchend","wheel"].forEach(function(ev){
-    inp.addEventListener(ev,function(e){e.stopPropagation()},{passive:true});
-  });
-  inp.focus();
+  picker.removeAttribute("role");
+  /* 同步 focus，必須在使用者手勢的同一個事件裡 */
+  kbInput.focus();
   try{
-    if(opts.first!=null||opts.caret==="end")inp.setSelectionRange(inp.value.length,inp.value.length);
-    else inp.setSelectionRange(0,inp.value.length);
+    if(opts.first!=null||opts.caret==="end")kbInput.setSelectionRange(kbInput.value.length,kbInput.value.length);
+    else kbInput.setSelectionRange(0,kbInput.value.length);
   }catch(e){}
-  if(opts.first!=null)checkComplete();
+  kbShow();
+  if(opts.first!=null)kbCheck();
 }
+function kbShow(){
+  if(!kbSession)return;
+  var s=kbSession.num;
+  s.textContent=kbInput.value===""?"__":kbInput.value;
+}
+function kbFinish(save,refocus,after){
+  var s=kbSession;if(!s||s.done)return;
+  s.done=true;kbSession=null;
+  var v=parseInt(kbInput.value,10);if(isNaN(v))v=0;if(v>s.max)v=s.max;
+  s.picker.style.outline="";
+  if(s.savedRole)s.picker.setAttribute("role",s.savedRole);
+  if(s.savedLabel)s.picker.setAttribute("aria-label",s.savedLabel);
+  s.num.textContent=pad(v);
+  if(save)s.commit(v);
+  if(after){after()}
+  else{
+    kbInput.blur();
+    if(refocus)s.picker.focus();
+  }
+}
+function kbCheck(){
+  var s=kbSession;if(!s)return;
+  var t=kbInput.value;
+  if(t.length>=2||(t.length===1&&parseInt(t,10)*10>s.max)){
+    if(s.opts.next)kbFinish(true,false,s.opts.next);
+    else kbFinish(true,true);
+  }
+}
+kbInput.addEventListener("input",function(){
+  this.value=this.value.replace(/\D/g,"").slice(0,2);
+  kbShow();kbCheck();
+});
+kbInput.addEventListener("beforeinput",function(e){
+  var s=kbSession;
+  if(s&&e.inputType==="deleteContentBackward"&&this.value===""&&s.opts.prev){
+    e.preventDefault();kbFinish(true,false,s.opts.prev);
+  }
+});
+kbInput.addEventListener("keydown",function(e){
+  var s=kbSession;if(!s)return;
+  e.stopPropagation();
+  if(e.key==="Enter"){
+    e.preventDefault();
+    if(s.opts.next)kbFinish(true,false,s.opts.next);else kbFinish(true,true);
+  }else if(e.key==="Escape"){
+    e.preventDefault();kbFinish(false,true);
+  }else if(e.key==="Backspace"&&kbInput.value===""&&s.opts.prev){
+    e.preventDefault();kbFinish(true,false,s.opts.prev);
+  }
+});
+kbInput.addEventListener("blur",function(){
+  setTimeout(function(){if(kbSession&&document.activeElement!==kbInput)kbFinish(true,false)},0);
+});
 function openBasicInline(which,first,caret){
   if(basic.state!=="idle")return;
   var el=$(which==="h"?"basicHour":"basicMin");
