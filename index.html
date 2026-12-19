@@ -201,7 +201,7 @@ input[type=range]{width:100%;height:44px;padding:0;border:0;background:transpare
 
 <script>
 "use strict";
-var APP_VERSION="202612192009";
+var APP_VERSION="202612192016";
 var $=function(id){return document.getElementById(id)};
 var live=$("live");
 var announceTimer=null;
@@ -300,9 +300,9 @@ function speak(text){
   }catch(e){}
 }
 var BELL_F0=740;
-var BELL_P=[[0.5,0.3,2.2],[1,1,1.7],[1.19,0.55,1],[1.5,0.38,0.85],[2,0.8,1.3],[2.74,0.34,0.55],[3.36,0.28,0.42],[4.07,0.2,0.32],[5.43,0.11,0.2]];
+var BELL_P=[[0.5,0.3,2.9],[1,1,2.2],[1.19,0.55,1.3],[1.5,0.38,1.1],[2,0.8,1.7],[2.74,0.34,0.7],[3.36,0.28,0.55],[4.07,0.2,0.42],[5.43,0.11,0.26]];
 function bellStrikes(mode){return [0]}
-function bellLen(mode){return 4.5}
+function bellLen(mode){return 5}
 var bellUrl={};
 function bellWavUrl(mode){
   if(bellUrl[mode])return bellUrl[mode];
@@ -326,7 +326,7 @@ function bellWavUrl(mode){
   }
   var peak=0;
   for(var i=0;i<n;i++){var ax=Math.abs(samples[i]);if(ax>peak)peak=ax}
-  var pre=peak>0?1/peak:1,drive=2.4;
+  var pre=peak>0?1/peak:1,drive=3.6;
   var outPeak=0,proc=new Float32Array(n);
   for(var i=0;i<n;i++){
     var y=Math.tanh(samples[i]*pre*drive);
@@ -386,7 +386,7 @@ function bellViaContext(scale,mode){
     comp.threshold.value=-18;comp.knee.value=20;comp.ratio.value=8;comp.attack.value=0.002;comp.release.value=0.18;
     var shaper=audioCtx.createWaveShaper();
     var curve=new Float32Array(256);
-    for(var ci=0;ci<256;ci++){var cx=ci/127.5-1;curve[ci]=Math.tanh(cx*2.4)}
+    for(var ci=0;ci<256;ci++){var cx=ci/127.5-1;curve[ci]=Math.tanh(cx*3.6)}
     shaper.curve=curve;
     var master=audioCtx.createGain();master.gain.value=Math.max(0.0002,scale);
     master.connect(shaper);shaper.connect(comp);comp.connect(audioCtx.destination);
@@ -397,7 +397,7 @@ function bellViaContext(scale,mode){
       for(var i=0;i<BELL_P.length;i++){
         var o=audioCtx.createOscillator(),g=audioCtx.createGain();
         o.type="sine";o.frequency.value=BELL_F0*BELL_P[i][0];
-        var tau=BELL_P[i][2],end=Math.min(tau*6+0.1,4.8);
+        var tau=BELL_P[i][2],end=Math.min(tau*6+0.1,5.3);
         g.gain.setValueAtTime(0.0001,st);
         g.gain.exponentialRampToValueAtTime(BELL_P[i][1]*0.9,st+0.002);
         g.gain.setTargetAtTime(0,st+0.002,tau);
