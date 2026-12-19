@@ -15,9 +15,9 @@
 *{box-sizing:border-box}
 html,body{margin:0;padding:0;background:#000;color:#fff;font-family:-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif}
 body{min-height:100dvh;display:flex;flex-direction:column}
-.page{flex:1;width:100%;max-width:900px;margin:0 auto;padding:16px 12px 110px}
-h1{font-size:28px;margin:4px 0 6px;font-weight:700}
-.now{font-size:18px;color:#ddd;margin:0 0 18px}
+.page{flex:1;width:100%;max-width:900px;margin:0 auto;padding:8px 12px 110px}
+h1{font-size:28px;margin:0 0 4px;font-weight:700}
+.now{font-size:18px;color:#ddd;margin:0 0 10px}
 h2{font-size:22px;margin:0 0 14px}
 button,input{font:inherit;color:#fff;background:#1c1c1e;border:1px solid #555;border-radius:999px}
 button{cursor:pointer;padding:14px 18px;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
@@ -46,7 +46,7 @@ button:disabled{opacity:.45;cursor:default}
 .controls{display:flex;gap:14px;justify-content:center;margin:0 0 6px}
 .controls button{font-size:24px;min-width:150px;padding:18px}
 .startBtn{background:#2c2c2e;color:#fff;border:2px solid #fff;font-weight:700}
-.group{width:100%;border:1px solid #555;border-radius:36px;margin:0 0 16px;background:#0d0d0d;overflow:hidden}
+.group{width:100%;border:1px solid #555;border-radius:36px;margin:0 0 12px;background:#0d0d0d;overflow:hidden}
 .groupHead{width:100%;border-radius:36px 36px 0 0;background:#161616;padding:14px 16px;display:flex;gap:12px;align-items:center}
 .groupHead input{flex:1;min-width:0;font-size:24px;font-weight:700;padding:12px 20px}
 .groupHead button{font-size:20px;padding:12px 20px;white-space:nowrap}
@@ -55,7 +55,7 @@ button:disabled{opacity:.45;cursor:default}
 .groupHead .editBtn{flex:none;font-size:17px;padding:12px 18px}
 .chev{width:26px;height:26px;flex:none;transition:transform .2s}
 .groupName[aria-expanded="true"] .chev{transform:rotate(180deg)}
-.groupBody{width:100%;padding:14px 12px 16px}
+.groupBody{width:100%;padding:10px 12px 14px}
 .groupBody[hidden]{display:none}
 .itemsGrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0 0 14px}
 .item{border:1px solid #3a3a3c;border-radius:32px;padding:14px 10px;margin:0;background:#080808;min-width:0}
@@ -72,6 +72,7 @@ button:disabled{opacity:.45;cursor:default}
 .tabs button{flex:1;font-size:23px;padding:16px;border-radius:999px}
 .tabs button[aria-pressed="true"]{background:#2c2c2e;color:#fff;border:2px solid #fff;font-weight:700}
 .panelHead{display:flex;align-items:center;justify-content:flex-end;gap:12px;margin:0 0 14px}
+#panel-seq .panelHead{margin:0 0 6px}
 .gearBtn{flex:none;width:58px;height:58px;padding:0;font-size:28px;line-height:1}
 .settingsHead{display:flex;align-items:center;gap:14px;margin:0 0 18px}
 .settingsHead h2{margin:0;font-size:26px}
@@ -153,7 +154,7 @@ button:disabled{opacity:.45;cursor:default}
 
 <script>
 "use strict";
-var APP_VERSION="202612181052";
+var APP_VERSION="202612190809";
 var $=function(id){return document.getElementById(id)};
 var live=$("live");
 var announceTimer=null;
@@ -371,21 +372,39 @@ function speak(text){
 }
 
 function bell(){
-  mixAudioSession();
+  /* 敲鐘時不要跟著 mixAudioSession 切到暫時類別：
+     結束當下計時已停止，切成 transient 可能讓 iOS 把聲音環境中斷，
+     鐘聲排了卻不出聲（之前只剩三、二、一、沒有鐘聲就是這樣）。
+     改成先切回播放類別，等聲音環境真的回到可播放狀態再排鐘聲，確保響一聲。 */
+  setAudioSessionType("playback");
   notifyBackground("時間到");
+  try{
+    if(!audioCtx)audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+  }catch(e){}
   if(!audioCtx)return;
-  if(audioCtx.state==="suspended")audioCtx.resume();
-  var t=audioCtx.currentTime;
-  [660,990,1320].forEach(function(freq,i){
-    var o=audioCtx.createOscillator(),g=audioCtx.createGain();
-    o.frequency.value=freq;o.type="sine";
-    var vol=i===0?0.35:(i===1?0.15:0.07);
-    g.gain.setValueAtTime(0.0001,t);
-    g.gain.exponentialRampToValueAtTime(vol,t+0.02);
-    g.gain.exponentialRampToValueAtTime(0.0001,t+1.8);
-    o.connect(g);g.connect(audioCtx.destination);
-    o.start(t);o.stop(t+1.9);
-  });
+  var rung=false,tries=0;
+  var tryRing=function(){
+    if(rung)return;
+    if(audioCtx.state!=="running"){
+      tries++;
+      try{audioCtx.resume()}catch(e){}
+      if(tries<=6)setTimeout(tryRing,300);
+      return;
+    }
+    rung=true;
+    var t=audioCtx.currentTime+0.05;
+    [660,990,1320].forEach(function(freq,i){
+      var o=audioCtx.createOscillator(),g=audioCtx.createGain();
+      o.frequency.value=freq;o.type="sine";
+      var vol=i===0?0.35:(i===1?0.15:0.07);
+      g.gain.setValueAtTime(0.0001,t);
+      g.gain.exponentialRampToValueAtTime(vol,t+0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001,t+1.8);
+      o.connect(g);g.connect(audioCtx.destination);
+      o.start(t);o.stop(t+1.9);
+    });
+  };
+  tryRing();
 }
 function countLastThree(ms,state){
   var sec=Math.ceil(ms/1000);
@@ -447,7 +466,14 @@ function reminderText(mode,ms){var custom=promptText(mode,"middle");var remain=m
 function startText(mode,fallback){var custom=promptText(mode,"start");return custom?custom+"，"+fallback:fallback}
 function speakEndThenBell(mode){
   var custom=promptText(mode,"end");
-  if(!custom){bell();vibrate();return}
+  if(!custom){
+    vibrate();
+    /* 最後一秒的倒數「一」可能還在唸，等它唸完再敲鐘，不要被語音蓋掉 */
+    var wait=0;
+    try{if(window.speechSynthesis&&speechSynthesis.speaking)wait=650}catch(e){}
+    setTimeout(bell,wait);
+    return;
+  }
   speak(custom);vibrate();
   setTimeout(function(){bell()},Math.min(6000,900+custom.length*260));
 }
@@ -608,7 +634,9 @@ $("basicStart").addEventListener("click",function(){
     basic.endAt=Date.now()+basic.remainMs;
     basic.state="running";requestWake();startKeepAlive();saveRunState(true);
     updateMediaSession(true);
-    speak(wasPaused?"繼續計時，"+speakText(basic.remainMs):startText("basic","開始計時，"+speakText(basic.remainMs)));
+    /* 開始和繼續只確認開始，不主動唸剩餘時間；
+       剩餘時間在畫面上，旁白滑到時間那一站自己唸得出來 */
+    speak(wasPaused?"繼續計時":startText("basic","開始計時"));
   }
   renderBasic();schedulePreciseTick();
 });
@@ -916,7 +944,7 @@ function toggleSeq(gi,ii){
     }
     seq.state="running";requestWake();startKeepAlive();saveRunState(true);
     updateMediaSession(true);
-    speak("繼續計時，"+speakText(seq.remainMs));
+    speak("繼續計時");
   }else{
     if(basic.state==="running"||basic.state==="paused"){
       basic.state="idle";basic.remainMs=basic.totalMs;renderBasic();
@@ -924,7 +952,7 @@ function toggleSeq(gi,ii){
     startSeqItem(gi,ii,Date.now());
     requestWake();startKeepAlive();saveRunState(true);
     var g=groups[gi],it=g.items[ii];
-    speak(startText("seq",g.name+"開始，第"+(ii+1)+"個，"+pad(it.h)+"點"+pad(it.m)+"分，"+speakText(seq.remainMs)));
+    speak(startText("seq",g.name+"開始，第"+(ii+1)+"個，"+pad(it.h)+"點"+pad(it.m)+"分"));
   }
   renderGroups();schedulePreciseTick();
 }
@@ -970,7 +998,8 @@ function seqTick(){
     preset[next]=nextEnd;anchor=nextEnd;next++;
   }
   seq.state="idle";seq.groupIdx=-1;seq.itemIdx=-1;seq.targets=[];releaseWake();
-  clearRunState();stopKeepAlive(2600);
+  /* 保活多留幾秒，讓等倒數語音唸完才敲的鐘聲來得及出聲，不要提早被凍住 */
+  clearRunState();stopKeepAlive(5000);
   renderGroups();schedulePreciseTick();
 }
 
