@@ -188,7 +188,7 @@ input[type=range]{width:100%;height:44px;padding:0;border:0;background:transpare
 
 <script>
 "use strict";
-var APP_VERSION="202612191250";
+var APP_VERSION="202612191310";
 var $=function(id){return document.getElementById(id)};
 var live=$("live");
 var announceTimer=null;
@@ -285,7 +285,7 @@ function speak(text){
     speechSynthesis.speak(u);
   }catch(e){}
 }
-var BELL_BASE=523,BELL_R=[1,2.76,5.4,8.93],BELL_A=[0.5,0.35,0.2,0.12],BELL_D=[1,0.7,0.45,0.3];
+var BELL_BASE=262,BELL_R=[0.5,1,2,2.74,3.76,5.43],BELL_A=[0.55,1,0.62,0.45,0.3,0.18],BELL_D=[1.6,1.3,0.9,0.65,0.45,0.3];
 var bellUrls={};
 function bellWav(dur){
   if(bellUrls[dur])return bellUrls[dur];
@@ -293,11 +293,17 @@ function bellWav(dur){
   function w(o,t){for(var i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i))}
   w(0,"RIFF");v.setUint32(4,36+n*2,true);w(8,"WAVEfmt ");v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
   v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,"data");v.setUint32(40,n*2,true);
+  var samples=new Float32Array(n),peak=0;
   for(var i=0;i<n;i++){
     var t=i/sr,x=0;
     for(var k=0;k<BELL_R.length;k++)x+=BELL_A[k]*Math.exp(-t*6.9/(dur*BELL_D[k]))*Math.sin(2*Math.PI*BELL_BASE*BELL_R[k]*t);
-    x=Math.max(-1,Math.min(1,x*Math.min(1,t/0.004)*1.4));
-    v.setInt16(44+i*2,x*32767,true);
+    x*=Math.min(1,t/0.003);
+    samples[i]=x;var ax=Math.abs(x);if(ax>peak)peak=ax;
+  }
+  var norm=peak>0?0.97/peak:1;
+  for(var i=0;i<n;i++){
+    var y=Math.max(-1,Math.min(1,samples[i]*norm));
+    v.setInt16(44+i*2,y*32767,true);
   }
   bellUrls[dur]=URL.createObjectURL(new Blob([buf],{type:"audio/wav"}));
   return bellUrls[dur];
@@ -325,7 +331,7 @@ function bellViaContext(dur,scale){
   try{
     var t=audioCtx.currentTime+0.03;
     var comp=audioCtx.createDynamicsCompressor();
-    comp.threshold.value=-12;comp.knee.value=10;comp.ratio.value=4;
+    comp.threshold.value=-6;comp.knee.value=10;comp.ratio.value=4;
     var master=audioCtx.createGain();master.gain.value=Math.max(0.0002,scale);
     comp.connect(master);master.connect(audioCtx.destination);
     for(var i=0;i<BELL_R.length;i++){
@@ -333,7 +339,7 @@ function bellViaContext(dur,scale){
       o.type="sine";o.frequency.value=BELL_BASE*BELL_R[i];
       var end=Math.max(0.6,dur*BELL_D[i]);
       g.gain.setValueAtTime(0.0001,t);
-      g.gain.exponentialRampToValueAtTime(BELL_A[i]*1.4,t+0.005);
+      g.gain.exponentialRampToValueAtTime(BELL_A[i]*1.1,t+0.004);
       g.gain.exponentialRampToValueAtTime(0.0001,t+end);
       o.connect(g);g.connect(comp);o.start(t);o.stop(t+end+0.05);
     }

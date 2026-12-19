@@ -1,4 +1,4 @@
-var CACHE="timer-202612191250";
+var CACHE="timer-202612191310";
 self.addEventListener("install",function(e){
   /* 第一次載入就把整個計時器存好，加入主畫面後沒網路也能打開 */
   e.waitUntil(caches.open(CACHE).then(function(c){
