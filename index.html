@@ -18,9 +18,9 @@ body{min-height:100dvh;display:flex;flex-direction:column}
 .page{flex:1;width:100%;max-width:900px;margin:0 auto;padding:8px 12px 110px}
 .now{font-size:18px;color:#ddd;margin:0 0 10px}
 h2{font-size:22px;margin:0 0 14px}
-button,input{font:inherit;color:#fff;background:#1c1c1e;border:1px solid #555;border-radius:999px}
+button,input,textarea{font:inherit;color:#fff;background:#1c1c1e;border:1px solid #555;border-radius:999px}
 button{cursor:pointer;padding:14px 18px;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
-button:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:3px solid #fff;outline-offset:2px}
+button:focus-visible,input:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{outline:3px solid #fff;outline-offset:2px}
 button:active{background:#333}
 button:disabled{opacity:.45;cursor:default}
 .panel[hidden],.tabs[hidden],.page[hidden]{display:none}
@@ -68,7 +68,7 @@ button:disabled{opacity:.45;cursor:default}
 .addBtn{width:100%;font-size:21px;margin-top:6px}
 .empty{font-size:19px;color:#ddd;margin:4px 0 14px}
 .tabs{position:fixed;left:0;right:0;bottom:0;background:#000;border-top:1px solid #444;display:flex;padding:10px 12px calc(10px + env(safe-area-inset-bottom));gap:12px;z-index:10}
-.tabs button{flex:1;font-size:23px;padding:16px;border-radius:999px}
+.tabs button{flex:1;font-size:23px;padding:16px;border-radius:8px}
 .tabs button[aria-pressed="true"]{background:#2c2c2e;color:#fff;border:2px solid #fff;font-weight:700}
 .panelHead{display:flex;align-items:center;justify-content:flex-end;gap:12px;margin:0 0 14px}
 #panel-seq .panelHead{margin:0 0 6px}
@@ -90,6 +90,7 @@ button:disabled{opacity:.45;cursor:default}
 .freqOption .check{flex:none;width:34px;height:34px;border:2px solid #fff;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:22px;line-height:1}
 .freqOption[aria-pressed="true"]{background:#2c2c2e;border:2px solid #fff;font-weight:700}
 .promptSettings[hidden],.freqSettings[hidden]{display:none}.freqSettings{margin:0 0 28px}.previewBtn{width:100%;font-size:23px;font-weight:700;padding:17px;margin:28px 0 0}.promptBox{margin:28px 0 0}.promptBox label{display:block;font-size:22px;font-weight:700;margin:0 0 12px}.promptBox input{width:100%;font-size:22px;padding:16px 22px;border-radius:999px}
+.promptBox textarea{width:100%;font-size:20px;padding:16px 22px;border-radius:28px;resize:vertical}
 .volPicker{max-width:240px;margin:0 auto}
 .volPicker .num{font-size:64px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
@@ -166,6 +167,13 @@ button:disabled{opacity:.45;cursor:default}
 <div class="picker volPicker" id="volSlider" role="slider" tabindex="0" aria-label="計時器音量" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100" aria-valuetext="百分之100"><div class="num" id="volNum">100</div><div class="unit">百分比</div></div>
 </div>
 </div>
+<button type="button" class="helpToggle" id="backupToggle" aria-expanded="false" aria-controls="backupSettings"><span>備份與還原</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 9l7 7 7-7" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+<div class="promptSettings" id="backupSettings" hidden>
+<button type="button" class="previewBtn" id="exportBtn" style="margin-top:0">匯出設定</button>
+<div class="promptBox"><label for="backupText">設定文字</label><textarea id="backupText" rows="6" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="匯出後文字會出現在這裡。要還原，貼上文字再按匯入"></textarea></div>
+<button type="button" class="previewBtn" id="copyBtn">複製</button>
+<button type="button" class="previewBtn" id="importBtn">匯入</button>
+</div>
 </section>
 <section class="panel" id="panel-manual" hidden>
 <div class="settingsHead"><button type="button" class="backBtn" id="manualBack">返回</button><h2 tabindex="0" id="manualTitle">使用說明</h2></div>
@@ -182,7 +190,7 @@ button:disabled{opacity:.45;cursor:default}
 
 <script>
 "use strict";
-var APP_VERSION="202612190854";
+var APP_VERSION="202612191100";
 var $=function(id){return document.getElementById(id)};
 var live=$("live");
 var announceTimer=null;
@@ -198,23 +206,19 @@ function speakText(ms){
   if(mins>=60){var h=Math.floor(mins/60),m=mins%60;return "剩餘"+h+"小時"+(m?m+"分鐘":"")}
   return "剩餘"+mins+"分鐘";
 }
-/* 語音與提示音：不註冊媒體播放、不佔鎖定畫面播放器，只在出聲當下照聲音互動設定處理 */
+var TPE=8*3600000;
+function taipeiParts(ts){var d=new Date(ts+TPE);return{h:d.getUTCHours(),m:d.getUTCMinutes()}}
 function timerRunning(){
   return (typeof basic!=="undefined"&&basic&&basic.state==="running")||
          (typeof seq!=="undefined"&&seq&&seq.state==="running");
 }
 function timerPaused(){
-  /* 只有基礎定時（倒數制）有暫停；連續定時是時刻制，沒有暫停 */
   return (typeof basic!=="undefined"&&basic&&basic.state==="paused");
 }
 function timerActive(){return timerRunning()||timerPaused()}
 function setAudioSessionType(t){
   try{if(navigator.audioSession)navigator.audioSession.type=t}catch(e){}
 }
-/* 聲音互動設定：基礎和連續共用一份，存在 timer-audio。
-   音訊迴避開：提示出聲時用暫時類別，系統會把其他正在播的聲音壓小，播完恢復。
-   音訊迴避關：提示用混播類別，和別的聲音一起播，不去壓別人。
-   計時器音量：調計時器自己提示語音和鐘聲的大小，0 到 100。 */
 var audioSettings={duck:true,vol:100};
 try{var savedAudio=JSON.parse(localStorage.getItem("timer-audio")||"null");
   if(savedAudio){
@@ -255,20 +259,6 @@ function unlockAudio(){
   }catch(e){}
   try{if(window.speechSynthesis)speechSynthesis.getVoices()}catch(e){}
 }
-function beep(times){
-  mixAudioSession();
-  if(!audioCtx)return;
-  var t=audioCtx.currentTime;
-  for(var i=0;i<times;i++){
-    var o=audioCtx.createOscillator(),g=audioCtx.createGain();
-    o.frequency.value=880;o.type="sine";
-    g.gain.setValueAtTime(0.0001,t+i*0.35);
-    g.gain.exponentialRampToValueAtTime(0.25,t+i*0.35+0.03);
-    g.gain.exponentialRampToValueAtTime(0.0001,t+i*0.35+0.28);
-    o.connect(g);g.connect(audioCtx.destination);
-    o.start(t+i*0.35);o.stop(t+i*0.35+0.3);
-  }
-}
 var zhVoice=null;
 function pickZhVoice(){
   try{
@@ -285,7 +275,6 @@ try{
 function speak(text){
   mixAudioSession();
   notifyBackground(text);
-  /* 不送即時播報區，避免旁白跟計時器語音同時唸同一句，尤其最後三秒 */
   live.textContent="";
   try{
     if(!window.speechSynthesis)return;
@@ -297,17 +286,14 @@ function speak(text){
     speechSynthesis.speak(u);
   }catch(e){}
 }
-
-function bell(){
-  /* 鐘聲的出聲方式照聲音互動設定走：
-     音訊迴避開用暫時類別（系統把其他聲音壓小），關用混播類別（不去壓別人）。
-     等聲音環境真的回到可播放狀態再排鐘聲，確保響一聲，不要被倒數語音蓋掉。 */
+function bell(mode){
   mixAudioSession();
   notifyBackground("時間到");
   try{
     if(!audioCtx)audioCtx=new (window.AudioContext||window.webkitAudioContext)();
   }catch(e){}
   if(!audioCtx)return;
+  var dur=mode==="seq"?2:4;
   var rung=false,tries=0;
   var tryRing=function(){
     if(rung)return;
@@ -320,19 +306,45 @@ function bell(){
     rung=true;
     var t=audioCtx.currentTime+0.05;
     var scale=audioSettings.vol/100;
-    [660,990,1320].forEach(function(freq,i){
+    var comp=audioCtx.createDynamicsCompressor();
+    comp.threshold.value=-14;comp.knee.value=12;comp.ratio.value=8;
+    comp.attack.value=0.002;comp.release.value=0.25;
+    var master=audioCtx.createGain();
+    master.gain.value=Math.max(0.0002,scale);
+    comp.connect(master);master.connect(audioCtx.destination);
+    var base=262;
+    var ratios=[1,2.76,5.4,8.93];
+    var amps=[0.9,0.6,0.35,0.2];
+    var decays=[1,0.7,0.45,0.3];
+    ratios.forEach(function(r,i){
       var o=audioCtx.createOscillator(),g=audioCtx.createGain();
-      o.frequency.value=freq;o.type="sine";
-      var vol=(i===0?0.35:(i===1?0.15:0.07))*scale;
-      if(vol<0.0002)vol=0.0002;
+      o.type="sine";o.frequency.value=base*r;
+      var peak=amps[i];
+      var end=Math.max(0.6,dur*decays[i]);
       g.gain.setValueAtTime(0.0001,t);
-      g.gain.exponentialRampToValueAtTime(vol,t+0.02);
-      g.gain.exponentialRampToValueAtTime(0.0001,t+1.8);
-      o.connect(g);g.connect(audioCtx.destination);
-      o.start(t);o.stop(t+1.9);
+      g.gain.exponentialRampToValueAtTime(peak,t+0.008);
+      g.gain.exponentialRampToValueAtTime(0.0001,t+end);
+      o.connect(g);g.connect(comp);
+      o.start(t);o.stop(t+end+0.05);
     });
+    var lo=audioCtx.createOscillator(),lg=audioCtx.createGain();
+    lo.type="sine";lo.frequency.value=base/2;
+    lg.gain.setValueAtTime(0.0001,t);
+    lg.gain.exponentialRampToValueAtTime(0.6,t+0.01);
+    lg.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+    lo.connect(lg);lg.connect(comp);lo.start(t);lo.stop(t+dur+0.05);
   };
   tryRing();
+}
+function waitSpeechDone(cb){
+  var start=Date.now();
+  var check=function(){
+    var speaking=false;
+    try{speaking=!!(window.speechSynthesis&&(speechSynthesis.speaking||speechSynthesis.pending))}catch(e){}
+    if(!speaking||Date.now()-start>8000){cb();return}
+    setTimeout(check,100);
+  };
+  setTimeout(check,150);
 }
 function countLastThree(ms,state){
   var sec=Math.ceil(ms/1000);
@@ -342,7 +354,6 @@ function countLastThree(ms,state){
   }
 }
 function vibrate(){try{if(navigator.vibrate)navigator.vibrate([200,100,200])}catch(e){}}
-/* 螢幕保持喚醒 */
 var wakeLock=null;
 function requestWake(){
   try{
@@ -352,9 +363,6 @@ function requestWake(){
   }catch(e){}
 }
 function releaseWake(){try{if(wakeLock)wakeLock.release()}catch(e){}wakeLock=null}
-
-/* 計時狀態存起來：切背景被系統收掉、或關掉重開，回來照原來時刻接著跑；
-   如果離開期間已經到時，回來會敲鐘並提示，不會默默消失。 */
 var lastSaveAt=0;
 function saveRunState(force){
   var now=Date.now();
@@ -378,8 +386,6 @@ function saveRunState(force){
   }catch(e){}
 }
 function clearRunState(){try{localStorage.removeItem("timer-running")}catch(e){}}
-
-/* 提示頻率：低=只最後一分鐘；中=每十分鐘加最後一分鐘；高=每五分鐘加最後一分鐘。三種都有最後三秒倒數，結束只敲鐘一聲。 */
 var freqSettings={basic:"high",seq:"high"};
 try{
   var savedFreq=JSON.parse(localStorage.getItem("timer-freq")||"null");
@@ -394,16 +400,9 @@ function reminderText(mode,ms){var custom=promptText(mode,"middle");var remain=m
 function startText(mode,fallback){var custom=promptText(mode,"start");return custom?custom+"，"+fallback:fallback}
 function speakEndThenBell(mode){
   var custom=promptText(mode,"end");
-  if(!custom){
-    vibrate();
-    /* 最後一秒的倒數「一」可能還在唸，等它唸完再敲鐘，不要被語音蓋掉 */
-    var wait=0;
-    try{if(window.speechSynthesis&&speechSynthesis.speaking)wait=650}catch(e){}
-    setTimeout(bell,wait);
-    return;
-  }
-  speak(custom);vibrate();
-  setTimeout(function(){bell()},Math.min(6000,900+custom.length*260));
+  if(custom)speak(custom);
+  vibrate();
+  waitSpeechDone(function(){bell(mode)});
 }
 function thresholds(totalMs,mode){
   var out=[];
@@ -416,9 +415,7 @@ function pendingFor(totalMs,remainMs,mode){
   return thresholds(totalMs,mode).filter(function(t){return t<remainMs});
 }
 
-/* ===== 基礎定時 ===== */
 var basic={h:0,m:0,s:0,state:"idle",endAt:0,remainMs:0,totalMs:0,pending:[],counted:{}};
-/* 基礎定時每次打開都從零開始，不記住上次設定 */
 try{localStorage.removeItem("timer-basic")}catch(e){}
 function saveBasicChoice(){try{localStorage.removeItem("timer-basic")}catch(e){}}
 var lastBasicAriaMinute=-1;
@@ -432,6 +429,11 @@ function basicRemainText(){
   if(h>0)return "剩餘"+h+"小時"+m+"分鐘"+sec+"秒";
   if(m>0)return "剩餘"+m+"分鐘"+sec+"秒";
   return "剩餘"+sec+"秒";
+}
+function basicDurText(){
+  var totalSec=Math.round(basic.totalMs/1000);
+  var h=Math.floor(totalSec/3600),m=Math.floor(totalSec%3600/60),s=totalSec%60;
+  return (h?h+"小時":"")+(m?m+"分鐘":"")+(s?s+"秒":"");
 }
 function renderBasic(){
   var bh=$("basicHour"),bm=$("basicMin"),box=$("basicTimeDisplay");
@@ -486,10 +488,6 @@ function adjustBasic(which,dir){
   basic.totalMs=(basic.h*60+basic.m)*60000;basic.remainMs=basic.totalMs;
   renderBasic();
 }
-/* 準時檢查：不要只靠每五百毫秒輪詢，那樣到時最多晚半秒，背景被拖慢還會晚幾秒。
-   先算好下一個要出聲的時刻（提示、最後三秒、到時），用定時器對準那一刻叫醒檢查；
-   同時把同一時刻交給工作執行緒，背景時主畫面被拖慢也有另一路準時叫醒。
-   輪詢留著當備援，但結束時刻永遠照原本算好的絕對時刻，不因檢查晚到就往後推。 */
 var preciseTimer=null,lastWorkerWake=0,lastPreciseWake=0;
 function schedulePreciseTick(){
   var now=Date.now(),wake=Infinity;
@@ -522,7 +520,6 @@ function schedulePreciseTick(){
   preciseTimer=setTimeout(function(){
     preciseTimer=null;lastPreciseWake=0;basicTick();seqTick();schedulePreciseTick();
   },delay);
-  /* 同一個叫醒時刻不重複交給工作執行緒，避免輪詢一直重置它 */
   if(Math.abs(wake-lastWorkerWake)>50){
     lastWorkerWake=wake;
     try{if(typeof tickWorker!=="undefined"&&tickWorker)tickWorker.postMessage(delay)}catch(e){}
@@ -547,6 +544,7 @@ function finishBasic(){
 }
 $("basicStart").addEventListener("click",function(){
   unlockAudio();requestNotifyPermission();
+  var startSpeech=null;
   if(basic.state==="running"){
     basic.remainMs=Math.max(0,basic.endAt-Date.now());
     basic.state="paused";releaseWake();saveRunState(true);
@@ -560,11 +558,14 @@ $("basicStart").addEventListener("click",function(){
     }
     basic.endAt=Date.now()+basic.remainMs;
     basic.state="running";requestWake();saveRunState(true);
-    /* 開始和繼續只確認開始，不主動唸剩餘時間；
-       剩餘時間在畫面上，旁白滑到時間那一站自己唸得出來 */
-    speak(wasPaused?"繼續計時":startText("basic","開始計時"));
+    if(wasPaused)startSpeech="繼續計時";
+    else{
+      var dur=basicDurText(),cs=promptText("basic","start");
+      startSpeech=(cs?cs:"開始計時")+"，"+dur;
+    }
   }
   renderBasic();schedulePreciseTick();
+  if(startSpeech)speak(startSpeech);
 });
 $("basicReset").addEventListener("click",function(){
   basic.h=0;basic.m=0;basic.s=0;basic.totalMs=0;
@@ -573,8 +574,6 @@ $("basicReset").addEventListener("click",function(){
   try{if(window.speechSynthesis)speechSynthesis.cancel()}catch(e){}
   renderBasic();schedulePreciseTick();announce("已歸零，零小時零分鐘");
 });
-
-/* 撥桿共用：方向鍵與旁白上下滑 */
 function makeSlider(el,onAdjust){
   el.addEventListener("keydown",function(e){
     if(e.key==="ArrowUp"||e.key==="ArrowRight"){e.preventDefault();onAdjust(1)}
@@ -598,7 +597,6 @@ document.querySelectorAll(".quickBtn").forEach(function(btn){
   btn.addEventListener("click",function(){
     if(basic.state==="running"||basic.state==="paused")return;
     var mins=parseInt(btn.getAttribute("data-minutes"),10);
-    /* 快速按鈕往上堆疊：加在目前定時時間上，不取代 */
     var totalSec=(basic.state==="done"?0:Math.round(basic.totalMs/1000))+mins*60;
     if(totalSec>24*3600)totalSec=24*3600;
     basic.h=Math.floor(totalSec/3600);
@@ -611,7 +609,6 @@ document.querySelectorAll(".quickBtn").forEach(function(btn){
   });
 });
 
-/* ===== 連續定時 ===== */
 var groups=null;
 try{groups=JSON.parse(localStorage.getItem("timer-groups")||"null")}catch(e){}
 if(!groups||!groups.length){
@@ -624,12 +621,12 @@ if(!groups||!groups.length){
 function saveGroups(){try{localStorage.setItem("timer-groups",JSON.stringify(groups))}catch(e){}}
 var saveGroupsTimer=null;
 function saveGroupsSoon(){if(saveGroupsTimer)clearTimeout(saveGroupsTimer);saveGroupsTimer=setTimeout(function(){saveGroupsTimer=null;saveGroups()},400)}
-/* seq: 目前連續計時狀態 */
 var seq={state:"idle",groupIdx:-1,itemIdx:-1,endAt:0,remainMs:0,pending:[],targets:[],counted:{}};
 function targetTime(h,m,after){
-  var d=new Date(after);d.setHours(h,m,0,0);
-  if(d.getTime()<=after)d.setDate(d.getDate()+1);
-  return d.getTime();
+  var d=new Date(after+TPE);d.setUTCHours(h,m,0,0);
+  var t=d.getTime()-TPE;
+  if(t<=after)t+=86400000;
+  return t;
 }
 var editingGroup=-1;
 function focusGroupHead(gi,selector){
@@ -638,13 +635,13 @@ function focusGroupHead(gi,selector){
 }
 var groupsRendered=false,groupsDirty=false;
 function renderGroups(){
-  /* 連續定時畫面沒打開就不建那一整份清單，開啟和切換才不卡 */
   if($("panel-seq").hidden){groupsDirty=true;return}
+  var ae=document.activeElement,restoreKey=null;
+  if(ae&&ae.getAttribute)restoreKey=ae.getAttribute("data-key");
   groupsRendered=true;groupsDirty=false;
   var box=$("groups");box.innerHTML="";
   groups.forEach(function(g,gi){
     var wrap=document.createElement("div");wrap.className="group";
-    /* 名稱只顯示一次，整列用滿：點名稱本身展開或收合，編輯小按鈕才改名，不另外放展開按鈕 */
     var head=document.createElement("div");head.className="groupHead";
     if(editingGroup===gi){
       var input=document.createElement("input");
@@ -700,8 +697,6 @@ function renderGroups(){
       title.textContent="第"+(ii+1)+"個";
       item.appendChild(title);
       var pickers=document.createElement("div");pickers.className="pickers";
-      /* 開始後同一組時間直接倒數剩餘：分鐘大字，秒縮小放後面；
-         剩一小時以上顯示小時、分鐘、小秒，不滿一小時顯示分鐘、小秒。 */
       var segCfgs=[["h","點",23],["m","分",59]];
       if(isCurrent){
         var remSec=Math.ceil(seqRemainMs()/1000);
@@ -711,8 +706,6 @@ function renderGroups(){
       segCfgs.forEach(function(cfg,segIdx){
         var p=document.createElement("div");p.className="picker";p.tabIndex=0;
         if(isCurrent){
-          /* 計時中不用滑桿角色，旁白只停第一格聽剩餘時間，
-             其他格不進旁白順序，避免重複唸、跟著每秒唸。 */
           p.setAttribute("data-seq-current",segIdx);
           if(segIdx===segCfgs.length-1)p.className="picker small";
           if(segIdx===0){
@@ -736,7 +729,6 @@ function renderGroups(){
           if(seq.state==="running"&&seq.groupIdx===gi){announce("計時中，先結束再改時間");return}
           var max=cfg[0]==="h"?24:60;
           it[cfg[0]]=(it[cfg[0]]+d+max)%max;
-          /* 只改這一格，不整份重畫、不重設焦點，旁白快速上下滑才跟得上 */
           var numEl=p.querySelector(".num");if(numEl)numEl.textContent=pad(it[cfg[0]]||0);
           p.setAttribute("aria-valuenow",it[cfg[0]]);
           p.setAttribute("aria-valuetext",it[cfg[0]]+(cfg[0]==="h"?"點":"分"));
@@ -755,9 +747,11 @@ function renderGroups(){
       var startBtn=document.createElement("button");startBtn.type="button";startBtn.className="startBtn";
       startBtn.textContent=isCurrent?"結束":"開始";
       startBtn.setAttribute("aria-label","第"+(ii+1)+"個，"+startBtn.textContent);
+      startBtn.setAttribute("data-key","s"+gi+"-"+ii);
       startBtn.addEventListener("click",function(){toggleSeq(gi,ii)});
       var delBtn=document.createElement("button");delBtn.type="button";delBtn.textContent="刪除";
       delBtn.setAttribute("aria-label","刪除第"+(ii+1)+"個");
+      delBtn.setAttribute("data-key","d"+gi+"-"+ii);
       delBtn.addEventListener("click",function(){
         if(seq.groupIdx===gi&&seq.state!=="idle")stopSeq(false);
         g.items.splice(ii,1);saveGroups();renderGroups();
@@ -770,20 +764,14 @@ function renderGroups(){
     add.type="button";add.className="addBtn";add.textContent="加入定時器";
     add.setAttribute("aria-label","加入定時器");
     add.addEventListener("click",function(){
-      var now=new Date();
       var items=g.items,last=items[items.length-1];
       var h,m;
       if(!last){
-        h=now.getHours();m=0;
+        h=taipeiParts(Date.now()).h;m=0;
       }else if(items.length===1){
-        /* 只有一個，還沒有間隔可參考，先帶第一個加二十分鐘；
-           第二個確定之後，間隔就以第一個和第二個的差為準 */
         var t1=last.h*60+last.m+20;
         h=Math.floor(t1/60)%24;m=t1%60;
       }else{
-        /* 間隔照第一個和第二個的時間差（跨午夜照順時針算），
-           新的帶最後一個的時刻加間隔；中間手動改過後段也一樣，
-           間隔永遠只看第一個和第二個的差 */
         var gap=((items[1].h*60+items[1].m)-(items[0].h*60+items[0].m)+1440)%1440;
         if(gap===0)gap=20;
         var t2=last.h*60+last.m+gap;
@@ -797,22 +785,23 @@ function renderGroups(){
     box.appendChild(wrap);
   });
   renderSeqStatus();
+  if(restoreKey){
+    var back=box.querySelector('[data-key="'+restoreKey+'"]');
+    if(back)back.focus();
+  }
 }
 function seqRemainMs(){
-  /* 時刻制：剩餘時間永遠用目前時刻對到期時刻算，不用累積秒數推 */
   return seq.state==="running"?Math.max(0,seq.endAt-Date.now()):0;
 }
 function seqRemainText(){
   var totalSec=Math.max(0,Math.ceil(seqRemainMs()/1000));
   var h=Math.floor(totalSec/3600),m=Math.floor(totalSec%3600/60),sec=totalSec%60;
   if(h>0)return "剩餘"+h+"小時"+m+"分鐘"+sec+"秒";
-  if(m>0)return "剩餘"+m+"分鐘"+(sec?sec+"秒":"");
+  if(m>0)return "剩餘"+m+"分鐘"+sec+"秒";
   return "剩餘"+sec+"秒";
 }
-var lastSeqAriaMinute=-1;
 function renderSeqStatus(){
-  /* 目前定時器直接顯示剩餘時間，秒縮小在分鐘後面，不再另外寫一列狀態 */
-  if(seq.state==="idle"){lastSeqAriaMinute=-1;return}
+  if(seq.state==="idle")return;
   var totalSec=Math.max(0,Math.ceil(seqRemainMs()/1000));
   var h=Math.floor(totalSec/3600),m=Math.floor(totalSec%3600/60),sec=totalSec%60;
   var segs=document.querySelectorAll("[data-seq-current]");
@@ -823,17 +812,11 @@ function renderSeqStatus(){
     var part=parts[idx];if(!part)return;
     setText(p.querySelector(".num"),pad(part[0]));
     setText(p.querySelector(".unit"),part[1]);
-    /* 名稱只在分鐘改變時更新，旁白滑到才唸，不跟著每秒唸 */
-    if(idx===0&&h*60+m!==lastSeqAriaMinute){
-      lastSeqAriaMinute=h*60+m;
+    if(idx===0&&document.activeElement!==p){
       p.setAttribute("aria-label","第"+(seq.itemIdx+1)+"個，"+seqRemainText());
     }
   });
 }
-/* 一開始就把這一組全部指定時刻先算好存起來。
-   第一個到時切第二個，直接用先算好的第二個時刻，不用切換當下重新算，
-   所以切換檢查就算晚幾秒，第二個還是照原本指定時刻準時結束，誤差不累積。
-   這跟 iTimer 一樣：中間切換可以有一點誤差，但指定時刻不往後推。 */
 function buildSeqTargets(gi,ii,fromTime){
   var g=groups[gi],targets=[],prev=fromTime;
   for(var i=ii;i<g.items.length;i++){
@@ -856,8 +839,6 @@ function toggleSeq(gi,ii){
   unlockAudio();requestNotifyPermission();
   var isCurrent=seq.groupIdx===gi&&seq.itemIdx===ii&&seq.state!=="idle";
   if(isCurrent){
-    /* 連續定時是時刻制，沒有暫停：進行中按這顆鈕就是結束，
-       時刻不會因為離開或重開被順延 */
     stopSeq(true);
   }else{
     if(basic.state==="running"||basic.state==="paused"){
@@ -889,11 +870,6 @@ function seqTick(){
     saveRunState(false);
     renderSeqStatus();schedulePreciseTick();return;
   }
-  /* 到指定時刻：敲鐘一聲，馬上切下一列。
-     下一列用一開始預算好的指定時刻，不用現在時間重算，
-     切換檢查晚幾秒也不會把下一列結束往後推。
-     如果背景被凍住、醒來時下一列指定時刻也已經過了，
-     直接接著完成，不會把下一列推到明天；連續幾列都過了只敲一次鐘。 */
   var g=groups[seq.groupIdx];
   speakEndThenBell("seq");
   var preset=seq.targets,anchor=seq.endAt,next=seq.itemIdx+1;
@@ -916,42 +892,45 @@ function seqTick(){
   renderGroups();schedulePreciseTick();
 }
 
-
-/* 設定：使用說明在第一個，下面才是提示頻率。基礎與連續分開設定、分開記住。 */
 var currentTab="basic";
 var helpTexts={
   basic:[
+    "基礎定時顯示的是剩餘時間，從你設定的長度往下倒數。連續定時設定的是時鐘時間，到幾點幾分結束，兩個不一樣。",
     "時間本身就可以滑動調整。小時往上滑加一小時，往下滑減一小時，滑到底會繞回另一頭。",
-    "分鐘往上滑加一分鐘，往下滑減一分鐘，滑到底會繞回另一頭。開始計時後，同一組時間直接倒數剩餘時間，秒會縮小放在分鐘後面，滑到時間會唸剩餘幾分鐘。",
+    "分鐘往上滑加一分鐘，往下滑減一分鐘，滑到底會繞回另一頭。開始計時後，同一組時間直接倒數剩餘時間，秒會縮小放在分鐘後面，滑到時間會唸完整的剩餘小時、分鐘、秒。",
     "設定好時間，下面就是開始計時和重新計時。開始計時和暫停計時是同一個按鈕，兩個交換。暫停後再按開始計時，就接著倒數。",
     "開始計時下面是加15分鐘、加30分鐘、加1小時，按下去是往上堆疊。按兩次加15分鐘，就變30分鐘。",
     "重新計時會全部歸零。每次打開基礎定時，也都從零開始。",
     "點提示頻率才展開，勾選低、中、高其中一個就好。低，只在最後一分鐘提示。中，每十分鐘提示一次，再加最後一分鐘。高，每五分鐘提示一次，再加最後一分鐘。",
-    "三種頻率最後三秒都會倒數三、二、一。結束提示詞沒寫時，只敲鐘一聲。",
-    "點提示詞才展開。提示詞分開始、中間、結束三格，可以自己寫。開始時唸開始提示詞，中間依頻率唸中間提示詞加剩餘時間，結束唸結束提示詞再敲鐘。沒寫就照原本。寫完按試聽提示詞，可以先聽一次。",
+    "三種頻率最後三秒都會倒數三、二、一。結束提示詞沒寫時，倒數唸完後只敲鐘一聲，基礎定時的鐘聲比較長，約四秒。",
+    "開始計時時，沒寫開始提示詞，就唸開始計時加總時間，例如開始計時，15分鐘。有寫，就唸你寫的話加總時間，例如我們準備開始按摩，15分鐘。",
+    "點提示詞才展開。提示詞分開始、中間、結束三格，可以自己寫。開始時唸開始提示詞，中間依頻率唸中間提示詞加剩餘時間，結束唸結束提示詞，唸完再敲鐘。沒寫就照原本。寫完按試聽提示詞，可以先聽一次。",
     "點聲音才展開，基礎和連續共用一份。音訊迴避開著，提示出聲時會把其他正在播的聲音壓小，播完自動恢復；關掉，提示就照常播，不去壓別人的聲音。計時器音量調提示語音和鐘聲的大小，往上滑變大、往下滑變小，一次百分之十，會記住。",
+    "備份與還原在設定最下面，基礎和連續共用。按匯出設定，會產生一段文字，按複製就能貼到備忘錄存起來。換手機時，把文字貼進設定文字，按匯入，所有設定和連續定時的時刻就回來了。計時進行中不能匯入。",
     "加入主畫面後，沒網路也能打開使用。第一次載入和更新才需要網路。",
     "開始計時後切到別的畫面或把畫面鎖起來，結束時刻照原來算，不會往後推。計時器不會出現在鎖定畫面的播放器裡。只是切到背景或鎖起來太久，系統可能讓網頁先休息，提示會晚一點出聲，回到計時器畫面就會馬上補上，已經到時的會補敲鐘。第一次開始可能會問要不要允許通知，允許後在背景也會跳提示。",
     "同時播影片或其他播放軟體時，照聲音裡的音訊迴避設定處理：開著，提醒會把那邊暫時變小聲，播完恢復；關掉，就不影響那邊。計時器這邊不會停。",
-    "下面有三個選項，基礎定時、連續定時、設定。設定就在下面那一列，點了就進設定頁，設定頁不用返回，點下面其他選項就切過去。基礎和連續的設定在設定頁裡分開放，聲音是共用的。",
-    "在這一頁，兩根手指在螢幕上快速來回掃一個 Z 字，就會返回設定，跟按返回按鈕一樣。",
+    "下面有三個選項，基礎定時、連續定時、設定。設定就在下面那一列，點了就進設定頁，設定頁不用返回，點下面其他選項就切過去。基礎和連續的設定在設定頁裡分開放，聲音和備份是共用的。",
+    "在這一頁，兩根手指在螢幕上快速來回掃一個 Z 字，就會返回設定，跟按返回按鈕一樣，焦點會回到你剛才點的那一項。",
     "旁白要到第一個項目，用四指點一下螢幕最上方附近。要到最後一個項目，用四指點一下螢幕最下方附近，最後一個是下面的設定。兩指往左滑是離開群組，兩指往右滑是進入群組，不是到最後一個。電腦鍵盤按 Home 到第一個，按 End 到最後一個。"
   ],
   seq:[
+    "連續定時設定的是時鐘時間，到幾點幾分結束，用台北時間，不管手機設在哪個時區。基礎定時才是倒數一段時間。",
     "連續定時有公司一、公司二、公司三。點公司名稱就展開，再點一次就收合。名稱旁邊的編輯按鈕才改名字，改完按確定。",
     "展開後按加入定時器，就多一列。一排兩個，順序由左到右、由上到下。往右滑會聽到加入定時器，再加入就是下一個。加入的時候會自動帶一個建議時刻：間隔照第一個和第二個差幾分鐘來算，例如第一個一點、第二個一點二十分，差二十分鐘，加入第三個就自動帶一點四十分，第四個帶二點。就算中間有哪一個被你改過，間隔還是照第一個和第二個的差，新的時刻是最後一個加上那個間隔。只有一個的時候還沒有間隔，加入第二個先帶第一個加二十分鐘。帶入的時刻一樣可以用上下滑自己改，不會鎖死。",
     "每一列設定的是實際時刻，不是倒數。點往上滑加一小時，往下滑減一小時，零再往下滑會變二十三。分往上滑加一分鐘，往下滑減一分鐘，五十九再往上滑會變零。",
-    "點第一個的開始，就依序跑到每個設定的時刻。開始後同一顆按鈕變成結束，按下去就停，旁邊是刪除。連續定時是照時刻跑的，沒有暫停。",
-    "開始後，目前那一列直接顯示剩餘時間，秒縮小放在分鐘後面，滑到它會唸剩餘幾分鐘，不會再唸原本設定的時刻。",
+    "點第一個的開始，就依序跑到每個設定的時刻。例如現在兩點四十五分，第一個設定三點，按開始就倒數十五分鐘。開始後同一顆按鈕變成結束，按下去就停，焦點還在同一顆按鈕上，旁邊是刪除。連續定時是照時刻跑的，沒有暫停。",
+    "開始後，目前那一列直接顯示剩餘時間，秒縮小放在分鐘後面，滑到它會唸完整的剩餘時間，一小時以上唸小時、分鐘、秒，不滿一小時唸分鐘、秒，不會再唸原本設定的時刻。",
     "點提示頻率才展開，勾選低、中、高其中一個就好。低，只在最後一分鐘提示。中，每十分鐘提示一次，再加最後一分鐘。高，每五分鐘提示一次，再加最後一分鐘。",
-    "每一列最後三秒都會倒數三、二、一，到時刻唸結束提示詞再敲鐘，沒寫只敲鐘，然後自己跑下一列。全部指定時刻一開始就先算好，第一個到時馬上切第二個，第二個照原本指定時刻準時結束，不會因為切換慢幾秒就往後推。",
-    "點提示詞才展開。提示詞分開始、中間、結束三格，可以自己寫。開始時唸開始提示詞，中間依頻率唸中間提示詞加剩餘時間，結束唸結束提示詞再敲鐘。沒寫就照原本。寫完按試聽提示詞，可以先聽一次。",
+    "每一列最後三秒都會倒數三、二、一，到時刻唸結束提示詞再敲鐘，沒寫只敲鐘，鐘聲約兩秒，然後自己跑下一列。全部指定時刻一開始就先算好，第一個到時馬上切第二個，第二個照原本指定時刻準時結束，不會因為切換慢幾秒就往後推。",
+    "點提示詞才展開。提示詞分開始、中間、結束三格，可以自己寫。開始時唸開始提示詞，中間依頻率唸中間提示詞加剩餘時間，結束唸結束提示詞，唸完再敲鐘。沒寫就照原本。寫完按試聽提示詞，可以先聽一次。",
     "點聲音才展開，基礎和連續共用一份。音訊迴避開著，每一列提示出聲時會把其他正在播的聲音壓小，播完自動恢復；關掉，提示就照常播，不去壓別人的聲音。計時器音量調提示語音和鐘聲的大小，往上滑變大、往下滑變小，一次百分之十，會記住。",
+    "備份與還原在設定最下面，基礎和連續共用。按匯出設定，會產生一段文字，按複製就能貼到備忘錄存起來。換手機時，把文字貼進設定文字，按匯入，所有設定和連續定時的時刻就回來了。計時進行中不能匯入。",
     "加入主畫面後，沒網路也能打開使用。第一次載入和更新才需要網路。",
     "已經過的時刻會排到明天。連續定時沒有暫停，每一列就照一開始算好的時刻結束，離開再回來也照目前時刻看進行到哪一列，不會順延。",
     "開始後切到別的畫面或把畫面鎖起來，每一列照原來算好的時刻結束，不會往後推。計時器不會出現在鎖定畫面的播放器裡。只是切到背景或鎖起來太久，系統可能讓網頁先休息，提示會晚一點出聲，回到計時器畫面就會馬上補上，該切的下一列會照時刻切。第一次開始可能會問要不要允許通知，允許後在背景也會跳提示。",
-    "下面有三個選項，基礎定時、連續定時、設定。設定就在下面那一列，點了就進設定頁，設定頁不用返回，點下面其他選項就切過去。基礎和連續的設定在設定頁裡分開放，聲音是共用的。",
-    "在這一頁，兩根手指在螢幕上快速來回掃一個 Z 字，就會返回設定，跟按返回按鈕一樣。改公司名稱時掃 Z，會取消改名，回到名稱那一列。",
+    "下面有三個選項，基礎定時、連續定時、設定。設定就在下面那一列，點了就進設定頁，設定頁不用返回，點下面其他選項就切過去。基礎和連續的設定在設定頁裡分開放，聲音和備份是共用的。",
+    "在這一頁，兩根手指在螢幕上快速來回掃一個 Z 字，就會返回設定，跟按返回按鈕一樣，焦點會回到你剛才點的那一項。改公司名稱時掃 Z，會取消改名，回到名稱那一列。",
     "旁白要到第一個項目，用四指點一下螢幕最上方附近。要到最後一個項目，用四指點一下螢幕最下方附近，最後一個是下面的設定。兩指往左滑是離開群組，兩指往右滑是進入群組，不是到最後一個。電腦鍵盤按 Home 到第一個，按 End 到最後一個。"
   ]
 };
@@ -974,7 +953,6 @@ function renderSettingsSection(mode){
     b.appendChild(mark);b.appendChild(label);
     b.addEventListener("click",function(){
       freqSettings[mode]=opt[0];saveFreq();
-      /* 計時中改頻率，馬上照新頻率排後面的提示 */
       if(mode==="basic"&&basic.state==="running")
         basic.pending=pendingFor(basic.totalMs,Math.max(0,basic.endAt-Date.now()),opt[0]);
       if(mode==="seq"&&seq.state==="running")
@@ -994,7 +972,6 @@ function renderSettingsSection(mode){
   $("promptMiddle-"+mode).value=promptSettings[mode].middle||"";
   $("promptEnd-"+mode).value=promptSettings[mode].end||"";
 }
-/* 設定頁：基礎與連續分開兩區、各自記住，聲音一區共用。進設定頁時全部先收合。 */
 function renderSettings(){
   ["basic","seq"].forEach(function(mode){
     $("freqSettings-"+mode).hidden=true;$("freqToggle-"+mode).setAttribute("aria-expanded","false");
@@ -1002,9 +979,9 @@ function renderSettings(){
     renderSettingsSection(mode);
   });
   $("audioSettings").hidden=true;$("audioToggle").setAttribute("aria-expanded","false");
+  $("backupSettings").hidden=true;$("backupToggle").setAttribute("aria-expanded","false");
   renderAudioSettings();
 }
-/* 聲音互動：基礎和連續共用，不分模式各存一份 */
 function renderAudioSettings(){
   var on=audioSettings.duck,b=$("duckToggle");
   b.setAttribute("aria-pressed",on?"true":"false");
@@ -1047,6 +1024,11 @@ $("audioToggle").addEventListener("click",function(){
   this.setAttribute("aria-expanded",open?"false":"true");
   $("audioSettings").hidden=open;
 });
+$("backupToggle").addEventListener("click",function(){
+  var open=this.getAttribute("aria-expanded")==="true";
+  this.setAttribute("aria-expanded",open?"false":"true");
+  $("backupSettings").hidden=open;
+});
 $("duckToggle").addEventListener("click",function(){
   audioSettings.duck=!audioSettings.duck;saveAudioSettings();
   mixAudioSession();renderAudioSettings();
@@ -1057,10 +1039,68 @@ makeSlider($("volSlider"),function(d){
   if(v===audioSettings.vol)return;
   audioSettings.vol=v;saveAudioSettings();renderAudioSettings();
 });
-/* 旁白兩指掃 Z 返回：網頁收不到這個手勢本身，系統是把它當成瀏覽器上一頁。
-   所以每一層進去時先記一筆歷史，掃 Z 或按上一頁就退回上一層，
-   跟按返回按鈕一樣，焦點也回到原來那一項。
-   用按鈕離開時，把那一筆歷史一起退掉，之後掃 Z 才不會退到空層。 */
+function exportSettings(){
+  var data={app:"timer",v:1,audio:audioSettings,freq:freqSettings,prompt:promptSettings,groups:groups};
+  $("backupText").value=JSON.stringify(data);
+  announce("已匯出，文字在下面的設定文字裡，可以按複製");
+}
+$("exportBtn").addEventListener("click",exportSettings);
+$("copyBtn").addEventListener("click",function(){
+  var ta=$("backupText");
+  if(!ta.value){announce("還沒有文字，先按匯出設定");return}
+  var done=function(ok){announce(ok?"已複製":"複製失敗，請在文字框內全選再複製")};
+  try{
+    if(navigator.clipboard&&navigator.clipboard.writeText){
+      navigator.clipboard.writeText(ta.value).then(function(){done(true)},function(){fallbackCopy()});
+      return;
+    }
+  }catch(e){}
+  fallbackCopy();
+  function fallbackCopy(){
+    var ok=false;
+    try{ta.focus();ta.select();ta.setSelectionRange(0,ta.value.length);ok=document.execCommand("copy")}catch(e){}
+    done(ok);
+  }
+});
+function clampInt(v,lo,hi,def){v=Math.round(Number(v));return isFinite(v)?Math.min(hi,Math.max(lo,v)):def}
+$("importBtn").addEventListener("click",function(){
+  if(timerActive()){announce("計時中，先結束再匯入");return}
+  var raw=$("backupText").value.trim();
+  if(!raw){announce("匯入失敗，還沒貼上文字");return}
+  var d;
+  try{d=JSON.parse(raw)}catch(e){announce("匯入失敗，文字格式不對");return}
+  if(!d||d.app!=="timer"||!Array.isArray(d.groups)||!d.groups.length){announce("匯入失敗，這不是計時器的設定文字");return}
+  var newGroups=d.groups.slice(0,20).map(function(g){
+    var items=Array.isArray(g&&g.items)?g.items.slice(0,60):[];
+    return {
+      name:String((g&&g.name)||"未命名").slice(0,40),
+      open:!!(g&&g.open),
+      items:items.map(function(it){return {h:clampInt(it&&it.h,0,23,0),m:clampInt(it&&it.m,0,59,0)}})
+    };
+  });
+  var okFreq=function(v,def){return v==="low"||v==="mid"||v==="high"?v:def};
+  if(d.audio){
+    audioSettings.duck=d.audio.duck!==false;
+    audioSettings.vol=clampInt(d.audio.vol,0,100,100);
+  }
+  if(d.freq){
+    freqSettings.basic=okFreq(d.freq.basic,"high");
+    freqSettings.seq=okFreq(d.freq.seq,"high");
+  }
+  if(d.prompt){
+    ["basic","seq"].forEach(function(mode){
+      var v=d.prompt[mode]||{};
+      ["start","middle","end"].forEach(function(k){
+        promptSettings[mode][k]=typeof v[k]==="string"?v[k].slice(0,200):"";
+      });
+    });
+  }
+  groups=newGroups;editingGroup=-1;
+  saveAudioSettings();saveFreq();savePrompt();saveGroups();
+  mixAudioSession();groupsDirty=true;
+  renderSettings();
+  announce("匯入成功，設定已還原");
+});
 var navStack=[],suppressPops=0;
 function pushLayer(name){
   navStack.push(name);
@@ -1081,13 +1121,8 @@ window.addEventListener("popstate",function(){
   if(layer==="manual")closeManualUI();
   else if(layer==="edit")cancelEditUI();
 });
-/* 第一項與最後一項：旁白四指點螢幕最上方到第一項、點最下方到最後一項，
-   這是系統手勢，網頁收不到，所以頁面本身不能把最後一項包進群組裡，
-   不然旁白到最後會停在群組外面，進不去最後那一顆。
-   上面的分頁、提示頻率都改成一般按鈕，不再用分頁群組和單選群組包住。
-   電腦鍵盤另外支援 Home 到第一項、End 到最後一項。 */
 function visibleFocusables(){
-  var els=document.querySelectorAll('button:not([disabled]),input,[tabindex="0"]');
+  var els=document.querySelectorAll('button:not([disabled]),input,textarea,[tabindex="0"]');
   var out=[];
   els.forEach(function(el){
     if(el.closest("[hidden]"))return;
@@ -1114,8 +1149,6 @@ document.addEventListener("keydown",function(e){
   if(!$("panel-manual").hidden)closeManual();
   else if(editingGroup>=0){consumeLayer("edit");cancelEditUI()}
 });
-/* 使用說明是從設定再進一層的頁面：左上角返回是第一個項目，
-   按返回或掃 Z 回設定頁，焦點回到原來點的那一項。 */
 var manualMode="basic",manualReturnFocus=null;
 function renderManual(){
   $("manualTitle").textContent=manualMode==="basic"?"基礎定時使用說明":"連續定時使用說明";
@@ -1142,9 +1175,6 @@ function closeManual(){
   closeManualUI();
 }
 $("manualBack").addEventListener("click",closeManual);
-
-/* 分頁切換：三個分頁常駐，設定也是分頁之一，頁面右上角不再放設定鈕。
-   點進哪一頁，焦點直接落到那一頁第一個要設定的地方，不先停在其他按鈕。 */
 function focusFirstIn(panel){
   var list=visibleFocusables();
   for(var i=0;i<list.length;i++){if(panel.contains(list[i])){list[i].focus();return}}
@@ -1176,17 +1206,14 @@ function showTab(which){
 $("tab-basic").addEventListener("click",function(){showTab("basic")});
 $("tab-seq").addEventListener("click",function(){showTab("seq")});
 $("tab-settings").addEventListener("click",function(){showTab("settings")});
-
-/* 現在時間與主迴圈 */
 var lastNowMinute=-1;
 function renderNow(){
-  var d=new Date();
-  var key=d.getHours()*60+d.getMinutes();
+  var p=taipeiParts(Date.now());
+  var key=p.h*60+p.m;
   if(key===lastNowMinute)return;
   lastNowMinute=key;
-  $("nowText").textContent="現在"+d.getHours()+"點"+pad(d.getMinutes())+"分";
+  $("nowText").textContent="現在"+p.h+"點"+pad(p.m)+"分";
 }
-/* 回來接著跑：還原離開前正在跑或暫停的計時 */
 (function restoreRunState(){
   var data=null;
   try{data=JSON.parse(localStorage.getItem("timer-running")||"null")}catch(e){}
@@ -1210,9 +1237,6 @@ function renderNow(){
     seq.pending=data.pending||[];seq.counted=data.counted||{};
     groups[data.groupIdx].open=true;
     if(data.state==="paused"){
-      /* 舊版存下來的暫停狀態：連續定時改成時刻制、沒有暫停了。
-         用當時剩下的時間從現在重新起跑這一列，
-         後面各列照設定時刻從這一列的到期時刻接著算，不順延、不累積秒數 */
       var anchor=Date.now()+(data.remainMs||0);
       seq.state="running";seq.endAt=anchor;
       seq.remainMs=data.remainMs||0;
@@ -1234,8 +1258,6 @@ function renderNow(){
 renderNow();renderBasic();
 if(timerRunning())requestWake()
 setInterval(function(){renderNow();if(timerRunning()){basicTick();seqTick()}},1000);
-/* 背景時主計時器容易被系統拖慢，多一路工作執行緒對準下一個出聲時刻叫醒檢查。
-   主程式把距離下一個提示或到時還有幾毫秒交給它，它到時才回報，不再每五百毫秒亂叫。 */
 var tickWorker=null;
 try{
   tickWorker=new Worker(URL.createObjectURL(new Blob(
@@ -1256,9 +1278,6 @@ document.addEventListener("visibilitychange",function(){
   }
 });
 window.addEventListener("pagehide",function(){saveRunState(true);if(saveGroupsTimer){clearTimeout(saveGroupsTimer);saveGroupsTimer=null;saveGroups()}});
-
-/* 自動更新：開啟和回前景時查，但延後到畫面先能操作、且一分鐘內不重複查，
-   不要一打開就跟旁白搶主執行緒和網路。 */
 var updateTried=false,lastUpdateCheck=0;
 function checkUpdate() {
   if(updateTried)return;
@@ -1293,7 +1312,6 @@ setInterval(checkUpdate,60000);
 if("serviceWorker" in navigator){
   deferIdle(function(){navigator.serviceWorker.register("sw.js").catch(function(){})});
 }
-/* 一打開就是基礎定時，焦點直接落在小時，跟點進基礎定時一樣 */
 setTimeout(function(){if(currentTab==="basic"&&$("panel-manual").hidden)focusFirstIn($("panel-basic"))},60);
 window.__timerTest={thresholds:thresholds,targetTime:targetTime,fmtRemain:fmtRemain,promptSettings:promptSettings,reminderText:reminderText,startText:startText,promptText:promptText};
 </script>
