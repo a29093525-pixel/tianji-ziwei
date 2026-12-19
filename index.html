@@ -188,7 +188,7 @@ input[type=range]{width:100%;height:44px;padding:0;border:0;background:transpare
 
 <script>
 "use strict";
-var APP_VERSION="202612191320";
+var APP_VERSION="202612191335";
 var $=function(id){return document.getElementById(id)};
 var live=$("live");
 var announceTimer=null;
@@ -285,7 +285,7 @@ function speak(text){
     speechSynthesis.speak(u);
   }catch(e){}
 }
-var BELL_BASE=262,BELL_R=[0.5,1,2,2.74,3.76,5.43],BELL_A=[0.55,1,0.62,0.45,0.3,0.18],BELL_D=[1.6,1.3,0.9,0.65,0.45,0.3];
+var BELL_BASE=392,BELL_R=[0.5,1,2,2.76,4.07,5.4,6.79],BELL_A=[0.5,1,0.72,0.52,0.4,0.27,0.16],BELL_D=[1.5,1.25,0.9,0.65,0.45,0.32,0.24];
 var bellUrls={};
 function bellWav(dur){
   if(bellUrls[dur])return bellUrls[dur];
@@ -330,18 +330,16 @@ function primeBellElement(){
 function bellViaContext(dur,scale){
   try{
     var t=audioCtx.currentTime+0.03;
-    var comp=audioCtx.createDynamicsCompressor();
-    comp.threshold.value=-6;comp.knee.value=10;comp.ratio.value=4;
     var master=audioCtx.createGain();master.gain.value=Math.max(0.0002,scale);
-    comp.connect(master);master.connect(audioCtx.destination);
+    master.connect(audioCtx.destination);
     for(var i=0;i<BELL_R.length;i++){
       var o=audioCtx.createOscillator(),g=audioCtx.createGain();
       o.type="sine";o.frequency.value=BELL_BASE*BELL_R[i];
       var end=Math.max(0.6,dur*BELL_D[i]);
       g.gain.setValueAtTime(0.0001,t);
-      g.gain.exponentialRampToValueAtTime(BELL_A[i]*1.1,t+0.004);
+      g.gain.exponentialRampToValueAtTime(BELL_A[i]*0.95,t+0.003);
       g.gain.exponentialRampToValueAtTime(0.0001,t+end);
-      o.connect(g);g.connect(comp);o.start(t);o.stop(t+end+0.05);
+      o.connect(g);g.connect(master);o.start(t);o.stop(t+end+0.05);
     }
     return true;
   }catch(e){return false}
@@ -627,7 +625,6 @@ function makeSlider(el,onAdjust){
 $("basicTimeDisplay").addEventListener("focus",function(){
   if(basic.state!=="idle")this.setAttribute("aria-label",basicRemainText());
 });
-$("basicTimeDisplay").addEventListener("click",function(){if(basic.state!=="idle")speak(basicRemainText())});
 makeSlider($("basicHour"),function(d){adjustBasic("h",d)});
 makeSlider($("basicMin"),function(d){adjustBasic("m",d)});
 document.querySelectorAll(".quickBtn").forEach(function(btn){
@@ -738,7 +735,6 @@ function renderGroups(){
         pickers.tabIndex=0;pickers.setAttribute("role","timer");pickers.setAttribute("data-seq-box","1");
         pickers.setAttribute("aria-label","第"+(ii+1)+"個，"+seqRemainText());
         pickers.addEventListener("focus",function(){pickers.setAttribute("aria-label","第"+(ii+1)+"個，"+seqRemainText())});
-        pickers.addEventListener("click",function(){speak(seqRemainText())});
       }
       var segCfgs=[["h","點",23],["m","分",59]];
       if(isCurrent){
@@ -930,35 +926,17 @@ var currentTab="basic";
 var helpTexts={
   basic:[
     "基礎定時是倒數一段時間。連續定時是到幾點幾分，兩個不同。",
-    "小時、分鐘用上下滑調整，滑到底會繞回。",
-    "開始後顯示剩餘時間。點兩下時間，語音唸一次剩餘時間。",
-    "開始和暫停是同一顆鈕。暫停後再按就繼續。",
-    "加十五分、加三十分、加一小時是往上加，可以重複按。",
-    "重新計時全部歸零。每次打開都從零開始。",
-    "提示頻率在設定裡選。低，最後一分鐘。中，每十分鐘。高，每五分鐘。",
-    "最後三秒倒數三、二、一。結束只敲鐘一聲。",
-    "提示詞分開始、中間、結束三格，可自己寫，沒寫用原本的。有試聽。",
-    "音訊迴避和音量在設定最後一區調，基礎和連續共用。",
-    "備份按匯出產生文字，複製存起來。換手機貼上按匯入就還原。計時中不能匯入。",
-    "切到別的畫面或鎖起來，時間照算，不會往後推。回來打開，已經到時的會補敲鐘。",
-    "下面三個選項，基礎定時、連續定時、設定。",
-    "四指點最上方到第一個項目，點最下方到最後一個。電腦按 Home 和 End。"
+    "提示頻率，低，最後一分鐘才提示。中，每十分鐘提示一次，再加最後一分鐘。高，每五分鐘提示一次，再加最後一分鐘。",
+    "提示詞分開始、中間、結束三格，可自己寫，沒寫用原本的。",
+    "切到別的畫面或鎖起來，時間照算。回來打開，已經到時的會補敲鐘。",
+    "備份在設定最後一區。匯出產生文字存起來，換手機貼上按匯入就還原。"
   ],
   seq:[
-    "連續定時照台北時間，到幾點幾分結束。",
-    "公司一、公司二、公司三。點名稱展開收合，編輯鈕改名。",
-    "加入定時器多一列，一排兩個。間隔照第一個和第二個的差自動帶入，可以自己改。",
-    "每一列是實際時刻，用上下滑調時和分。",
-    "按開始依序跑到各時刻。進行中按鈕變結束，沒有暫停。",
-    "進行中那一列顯示剩餘時間。點兩下時間，語音唸一次剩餘時間。",
-    "提示頻率在設定裡選。低，最後一分鐘。中，每十分鐘。高，每五分鐘。",
-    "每一列到時敲鐘一聲，自動接下一列，時刻不順延。",
-    "提示詞分開始、中間、結束三格，可自己寫，沒寫用原本的。有試聽。",
-    "音訊迴避和音量在設定最後一區調，基礎和連續共用。",
-    "備份按匯出產生文字，複製存起來。換手機貼上按匯入就還原。計時中不能匯入。",
-    "已經過的時刻排到明天。切到別的畫面或鎖起來，照時刻跑，回來照進度接上。",
-    "下面三個選項，基礎定時、連續定時、設定。",
-    "四指點最上方到第一個項目，點最下方到最後一個。電腦按 Home 和 End。"
+    "連續定時照台北時間，到幾點幾分結束。已經過的時刻排到明天。",
+    "加入第三個以後的定時器，會照第一個和第二個的時間差自動往後帶入，不用一個一個調。",
+    "提示頻率，低，最後一分鐘才提示。中，每十分鐘提示一次，再加最後一分鐘。高，每五分鐘提示一次，再加最後一分鐘。",
+    "每一列到時敲鐘一聲，自動接下一列。連續定時沒有暫停，進行中按鈕是結束。",
+    "備份在設定最後一區。匯出產生文字存起來，換手機貼上按匯入就還原。"
   ]
 };
 var freqOptions=[
