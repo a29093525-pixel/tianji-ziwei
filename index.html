@@ -201,7 +201,7 @@ input[type=range]{width:100%;height:44px;padding:0;border:0;background:transpare
 
 <script>
 "use strict";
-var APP_VERSION="202612191904";
+var APP_VERSION="202612192009";
 var $=function(id){return document.getElementById(id)};
 var live=$("live");
 var announceTimer=null;
@@ -299,10 +299,10 @@ function speak(text){
     speechSynthesis.speak(u);
   }catch(e){}
 }
-var BELL_F0=440;
-var BELL_P=[[0.5,0.6,3.2],[1,1,3],[1.19,0.5,1.8],[1.5,0.35,1.4],[2,0.6,2.2],[2.74,0.25,0.9],[3.36,0.18,0.6],[4.2,0.1,0.4]];
-function bellStrikes(mode){return mode==="seq"?[0]:[0,1.2,2.4]}
-function bellLen(mode){return mode==="seq"?3.4:5.8}
+var BELL_F0=740;
+var BELL_P=[[0.5,0.3,2.2],[1,1,1.7],[1.19,0.55,1],[1.5,0.38,0.85],[2,0.8,1.3],[2.74,0.34,0.55],[3.36,0.28,0.42],[4.07,0.2,0.32],[5.43,0.11,0.2]];
+function bellStrikes(mode){return [0]}
+function bellLen(mode){return 4.5}
 var bellUrl={};
 function bellWavUrl(mode){
   if(bellUrl[mode])return bellUrl[mode];
@@ -318,7 +318,7 @@ function bellWavUrl(mode){
       var t=i/sr,x=0;
       for(var k=0;k<BELL_P.length;k++){
         var dec=BELL_P[k][2];
-        if(t<dec*3)x+=BELL_P[k][1]*Math.exp(-t*4.5/dec)*Math.sin(2*Math.PI*BELL_F0*BELL_P[k][0]*t);
+        if(t<dec*6)x+=BELL_P[k][1]*Math.exp(-t/dec)*Math.sin(2*Math.PI*BELL_F0*BELL_P[k][0]*t);
       }
       x*=Math.min(1,t/0.002);
       samples[off+i]+=x;
@@ -333,8 +333,10 @@ function bellWavUrl(mode){
     proc[i]=y;var ay=Math.abs(y);if(ay>outPeak)outPeak=ay;
   }
   var norm=outPeak>0?0.98/outPeak:1;
+  var fadeN=Math.floor(sr*0.3);
   for(var i=0;i<n;i++){
-    var y=Math.max(-1,Math.min(1,proc[i]*norm));
+    var fade=i>n-fadeN?(n-i)/fadeN:1;
+    var y=Math.max(-1,Math.min(1,proc[i]*norm*fade));
     v.setInt16(44+i*2,y*32767,true);
   }
   bellUrl[mode]=URL.createObjectURL(new Blob([buf],{type:"audio/wav"}));
@@ -356,7 +358,7 @@ function ensureMediaEl(){
   mediaEl=new Audio();
   mediaEl.preload="auto";
   mediaEl.addEventListener("ended",function(){
-    if(bellRinging){bellRinging=false;if(bellStopTimer){clearTimeout(bellStopTimer);bellStopTimer=null}hideBellStop()}
+    if(bellRinging){bellRinging=false;if(bellStopTimer){clearTimeout(bellStopTimer);bellStopTimer=null}hideBellStop();fireBellEndHook()}
   });
   return mediaEl;
 }
@@ -395,17 +397,18 @@ function bellViaContext(scale,mode){
       for(var i=0;i<BELL_P.length;i++){
         var o=audioCtx.createOscillator(),g=audioCtx.createGain();
         o.type="sine";o.frequency.value=BELL_F0*BELL_P[i][0];
-        var end=BELL_P[i][2]*1.6;
+        var tau=BELL_P[i][2],end=Math.min(tau*6+0.1,4.8);
         g.gain.setValueAtTime(0.0001,st);
         g.gain.exponentialRampToValueAtTime(BELL_P[i][1]*0.9,st+0.002);
-        g.gain.exponentialRampToValueAtTime(0.0001,st+end);
-        o.connect(g);g.connect(master);o.start(st);o.stop(st+end+0.05);
+        g.gain.setTargetAtTime(0,st+0.002,tau);
+        o.connect(g);g.connect(master);o.start(st);o.stop(st+end);
       }
     }
     return true;
   }catch(e){return false}
 }
-var bellRinging=false,bellStopTimer=null;
+var bellRinging=false,bellStopTimer=null,bellEndHook=null;
+function fireBellEndHook(){var cb=bellEndHook;bellEndHook=null;if(cb)cb()}
 function showBellStop(){var b=$("bellStop");if(b)b.hidden=false}
 function hideBellStop(){var b=$("bellStop");if(b)b.hidden=true}
 function stopBell(){
@@ -414,16 +417,18 @@ function stopBell(){
   try{if(mediaEl){mediaEl.pause();try{mediaEl.currentTime=0}catch(e){}}}catch(e){}
   try{if(bellCtxMaster){bellCtxMaster.disconnect();bellCtxMaster=null}}catch(e){}
   hideBellStop();
+  fireBellEndHook();
 }
-function bell(mode){
+function bell(mode,onDone){
   mixAudioSession();
   try{if(navigator.audioSession)navigator.audioSession.type="playback"}catch(e){}
   notifyBackground("時間到");
   resumeCtxIfInterrupted();
   var scale=audioSettings.vol/100;
   stopBell();
+  bellEndHook=onDone||null;
   bellRinging=true;showBellStop();
-  bellStopTimer=setTimeout(function(){bellRinging=false;bellStopTimer=null;hideBellStop()},(bellLen(mode)+0.6)*1000);
+  bellStopTimer=setTimeout(function(){bellRinging=false;bellStopTimer=null;hideBellStop();fireBellEndHook()},(bellLen(mode)+0.6)*1000);
   function viaContext(){
     if(!bellRinging)return;
     var tries=0;
@@ -508,11 +513,11 @@ function savePrompt(){try{localStorage.setItem("timer-prompt",JSON.stringify(pro
 function promptText(mode,kind){return ((promptSettings[mode]||{})[kind]||"").trim()}
 function reminderText(mode,ms){var custom=promptText(mode,"middle");var remain=ms===60000?"剩餘一分鐘":speakText(ms);return custom?custom+"，"+remain:remain}
 function startText(mode,fallback){var custom=promptText(mode,"start");return custom?custom+"，"+fallback:fallback}
-function speakEndThenBell(mode){
+function speakEndThenBell(mode,onDone){
   var custom=promptText(mode,"end");
   if(custom)speak(custom);
   vibrate();
-  waitSpeechDone(function(){setTimeout(function(){bell(mode)},300)},custom?8000:1200);
+  waitSpeechDone(function(){setTimeout(function(){bell(mode,onDone)},800)},custom?8000:1200);
 }
 function thresholds(totalMs,mode){
   var out=[];
@@ -647,9 +652,14 @@ function basicTick(){
   saveRunState(false);
   renderBasic();schedulePreciseTick();
 }
+function resetBasicAfterBell(){
+  if(basic.state!=="done")return;
+  basic.state="idle";basic.remainMs=basic.totalMs;basic.pending=[];basic.counted={};
+  renderBasic();schedulePreciseTick();
+}
 function finishBasic(){
   basic.state="done";basic.remainMs=0;releaseWake();clearRunState();
-  speakEndThenBell("basic");
+  speakEndThenBell("basic",resetBasicAfterBell);
   renderBasic();schedulePreciseTick();
 }
 $("basicStart").addEventListener("click",function(){
@@ -1035,7 +1045,7 @@ var currentTab="basic";
 var helpTexts={
   basic:[
     "基礎定時是倒數一段時間。",
-    "時間到會撞鐘三聲。"
+    "時間到會撞鐘一聲，響完自動回到設定的時間。"
   ],
   seq:[
     "連續定時照台北時間，到幾點幾分結束，過了排明天。",
@@ -1328,7 +1338,7 @@ function renderNow(){
       basic.pending=pendingFor(basic.totalMs,basic.remainMs,freqSettings.basic);
     }else{
       basic.state="done";basic.remainMs=0;clearRunState();
-      setTimeout(function(){speakEndThenBell("basic");notifyBackground("時間到");renderBasic()},600);
+      setTimeout(function(){speakEndThenBell("basic",resetBasicAfterBell);notifyBackground("時間到");renderBasic()},600);
     }
   }else if(data.kind==="seq"&&groups[data.groupIdx]&&groups[data.groupIdx].items[data.itemIdx]){
     seq.groupIdx=data.groupIdx;seq.itemIdx=data.itemIdx;
