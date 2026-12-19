@@ -15,7 +15,7 @@
 *{box-sizing:border-box}
 html,body{margin:0;padding:0;background:#000;color:#fff;font-family:-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif}
 body{min-height:100dvh;display:flex;flex-direction:column}
-.page{flex:1;width:100%;max-width:900px;margin:0 auto;padding:8px 12px 160px}
+.page{flex:1;width:100%;max-width:900px;margin:0 auto;padding:8px 12px 84px}
 .now{font-size:18px;color:#ddd;margin:0 0 10px}
 h2{font-size:22px;margin:0 0 14px}
 button,input,textarea{font:inherit;color:#fff;background:#1c1c1e;border:1px solid #555;border-radius:999px}
@@ -67,8 +67,14 @@ button:disabled{opacity:.45;cursor:default}
 .itemBtns button{flex:1;font-size:19px;padding:12px 4px;min-width:0}
 .addBtn{width:100%;font-size:21px;margin-top:6px}
 .empty{font-size:19px;color:#ddd;margin:4px 0 14px}
-.tabs{position:fixed;left:0;right:0;bottom:0;background:#000;border-top:1px solid #444;display:flex;justify-content:center;padding:10px 12px calc(10px + env(safe-area-inset-bottom));gap:14px;z-index:10}
-.tabs button{flex:none;width:96px;height:96px;font-size:20px;line-height:1.25;padding:6px;border-radius:22px}
+.tabs{position:fixed;left:0;right:0;bottom:0;background:#000;border-top:1px solid #444;display:flex;justify-content:center;padding:6px 12px calc(6px + env(safe-area-inset-bottom));gap:14px;z-index:10}
+.tabs button{flex:none;width:96px;height:52px;padding:4px;border-radius:16px;display:flex;align-items:center;justify-content:center}
+.tabs button svg{width:30px;height:30px;flex:none}
+#bellStop{width:100%;font-size:24px;font-weight:700;padding:16px;margin:0 0 14px;background:#2c2c2e;border:2px solid #fff}
+#bellStop[hidden]{display:none}
+.secGroup{margin:0 0 6px}
+.groupHead{flex-wrap:wrap}
+.groupHead .delAllBtn{flex:none;font-size:17px;padding:12px 14px}
 .tabs button[aria-pressed="true"]{background:#2c2c2e;color:#fff;border:2px solid #fff;font-weight:700}
 .panelHead{display:flex;align-items:center;justify-content:flex-end;gap:12px;margin:0 0 14px}
 #panel-seq .panelHead{margin:0 0 6px}
@@ -114,6 +120,7 @@ input[type=range]{width:100%;height:44px;padding:0;border:0;background:transpare
 <body>
 <div class="page" id="page">
 <p class="now" id="nowText" aria-hidden="true"></p>
+<button type="button" id="bellStop" hidden>停止響鈴</button>
 
 <section class="panel" id="panel-basic">
 <div class="timeDisplay" id="basicTimeDisplay">
@@ -145,32 +152,38 @@ input[type=range]{width:100%;height:44px;padding:0;border:0;background:transpare
 </section>
 
 <section class="panel" id="panel-settings" hidden>
-<button type="button" class="helpToggle" id="secToggle-basic" aria-expanded="false" aria-controls="sec-basic"><span>基礎定時設定</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 9l7 7 7-7" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+<div class="secGroup" role="group" aria-label="基礎定時設定">
+<button type="button" class="helpToggle" id="secToggle-basic" aria-expanded="false" aria-controls="sec-basic">基礎定時設定</button>
 <div class="secBody" id="sec-basic" hidden>
 <button type="button" class="helpToggle" id="helpBtn-basic"><span>使用說明</span><svg class="chev navChev" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 9l7 7 7-7" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-<p class="rowLabel" tabindex="0">提示頻率</p>
+<p class="rowLabel">提示頻率</p>
 <div class="freqRow" id="freqOptions-basic"></div>
 <div class="promptBox"><label for="promptStart-basic">開始提示詞</label><input id="promptStart-basic" type="text" autocomplete="off" placeholder="開始要唸的話"></div><div class="promptBox"><label for="promptMiddle-basic">中間提示詞</label><input id="promptMiddle-basic" type="text" autocomplete="off" placeholder="中間要唸的話"></div><div class="promptBox"><label for="promptEnd-basic">結束提示詞</label><input id="promptEnd-basic" type="text" autocomplete="off" placeholder="結束要唸的話"></div>
 <button type="button" class="previewBtn" id="promptPreview-basic">試聽提示詞</button>
 </div>
-<button type="button" class="helpToggle" id="secToggle-seq" aria-expanded="false" aria-controls="sec-seq"><span>連續定時設定</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 9l7 7 7-7" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+</div>
+<div class="secGroup" role="group" aria-label="連續定時設定">
+<button type="button" class="helpToggle" id="secToggle-seq" aria-expanded="false" aria-controls="sec-seq">連續定時設定</button>
 <div class="secBody" id="sec-seq" hidden>
 <button type="button" class="helpToggle" id="helpBtn-seq"><span>使用說明</span><svg class="chev navChev" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 9l7 7 7-7" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-<p class="rowLabel" tabindex="0">提示頻率</p>
+<p class="rowLabel">提示頻率</p>
 <div class="freqRow" id="freqOptions-seq"></div>
 <div class="promptBox"><label for="promptStart-seq">開始提示詞</label><input id="promptStart-seq" type="text" autocomplete="off" placeholder="開始要唸的話"></div><div class="promptBox"><label for="promptMiddle-seq">中間提示詞</label><input id="promptMiddle-seq" type="text" autocomplete="off" placeholder="中間要唸的話"></div><div class="promptBox"><label for="promptEnd-seq">結束提示詞</label><input id="promptEnd-seq" type="text" autocomplete="off" placeholder="結束要唸的話"></div>
 <button type="button" class="previewBtn" id="promptPreview-seq">試聽提示詞</button>
 </div>
-<button type="button" class="helpToggle" id="secToggle-shared" aria-expanded="false" aria-controls="sec-shared"><span>聲音與備份</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 9l7 7 7-7" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+</div>
+<div class="secGroup" role="group" aria-label="聲音與備份">
+<button type="button" class="helpToggle" id="secToggle-shared" aria-expanded="false" aria-controls="sec-shared">聲音與備份</button>
 <div class="secBody" id="sec-shared" hidden>
 <button type="button" class="freqOption" id="duckToggle" role="switch" aria-checked="true"><span class="check" aria-hidden="true">✓</span><span>音訊迴避</span></button>
 <div class="promptBox"><label for="volRange">計時器音量</label><input type="range" id="volRange" min="0" max="100" step="10" value="100"></div>
 <button type="button" class="previewBtn" id="bellPreview">試聽鐘聲</button>
-<p class="rowLabel" tabindex="0">備份與還原</p>
+<p class="rowLabel">備份與還原</p>
 <button type="button" class="previewBtn" id="exportBtn" style="margin-top:0">匯出設定</button>
 <div class="promptBox"><label for="backupText">設定文字</label><textarea id="backupText" rows="5" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="匯出後文字會出現在這裡。要還原，貼上文字再按匯入"></textarea></div>
 <button type="button" class="previewBtn" id="copyBtn">複製</button>
 <button type="button" class="previewBtn" id="importBtn">匯入</button>
+</div>
 </div>
 </section>
 <section class="panel" id="panel-manual" hidden>
@@ -181,14 +194,14 @@ input[type=range]{width:100%;height:44px;padding:0;border:0;background:transpare
 </div>
 
 <div class="tabs" id="tabs">
-<button type="button" id="tab-basic" aria-pressed="true">基礎定時</button>
-<button type="button" id="tab-seq" aria-pressed="false">連續定時</button>
-<button type="button" id="tab-settings" aria-pressed="false">設定</button>
+<button type="button" id="tab-basic" aria-pressed="true" aria-label="基礎定時器"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.2" fill="none" stroke="#fff" stroke-width="2"/><path d="M12 7.6V12l3.2 2" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+<button type="button" id="tab-seq" aria-pressed="false" aria-label="串聯計時器"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="9" cy="14.5" r="5.6" fill="none" stroke="#fff" stroke-width="2"/><path d="M9 11.4v3.1l2.2 1.4" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="16.8" cy="8.6" r="4.6" fill="none" stroke="#fff" stroke-width="2"/><path d="M16.8 6v2.6l1.8 1.1" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+<button type="button" id="tab-settings" aria-pressed="false" aria-label="設定"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="3.2" fill="none" stroke="#fff" stroke-width="2"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
 </div>
 
 <script>
 "use strict";
-var APP_VERSION="202612191355";
+var APP_VERSION="202612191904";
 var $=function(id){return document.getElementById(id)};
 var live=$("live");
 var announceTimer=null;
@@ -256,7 +269,8 @@ function unlockAudio(){
     if(audioCtx.state==="suspended")audioCtx.resume();
   }catch(e){}
   try{if(window.speechSynthesis)speechSynthesis.getVoices()}catch(e){}
-  primeBellElement();
+  primeSilent();
+  resumeCtxIfInterrupted();
 }
 var zhVoice=null;
 function pickZhVoice(){
@@ -285,93 +299,148 @@ function speak(text){
     speechSynthesis.speak(u);
   }catch(e){}
 }
-var BELL_BASE=392,BELL_R=[0.5,1,2,2.76,4.07,5.4,6.79],BELL_A=[0.5,1,0.72,0.52,0.4,0.27,0.16],BELL_D=[1.5,1.25,0.9,0.65,0.45,0.32,0.24];
-var bellUrls={};
-function bellWav(dur){
-  if(bellUrls[dur])return bellUrls[dur];
-  var sr=22050,n=Math.floor(sr*dur),buf=new ArrayBuffer(44+n*2),v=new DataView(buf);
+var BELL_F0=1568;
+var BELL_P=[[1,1,1.15],[2,0.55,0.8],[3,0.3,0.5],[4.2,0.18,0.32],[5.4,0.1,0.2]];
+var BELL_STRIKES=[0,1.25,2.5,3.75],BELL_LEN=5;
+var bellUrl=null;
+function bellWavUrl(){
+  if(bellUrl)return bellUrl;
+  var sr=22050,n=Math.floor(sr*BELL_LEN),buf=new ArrayBuffer(44+n*2),v=new DataView(buf);
   function w(o,t){for(var i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i))}
   w(0,"RIFF");v.setUint32(4,36+n*2,true);w(8,"WAVEfmt ");v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
   v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,"data");v.setUint32(40,n*2,true);
-  var samples=new Float32Array(n),peak=0;
-  for(var i=0;i<n;i++){
-    var t=i/sr,x=0;
-    for(var k=0;k<BELL_R.length;k++)x+=BELL_A[k]*Math.exp(-t*6.9/(dur*BELL_D[k]))*Math.sin(2*Math.PI*BELL_BASE*BELL_R[k]*t);
-    x*=Math.min(1,t/0.003);
-    samples[i]=x;var ax=Math.abs(x);if(ax>peak)peak=ax;
+  var samples=new Float32Array(n);
+  for(var s=0;s<BELL_STRIKES.length;s++){
+    var off=Math.floor(BELL_STRIKES[s]*sr);
+    for(var i=0;i<n-off;i++){
+      var t=i/sr,x=0;
+      for(var k=0;k<BELL_P.length;k++){
+        var dec=BELL_P[k][2];
+        if(t<dec*3)x+=BELL_P[k][1]*Math.exp(-t*4.5/dec)*Math.sin(2*Math.PI*BELL_F0*BELL_P[k][0]*t);
+      }
+      x*=Math.min(1,t/0.002);
+      samples[off+i]+=x;
+    }
   }
-  var norm=peak>0?0.97/peak:1;
+  var peak=0;
+  for(var i=0;i<n;i++){var ax=Math.abs(samples[i]);if(ax>peak)peak=ax}
+  var pre=peak>0?1/peak:1,drive=2.4;
+  var outPeak=0,proc=new Float32Array(n);
   for(var i=0;i<n;i++){
-    var y=Math.max(-1,Math.min(1,samples[i]*norm));
+    var y=Math.tanh(samples[i]*pre*drive);
+    proc[i]=y;var ay=Math.abs(y);if(ay>outPeak)outPeak=ay;
+  }
+  var norm=outPeak>0?0.98/outPeak:1;
+  for(var i=0;i<n;i++){
+    var y=Math.max(-1,Math.min(1,proc[i]*norm));
     v.setInt16(44+i*2,y*32767,true);
   }
-  bellUrls[dur]=URL.createObjectURL(new Blob([buf],{type:"audio/wav"}));
-  return bellUrls[dur];
+  bellUrl=URL.createObjectURL(new Blob([buf],{type:"audio/wav"}));
+  return bellUrl;
 }
-var bellEls={};
-function bellElement(dur){
-  if(!bellEls[dur]){
-    var a=new Audio(bellWav(dur));
-    a.preload="auto";
-    bellEls[dur]=a;
-  }
-  return bellEls[dur];
+var silentUrl=null;
+function silentWavUrl(){
+  if(silentUrl)return silentUrl;
+  var sr=22050,n=Math.floor(sr*0.05),buf=new ArrayBuffer(44+n*2),v=new DataView(buf);
+  function w(o,t){for(var i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i))}
+  w(0,"RIFF");v.setUint32(4,36+n*2,true);w(8,"WAVEfmt ");v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
+  v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,"data");v.setUint32(40,n*2,true);
+  silentUrl=URL.createObjectURL(new Blob([buf],{type:"audio/wav"}));
+  return silentUrl;
 }
-function primeBellElement(){
+var mediaEl=null;
+function ensureMediaEl(){
+  if(mediaEl)return mediaEl;
+  mediaEl=new Audio();
+  mediaEl.preload="auto";
+  mediaEl.addEventListener("ended",function(){
+    if(bellRinging){bellRinging=false;if(bellStopTimer){clearTimeout(bellStopTimer);bellStopTimer=null}hideBellStop()}
+  });
+  return mediaEl;
+}
+function primeSilent(){
   try{
-    [2,4].forEach(function(d){
-      var a=bellElement(d);
-      a.volume=0;
-      var p=a.play();
-      if(p&&p.then)p.then(function(){a.pause();a.currentTime=0;a.volume=audioSettings.vol/100},function(){});
-    });
+    var a=ensureMediaEl();
+    if(bellRinging)return;
+    a.src=silentWavUrl();
+    var p=a.play();
+    if(p&&p.catch)p.catch(function(){});
   }catch(e){}
 }
-function bellViaContext(dur,scale){
+function resumeCtxIfInterrupted(){
   try{
-    var t=audioCtx.currentTime+0.03;
+    if(audioCtx&&(audioCtx.state==="interrupted"||audioCtx.state==="suspended"))audioCtx.resume();
+  }catch(e){}
+}
+var bellCtxMaster=null;
+function bellViaContext(scale){
+  try{
+    if(!audioCtx)audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+    resumeCtxIfInterrupted();
+    var t0=audioCtx.currentTime+0.03;
+    var comp=audioCtx.createDynamicsCompressor();
+    comp.threshold.value=-18;comp.knee.value=20;comp.ratio.value=8;comp.attack.value=0.002;comp.release.value=0.18;
+    var shaper=audioCtx.createWaveShaper();
+    var curve=new Float32Array(256);
+    for(var ci=0;ci<256;ci++){var cx=ci/127.5-1;curve[ci]=Math.tanh(cx*2.4)}
+    shaper.curve=curve;
     var master=audioCtx.createGain();master.gain.value=Math.max(0.0002,scale);
-    master.connect(audioCtx.destination);
-    for(var i=0;i<BELL_R.length;i++){
-      var o=audioCtx.createOscillator(),g=audioCtx.createGain();
-      o.type="sine";o.frequency.value=BELL_BASE*BELL_R[i];
-      var end=Math.max(0.6,dur*BELL_D[i]);
-      g.gain.setValueAtTime(0.0001,t);
-      g.gain.exponentialRampToValueAtTime(BELL_A[i]*0.95,t+0.003);
-      g.gain.exponentialRampToValueAtTime(0.0001,t+end);
-      o.connect(g);g.connect(master);o.start(t);o.stop(t+end+0.05);
+    master.connect(shaper);shaper.connect(comp);comp.connect(audioCtx.destination);
+    bellCtxMaster=master;
+    for(var s=0;s<BELL_STRIKES.length;s++){
+      var st=t0+BELL_STRIKES[s];
+      for(var i=0;i<BELL_P.length;i++){
+        var o=audioCtx.createOscillator(),g=audioCtx.createGain();
+        o.type="sine";o.frequency.value=BELL_F0*BELL_P[i][0];
+        var end=BELL_P[i][2]*1.6;
+        g.gain.setValueAtTime(0.0001,st);
+        g.gain.exponentialRampToValueAtTime(BELL_P[i][1]*0.9,st+0.002);
+        g.gain.exponentialRampToValueAtTime(0.0001,st+end);
+        o.connect(g);g.connect(master);o.start(st);o.stop(st+end+0.05);
+      }
     }
     return true;
   }catch(e){return false}
+}
+var bellRinging=false,bellStopTimer=null;
+function showBellStop(){var b=$("bellStop");if(b)b.hidden=false}
+function hideBellStop(){var b=$("bellStop");if(b)b.hidden=true}
+function stopBell(){
+  bellRinging=false;
+  if(bellStopTimer){clearTimeout(bellStopTimer);bellStopTimer=null}
+  try{if(mediaEl){mediaEl.pause();try{mediaEl.currentTime=0}catch(e){}}}catch(e){}
+  try{if(bellCtxMaster){bellCtxMaster.disconnect();bellCtxMaster=null}}catch(e){}
+  hideBellStop();
 }
 function bell(mode){
   mixAudioSession();
   try{if(navigator.audioSession)navigator.audioSession.type="playback"}catch(e){}
   notifyBackground("時間到");
-  var dur=mode==="seq"?2:4,scale=audioSettings.vol/100,done=false;
+  resumeCtxIfInterrupted();
+  var scale=audioSettings.vol/100;
+  stopBell();
+  bellRinging=true;showBellStop();
+  bellStopTimer=setTimeout(function(){bellRinging=false;bellStopTimer=null;hideBellStop()},(BELL_LEN+0.6)*1000);
   function viaContext(){
-    if(done)return;
-    try{if(!audioCtx)audioCtx=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}
-    if(!audioCtx)return;
+    if(!bellRinging)return;
     var tries=0;
     (function wait(){
-      if(done)return;
-      if(audioCtx.state==="running"){if(bellViaContext(dur,scale))done=true;return}
-      try{audioCtx.resume()}catch(e){}
+      if(!bellRinging)return;
+      try{if(!audioCtx)audioCtx=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}
+      if(!audioCtx)return;
+      if(audioCtx.state==="running"){bellViaContext(scale);return}
+      resumeCtxIfInterrupted();
       if(++tries>5)return;
       setTimeout(wait,300);
     })();
   }
   try{
-    var a=bellElement(dur);
+    var a=ensureMediaEl();
+    a.src=bellWavUrl();
     a.volume=scale;
-    try{a.currentTime=0}catch(e){}
     var p=a.play();
-    if(p&&p.then){
-      p.then(function(){done=true},function(){viaContext()});
-    }else{
-      done=true;
-    }
+    if(p&&p.then)p.then(function(){},function(){viaContext()});
+    else if(p===undefined){}
   }catch(e){viaContext()}
 }
 function waitSpeechDone(cb,maxMs){
@@ -440,7 +509,7 @@ function speakEndThenBell(mode){
   var custom=promptText(mode,"end");
   if(custom)speak(custom);
   vibrate();
-  waitSpeechDone(function(){bell(mode)},custom?8000:1200);
+  waitSpeechDone(function(){setTimeout(function(){bell(mode)},300)},custom?8000:1200);
 }
 function thresholds(totalMs,mode){
   var out=[];
@@ -699,7 +768,32 @@ function renderGroups(){
         if(e.key==="Enter"){e.preventDefault();finishEdit(true)}
         else if(e.key==="Escape"){e.preventDefault();finishEdit(false)}
       });
-      head.appendChild(input);head.appendChild(confirmBtn);
+      var delAllBtn=document.createElement("button");
+      delAllBtn.type="button";delAllBtn.className="delAllBtn";delAllBtn.textContent="全部刪除";
+      delAllBtn.setAttribute("aria-label","全部刪除"+g.name+"的定時器");
+      var delArmed=false,delArmTimer=null;
+      delAllBtn.addEventListener("click",function(){
+        if(!delArmed){
+          delArmed=true;
+          delAllBtn.textContent="確定全部刪除";
+          delAllBtn.setAttribute("aria-label","確定全部刪除"+g.name+"的定時器，再點一次就會清空");
+          announce("再點一次確定全部刪除，就會清空"+g.name+"的全部定時器");
+          delArmTimer=setTimeout(function(){
+            delArmed=false;delAllBtn.textContent="全部刪除";
+            delAllBtn.setAttribute("aria-label","全部刪除"+g.name+"的定時器");
+          },5000);
+          return;
+        }
+        if(delArmTimer)clearTimeout(delArmTimer);
+        if(seq.groupIdx===gi&&seq.state!=="idle")stopSeq(false);
+        consumeLayer("edit");
+        g.name=input.value.trim()||g.name;
+        g.items=[];
+        editingGroup=-1;saveGroups();renderGroups();
+        announce("已清空，"+g.name+"的定時器全部刪除");
+        focusGroupHead(gi,".groupName");
+      });
+      head.appendChild(input);head.appendChild(confirmBtn);head.appendChild(delAllBtn);
     }else{
       var nameBtn=document.createElement("button");
       nameBtn.type="button";nameBtn.className="groupName";
@@ -710,7 +804,14 @@ function renderGroups(){
       nameBtn.setAttribute("aria-expanded",g.open?"true":"false");
       nameBtn.setAttribute("aria-label",g.name+(g.open?"，已展開":"，已收合"));
       nameBtn.addEventListener("click",function(){
-        g.open=!g.open;saveGroups();renderGroups();focusGroupHead(gi,".groupName");
+        g.open=!g.open;saveGroups();
+        var b=wrap.querySelector(".groupBody");
+        if(b)b.hidden=!g.open;
+        nameBtn.setAttribute("aria-expanded",g.open?"true":"false");
+        nameBtn.setAttribute("aria-label",g.name+(g.open?"，已展開":"，已收合"));
+        requestAnimationFrame(function(){
+          try{nameBtn.focus({preventScroll:true})}catch(e){nameBtn.focus()}
+        });
       });
       var editBtn=document.createElement("button");
       editBtn.type="button";editBtn.className="editBtn";editBtn.textContent="編輯";
@@ -930,17 +1031,13 @@ function seqTick(){
 var currentTab="basic";
 var helpTexts={
   basic:[
-    "基礎定時是倒數一段時間。連續定時是到幾點幾分，兩個不同。",
-    "提示頻率，低，最後一分鐘才提示。中，每十分鐘提示一次，再加最後一分鐘。高，每五分鐘提示一次，再加最後一分鐘。",
-    "切到別的畫面或鎖起來，時間照算。回來打開，已經到時的會補敲鐘。",
-    "備份在設定最後一區。匯出產生文字存起來，換手機貼上按匯入就還原。"
+    "基礎定時是倒數一段時間，時間到會連續響鈴。",
+    "切到別的畫面或鎖起來，時間照算，回來會補上。"
   ],
   seq:[
-    "連續定時照台北時間，到幾點幾分結束。已經過的時刻排到明天。",
-    "加入第三個以後的定時器，會照第一個和第二個的時間差自動往後帶入，不用一個一個調。",
-    "提示頻率，低，最後一分鐘才提示。中，每十分鐘提示一次，再加最後一分鐘。高，每五分鐘提示一次，再加最後一分鐘。",
-    "每一列到時敲鐘一聲，自動接下一列。連續定時沒有暫停，進行中按鈕是結束。",
-    "備份在設定最後一區。匯出產生文字存起來，換手機貼上按匯入就還原。"
+    "連續定時照台北時間，到幾點幾分結束，過了排明天。",
+    "第三個以後照第一和第二個的時間差自動帶入。",
+    "每一列到時響鈴，自動接下一列，沒有暫停。"
   ]
 };
 var freqOptions=[
@@ -1017,9 +1114,13 @@ $("duckToggle").addEventListener("click",function(){
 });
 ["basic","seq","shared"].forEach(function(k){
   $("secToggle-"+k).addEventListener("click",function(){
-    var open=this.getAttribute("aria-expanded")==="true";
-    this.setAttribute("aria-expanded",open?"false":"true");
+    var btn=this;
+    var open=btn.getAttribute("aria-expanded")==="true";
+    btn.setAttribute("aria-expanded",open?"false":"true");
     $("sec-"+k).hidden=open;
+    requestAnimationFrame(function(){
+      try{btn.focus({preventScroll:true})}catch(e){btn.focus()}
+    });
   });
 });
 $("volRange").addEventListener("input",function(){
@@ -1027,6 +1128,7 @@ $("volRange").addEventListener("input",function(){
   this.setAttribute("aria-valuetext","百分之"+audioSettings.vol);
 });
 $("bellPreview").addEventListener("click",function(){unlockAudio();bell("basic")});
+$("bellStop").addEventListener("click",function(){stopBell();announce("已停止響鈴")});
 function exportSettings(){
   var data={app:"timer",v:1,audio:audioSettings,freq:freqSettings,prompt:promptSettings,groups:groups};
   $("backupText").value=JSON.stringify(data);
@@ -1260,6 +1362,7 @@ document.addEventListener("visibilitychange",function(){
     if(timerActive())saveRunState(true)
   }else if(document.visibilityState==="visible"){
     checkUpdate();
+    resumeCtxIfInterrupted();
     if(timerActive()){unlockAudio();if(timerRunning())requestWake()}
     if(timerRunning()){basicTick();seqTick()}
     renderBasic();renderSeqStatus();
@@ -1289,6 +1392,7 @@ function deferIdle(fn){
 }
 deferIdle(checkUpdate);
 window.addEventListener("pageshow",function(){
+  resumeCtxIfInterrupted();
   if(timerRunning()){basicTick();seqTick()}
   renderBasic();renderSeqStatus();
 });
