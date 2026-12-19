@@ -188,7 +188,7 @@ input[type=range]{width:100%;height:44px;padding:0;border:0;background:transpare
 
 <script>
 "use strict";
-var APP_VERSION="202612191345";
+var APP_VERSION="202612191355";
 var $=function(id){return document.getElementById(id)};
 var live=$("live");
 var announceTimer=null;
@@ -486,6 +486,8 @@ function renderBasic(){
     if($("basicSec").hidden)$("basicSec").hidden=false;
     if($("basicSecColon").hidden)$("basicSecColon").hidden=false;
     setAttr(bh,"aria-hidden","true");setAttr(bm,"aria-hidden","true");
+    bh.removeAttribute("role");bm.removeAttribute("role");
+    bh.style.pointerEvents="none";bm.style.pointerEvents="none";
     if(bh.tabIndex!==-1)bh.tabIndex=-1;
     if(bm.tabIndex!==-1)bm.tabIndex=-1;
     setAttr(box,"role","timer");
@@ -499,6 +501,8 @@ function renderBasic(){
     if(!$("basicSecColon").hidden)$("basicSecColon").hidden=true;
     if(bh.hasAttribute("aria-hidden"))bh.removeAttribute("aria-hidden");
     if(bm.hasAttribute("aria-hidden"))bm.removeAttribute("aria-hidden");
+    bh.setAttribute("role","slider");bm.setAttribute("role","slider");
+    bh.style.pointerEvents="";bm.style.pointerEvents="";
     if(bh.tabIndex!==0)bh.tabIndex=0;
     if(bm.tabIndex!==0)bm.tabIndex=0;
     if(box.hasAttribute("role"))box.removeAttribute("role");
@@ -746,6 +750,7 @@ function renderGroups(){
         var p=document.createElement("div");p.className="picker";p.tabIndex=0;
         if(isCurrent){
           p.setAttribute("data-seq-current",segIdx);
+          p.style.pointerEvents="none";
           if(segIdx===segCfgs.length-1)p.className="picker small";
           p.tabIndex=-1;p.setAttribute("aria-hidden","true");
         }else{
@@ -757,7 +762,7 @@ function renderGroups(){
         }
         p.innerHTML='<div class="num">'+pad(it[cfg[0]]||0)+'</div><div class="unit">'+cfg[1]+"</div>";
         makeSlider(p,function(d){
-          if(isCurrent){announce(seqRemainText());return}
+          if(isCurrent){return}
           if(seq.state==="running"&&seq.groupIdx===gi){announce("計時中，先結束再改時間");return}
           var max=cfg[0]==="h"?24:60;
           it[cfg[0]]=(it[cfg[0]]+d+max)%max;
