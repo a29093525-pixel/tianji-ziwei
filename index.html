@@ -16,7 +16,6 @@
 html,body{margin:0;padding:0;background:#000;color:#fff;font-family:-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif}
 body{min-height:100dvh;display:flex;flex-direction:column}
 .page{flex:1;width:100%;max-width:900px;margin:0 auto;padding:8px 12px 110px}
-h1{font-size:28px;margin:0 0 4px;font-weight:700}
 .now{font-size:18px;color:#ddd;margin:0 0 10px}
 h2{font-size:22px;margin:0 0 14px}
 button,input{font:inherit;color:#fff;background:#1c1c1e;border:1px solid #555;border-radius:999px}
@@ -96,7 +95,6 @@ button:disabled{opacity:.45;cursor:default}
 </head>
 <body>
 <div class="page" id="page">
-<h1 tabindex="0">計時器</h1>
 <p class="now" id="nowText" aria-hidden="true"></p>
 
 <section class="panel" id="panel-basic">
@@ -165,7 +163,7 @@ button:disabled{opacity:.45;cursor:default}
 
 <script>
 "use strict";
-var APP_VERSION="202612190823";
+var APP_VERSION="202612190847";
 var $=function(id){return document.getElementById(id)};
 var live=$("live");
 var announceTimer=null;
@@ -187,8 +185,8 @@ function timerRunning(){
          (typeof seq!=="undefined"&&seq&&seq.state==="running");
 }
 function timerPaused(){
-  return (typeof basic!=="undefined"&&basic&&basic.state==="paused")||
-         (typeof seq!=="undefined"&&seq&&seq.state==="paused");
+  /* 只有基礎定時（倒數制）有暫停；連續定時是時刻制，沒有暫停 */
+  return (typeof basic!=="undefined"&&basic&&basic.state==="paused");
 }
 function timerActive(){return timerRunning()||timerPaused()}
 function setAudioSessionType(t){
@@ -350,9 +348,9 @@ function saveRunState(force){
         remainMs:basic.state==="running"?Math.max(0,basic.endAt-now):basic.remainMs,
         totalMs:basic.totalMs,h:basic.h,m:basic.m,
         pending:basic.pending,counted:basic.counted};
-    }else if(typeof seq!=="undefined"&&seq&&(seq.state==="running"||seq.state==="paused")){
-      data={kind:"seq",state:seq.state,endAt:seq.endAt,
-        remainMs:seq.state==="running"?Math.max(0,seq.endAt-now):seq.remainMs,
+    }else if(typeof seq!=="undefined"&&seq&&seq.state==="running"){
+      data={kind:"seq",state:"running",endAt:seq.endAt,
+        remainMs:Math.max(0,seq.endAt-now),
         groupIdx:seq.groupIdx,itemIdx:seq.itemIdx,targets:seq.targets,
         pending:seq.pending,counted:seq.counted};
     }
@@ -716,15 +714,9 @@ function renderGroups(){
         p.innerHTML='<div class="num">'+pad(it[cfg[0]]||0)+'</div><div class="unit">'+cfg[1]+"</div>";
         makeSlider(p,function(d){
           if(isCurrent){announce(seqRemainText());return}
-          if(seq.state==="running"&&seq.groupIdx===gi){announce("計時中，先暫停再改時間");return}
+          if(seq.state==="running"&&seq.groupIdx===gi){announce("計時中，先結束再改時間");return}
           var max=cfg[0]==="h"?24:60;
           it[cfg[0]]=(it[cfg[0]]+d+max)%max;
-          /* 暫停中改後面列的時刻，後面全部照新時刻重算，不用舊的預算時刻 */
-          if(seq.state==="paused"&&seq.groupIdx===gi&&ii>seq.itemIdx){
-            var rebuilt=buildSeqTargets(gi,ii,seq.targets[ii-1]||(Date.now()+seq.remainMs));
-            for(var ri=ii;ri<g.items.length;ri++)seq.targets[ri]=rebuilt[ri];
-            saveRunState(true);
-          }
           /* 只改這一格，不整份重畫、不重設焦點，旁白快速上下滑才跟得上 */
           var numEl=p.querySelector(".num");if(numEl)numEl.textContent=pad(it[cfg[0]]||0);
           p.setAttribute("aria-valuenow",it[cfg[0]]);
@@ -742,7 +734,7 @@ function renderGroups(){
       item.appendChild(pickers);
       var btns=document.createElement("div");btns.className="itemBtns";
       var startBtn=document.createElement("button");startBtn.type="button";startBtn.className="startBtn";
-      startBtn.textContent=isCurrent?(seq.state==="running"?"暫停":"繼續"):"開始";
+      startBtn.textContent=isCurrent?"結束":"開始";
       startBtn.setAttribute("aria-label","第"+(ii+1)+"個，"+startBtn.textContent);
       startBtn.addEventListener("click",function(){toggleSeq(gi,ii)});
       var delBtn=document.createElement("button");delBtn.type="button";delBtn.textContent="刪除";
@@ -760,9 +752,24 @@ function renderGroups(){
     add.setAttribute("aria-label","加入定時器");
     add.addEventListener("click",function(){
       var now=new Date();
-      var last=g.items[g.items.length-1];
-      var h=last?last.h:now.getHours(),m=last?(last.m+20)%60:0;
-      if(last&&last.m+20>=60)h=(h+1)%24;
+      var items=g.items,last=items[items.length-1];
+      var h,m;
+      if(!last){
+        h=now.getHours();m=0;
+      }else if(items.length===1){
+        /* 只有一個，還沒有間隔可參考，先帶第一個加二十分鐘；
+           第二個確定之後，間隔就以第一個和第二個的差為準 */
+        var t1=last.h*60+last.m+20;
+        h=Math.floor(t1/60)%24;m=t1%60;
+      }else{
+        /* 間隔照第一個和第二個的時間差（跨午夜照順時針算），
+           新的帶最後一個的時刻加間隔；中間手動改過後段也一樣，
+           間隔永遠只看第一個和第二個的差 */
+        var gap=((items[1].h*60+items[1].m)-(items[0].h*60+items[0].m)+1440)%1440;
+        if(gap===0)gap=20;
+        var t2=last.h*60+last.m+gap;
+        h=Math.floor(t2/60)%24;m=t2%60;
+      }
       g.items.push({h:h,m:m});saveGroups();renderGroups();
       announce("已加入第"+g.items.length+"個，"+pad(h)+"點"+pad(m)+"分");
     });
@@ -773,7 +780,8 @@ function renderGroups(){
   renderSeqStatus();
 }
 function seqRemainMs(){
-  return seq.state==="running"?Math.max(0,seq.endAt-Date.now()):Math.max(0,seq.remainMs);
+  /* 時刻制：剩餘時間永遠用目前時刻對到期時刻算，不用累積秒數推 */
+  return seq.state==="running"?Math.max(0,seq.endAt-Date.now()):0;
 }
 function seqRemainText(){
   var totalSec=Math.max(0,Math.ceil(seqRemainMs()/1000));
@@ -828,30 +836,10 @@ function startSeqItem(gi,ii,fromTime,presetTargets){
 function toggleSeq(gi,ii){
   unlockAudio();requestNotifyPermission();
   var isCurrent=seq.groupIdx===gi&&seq.itemIdx===ii&&seq.state!=="idle";
-  if(isCurrent&&seq.state==="running"){
-    seq.remainMs=Math.max(0,seq.endAt-Date.now());
-    seq.state="paused";releaseWake();saveRunState(true);
-    speak("已暫停，"+speakText(seq.remainMs));
-  }else if(isCurrent&&seq.state==="paused"){
-    /* 繼續：剩餘時間照走，後面全部預算時刻一起順延暫停的那段時間 */
-    var oldEnd=seq.endAt;
-    seq.endAt=Date.now()+seq.remainMs;
-    var shift=seq.endAt-oldEnd;
-    if(seq.targets&&seq.targets[seq.itemIdx]){
-      for(var ti=seq.itemIdx;ti<seq.targets.length;ti++)
-        if(seq.targets[ti])seq.targets[ti]+=shift;
-      seq.endAt=seq.targets[seq.itemIdx];
-    }else{
-      seq.targets=buildSeqTargets(gi,ii,Date.now());
-      seq.targets[ii]=seq.endAt;
-      var prevT=seq.endAt;
-      for(var tj=ii+1;tj<groups[gi].items.length;tj++){
-        seq.targets[tj]=targetTime(groups[gi].items[tj].h,groups[gi].items[tj].m,prevT);
-        prevT=seq.targets[tj];
-      }
-    }
-    seq.state="running";requestWake();saveRunState(true);
-    speak("繼續計時");
+  if(isCurrent){
+    /* 連續定時是時刻制，沒有暫停：進行中按這顆鈕就是結束，
+       時刻不會因為離開或重開被順延 */
+    stopSeq(true);
   }else{
     if(basic.state==="running"||basic.state==="paused"){
       basic.state="idle";basic.remainMs=basic.totalMs;renderBasic();
@@ -931,16 +919,16 @@ var helpTexts={
   ],
   seq:[
     "連續定時有公司一、公司二、公司三。點公司名稱就展開，再點一次就收合。名稱旁邊的編輯按鈕才改名字，改完按確定。",
-    "展開後按加入定時器，就多一列。一排兩個，順序由左到右、由上到下。往右滑會聽到加入定時器，再加入就是下一個。",
+    "展開後按加入定時器，就多一列。一排兩個，順序由左到右、由上到下。往右滑會聽到加入定時器，再加入就是下一個。加入的時候會自動帶一個建議時刻：間隔照第一個和第二個差幾分鐘來算，例如第一個一點、第二個一點二十分，差二十分鐘，加入第三個就自動帶一點四十分，第四個帶二點。就算中間有哪一個被你改過，間隔還是照第一個和第二個的差，新的時刻是最後一個加上那個間隔。只有一個的時候還沒有間隔，加入第二個先帶第一個加二十分鐘。帶入的時刻一樣可以用上下滑自己改，不會鎖死。",
     "每一列設定的是實際時刻，不是倒數。點往上滑加一小時，往下滑減一小時，零再往下滑會變二十三。分往上滑加一分鐘，往下滑減一分鐘，五十九再往上滑會變零。",
-    "點第一個的開始，就依序跑到每個設定的時刻。開始和暫停是同一個按鈕，旁邊是刪除。",
+    "點第一個的開始，就依序跑到每個設定的時刻。開始後同一顆按鈕變成結束，按下去就停，旁邊是刪除。連續定時是照時刻跑的，沒有暫停。",
     "開始後，目前那一列直接顯示剩餘時間，秒縮小放在分鐘後面，滑到它會唸剩餘幾分鐘，不會再唸原本設定的時刻。",
     "點提示頻率才展開，勾選低、中、高其中一個就好。低，只在最後一分鐘提示。中，每十分鐘提示一次，再加最後一分鐘。高，每五分鐘提示一次，再加最後一分鐘。",
     "每一列最後三秒都會倒數三、二、一，到時刻唸結束提示詞再敲鐘，沒寫只敲鐘，然後自己跑下一列。全部指定時刻一開始就先算好，第一個到時馬上切第二個，第二個照原本指定時刻準時結束，不會因為切換慢幾秒就往後推。",
     "點提示詞才展開。提示詞分開始、中間、結束三格，可以自己寫。開始時唸開始提示詞，中間依頻率唸中間提示詞加剩餘時間，結束唸結束提示詞再敲鐘。沒寫就照原本。寫完按試聽提示詞，可以先聽一次。",
     "點聲音才展開，基礎和連續共用一份。音訊迴避開著，每一列提示出聲時會把其他正在播的聲音壓小，播完自動恢復；關掉，提示就照常播，不去壓別人的聲音。計時器音量調提示語音和鐘聲的大小，往上滑變大、往下滑變小，一次百分之十，會記住。",
     "加入主畫面後，沒網路也能打開使用。第一次載入和更新才需要網路。",
-    "已經過的時刻會排到明天。暫停後繼續，剩餘時間照走，後面的時刻跟著順延。",
+    "已經過的時刻會排到明天。連續定時沒有暫停，每一列就照一開始算好的時刻結束，離開再回來也照目前時刻看進行到哪一列，不會順延。",
     "開始後切到別的畫面或把畫面鎖起來，每一列照原來算好的時刻結束，不會往後推。計時器不會出現在鎖定畫面的播放器裡。只是切到背景或鎖起來太久，系統可能讓網頁先休息，提示會晚一點出聲，回到計時器畫面就會馬上補上，該切的下一列會照時刻切。第一次開始可能會問要不要允許通知，允許後在背景也會跳提示。",
     "在設定頁，兩根手指在螢幕上快速來回掃一個 Z 字，就會返回上一頁，跟按返回按鈕一樣。改公司名稱時掃 Z，會取消改名，回到名稱那一列。",
     "旁白要到第一個項目，用四指點一下螢幕最上方附近。要到最後一個項目，用四指點一下螢幕最下方附近，最後一個是下面的連續定時。兩指往左滑是離開群組，兩指往右滑是進入群組，不是到最後一個。電腦鍵盤按 Home 到第一個，按 End 到最後一個。"
@@ -1179,7 +1167,19 @@ function renderNow(){
     seq.pending=data.pending||[];seq.counted=data.counted||{};
     groups[data.groupIdx].open=true;
     if(data.state==="paused"){
-      seq.state="paused";seq.remainMs=data.remainMs||0;
+      /* 舊版存下來的暫停狀態：連續定時改成時刻制、沒有暫停了。
+         用當時剩下的時間從現在重新起跑這一列，
+         後面各列照設定時刻從這一列的到期時刻接著算，不順延、不累積秒數 */
+      var anchor=Date.now()+(data.remainMs||0);
+      seq.state="running";seq.endAt=anchor;
+      seq.remainMs=data.remainMs||0;
+      seq.targets=[];seq.targets[data.itemIdx]=anchor;
+      var prevT=anchor;
+      for(var tj=data.itemIdx+1;tj<groups[data.groupIdx].items.length;tj++){
+        seq.targets[tj]=targetTime(groups[data.groupIdx].items[tj].h,groups[data.groupIdx].items[tj].m,prevT);
+        prevT=seq.targets[tj];
+      }
+      seq.pending=thresholds(Math.max(0,seq.remainMs),freqSettings.seq);seq.counted={};
     }else{
       seq.state="running";seq.endAt=data.endAt;
       seq.remainMs=Math.max(0,data.endAt-Date.now());
