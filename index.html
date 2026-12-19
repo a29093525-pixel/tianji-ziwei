@@ -76,6 +76,9 @@ button:disabled{opacity:.45;cursor:default}
 .settingsHead{display:flex;align-items:center;gap:14px;margin:0 0 18px}
 .settingsHead h2{margin:0;font-size:26px}
 .backBtn{flex:none;font-size:20px;padding:12px 20px}
+.settingsSectionTitle{font-size:24px;font-weight:700;margin:28px 0 14px}
+.settingsSectionTitle:first-child{margin-top:0}
+.helpToggle .navChev{transform:rotate(-90deg)}
 .helpToggle{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left;font-size:24px;font-weight:700;padding:16px 22px;margin:0 0 18px}
 .helpToggle .chev{width:26px;height:26px;flex:none;transition:transform .2s}
 .helpToggle[aria-expanded="true"] .chev{transform:rotate(180deg)}
@@ -98,7 +101,6 @@ button:disabled{opacity:.45;cursor:default}
 <p class="now" id="nowText" aria-hidden="true"></p>
 
 <section class="panel" id="panel-basic">
-<div class="panelHead"><button type="button" class="gearBtn" id="basicSettingsBtn" aria-label="基礎定時設定"><span aria-hidden="true">&#9881;</span></button></div>
 <div class="timeDisplay" id="basicTimeDisplay">
 <div class="picker" id="basicHour" role="slider" tabindex="0" aria-label="小時" aria-valuemin="0" aria-valuemax="24" aria-valuenow="0" aria-valuetext="0小時">
 <div class="num" id="basicHourNum">00</div><div class="unit">小時</div>
@@ -124,25 +126,37 @@ button:disabled{opacity:.45;cursor:default}
 </section>
 
 <section class="panel" id="panel-seq" hidden>
-<div class="panelHead"><button type="button" class="gearBtn" id="seqSettingsBtn" aria-label="連續定時設定"><span aria-hidden="true">&#9881;</span></button></div>
 <div id="groups"></div>
 </section>
 
 <section class="panel" id="panel-settings" hidden>
-<div class="settingsHead"><button type="button" class="backBtn" id="settingsBack">返回</button><h2 tabindex="0" id="settingsTitle">設定</h2></div>
-<button type="button" class="helpToggle" id="helpToggle" aria-expanded="false" aria-controls="helpList"><span>使用說明</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 9l7 7 7-7" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-<div class="helpList" id="helpList" hidden></div>
-<button type="button" class="helpToggle" id="freqToggle" aria-expanded="false" aria-controls="freqSettings"><span>提示頻率</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 9l7 7 7-7" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-<div class="freqSettings" id="freqSettings" hidden>
-<div class="freqOptions" id="freqOptions"></div>
+<p class="settingsSectionTitle" tabindex="0">基礎定時設定</p>
+<button type="button" class="helpToggle" id="helpBtn-basic"><span>使用說明</span><svg class="chev navChev" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 9l7 7 7-7" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+<button type="button" class="helpToggle" id="freqToggle-basic" aria-expanded="false" aria-controls="freqSettings-basic"><span>提示頻率</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 9l7 7 7-7" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+<div class="freqSettings" id="freqSettings-basic" hidden>
+<div class="freqOptions" id="freqOptions-basic"></div>
 </div>
-<button type="button" class="helpToggle" id="promptToggle" aria-expanded="false" aria-controls="promptSettings"><span>提示詞</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 9l7 7 7-7" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-<div class="promptSettings" id="promptSettings" hidden>
-<div class="promptBox"><label for="promptStart">開始提示詞</label><input id="promptStart" type="text" autocomplete="off" placeholder="開始時要唸的話"></div>
-<div class="promptBox"><label for="promptMiddle">中間提示詞</label><input id="promptMiddle" type="text" autocomplete="off" placeholder="中間提醒要唸的話"></div>
-<div class="promptBox"><label for="promptEnd">結束提示詞</label><input id="promptEnd" type="text" autocomplete="off" placeholder="結束時要唸的話"></div>
-<button type="button" class="previewBtn" id="promptPreview">試聽提示詞</button>
+<button type="button" class="helpToggle" id="promptToggle-basic" aria-expanded="false" aria-controls="promptSettings-basic"><span>提示詞</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 9l7 7 7-7" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+<div class="promptSettings" id="promptSettings-basic" hidden>
+<div class="promptBox"><label for="promptStart-basic">開始提示詞</label><input id="promptStart-basic" type="text" autocomplete="off" placeholder="開始時要唸的話"></div>
+<div class="promptBox"><label for="promptMiddle-basic">中間提示詞</label><input id="promptMiddle-basic" type="text" autocomplete="off" placeholder="中間提醒要唸的話"></div>
+<div class="promptBox"><label for="promptEnd-basic">結束提示詞</label><input id="promptEnd-basic" type="text" autocomplete="off" placeholder="結束時要唸的話"></div>
+<button type="button" class="previewBtn" id="promptPreview-basic">試聽提示詞</button>
 </div>
+<p class="settingsSectionTitle" tabindex="0">連續定時設定</p>
+<button type="button" class="helpToggle" id="helpBtn-seq"><span>使用說明</span><svg class="chev navChev" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 9l7 7 7-7" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+<button type="button" class="helpToggle" id="freqToggle-seq" aria-expanded="false" aria-controls="freqSettings-seq"><span>提示頻率</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 9l7 7 7-7" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+<div class="freqSettings" id="freqSettings-seq" hidden>
+<div class="freqOptions" id="freqOptions-seq"></div>
+</div>
+<button type="button" class="helpToggle" id="promptToggle-seq" aria-expanded="false" aria-controls="promptSettings-seq"><span>提示詞</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 9l7 7 7-7" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+<div class="promptSettings" id="promptSettings-seq" hidden>
+<div class="promptBox"><label for="promptStart-seq">開始提示詞</label><input id="promptStart-seq" type="text" autocomplete="off" placeholder="開始時要唸的話"></div>
+<div class="promptBox"><label for="promptMiddle-seq">中間提示詞</label><input id="promptMiddle-seq" type="text" autocomplete="off" placeholder="中間提醒要唸的話"></div>
+<div class="promptBox"><label for="promptEnd-seq">結束提示詞</label><input id="promptEnd-seq" type="text" autocomplete="off" placeholder="結束時要唸的話"></div>
+<button type="button" class="previewBtn" id="promptPreview-seq">試聽提示詞</button>
+</div>
+<p class="settingsSectionTitle" tabindex="0">共用設定</p>
 <button type="button" class="helpToggle" id="audioToggle" aria-expanded="false" aria-controls="audioSettings"><span>聲音</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 9l7 7 7-7" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
 <div class="promptSettings" id="audioSettings" hidden>
 <div class="freqOptions">
@@ -153,17 +167,22 @@ button:disabled{opacity:.45;cursor:default}
 </div>
 </div>
 </section>
+<section class="panel" id="panel-manual" hidden>
+<div class="settingsHead"><button type="button" class="backBtn" id="manualBack">返回</button><h2 tabindex="0" id="manualTitle">使用說明</h2></div>
+<div class="helpList" id="manualList"></div>
+</section>
 <p class="sr" id="live" aria-live="polite"></p>
 </div>
 
 <div class="tabs" id="tabs">
 <button type="button" id="tab-basic" aria-pressed="true">基礎定時</button>
 <button type="button" id="tab-seq" aria-pressed="false">連續定時</button>
+<button type="button" id="tab-settings" aria-pressed="false">設定</button>
 </div>
 
 <script>
 "use strict";
-var APP_VERSION="202612190847";
+var APP_VERSION="202612190854";
 var $=function(id){return document.getElementById(id)};
 var live=$("live");
 var announceTimer=null;
@@ -899,7 +918,7 @@ function seqTick(){
 
 
 /* 設定：使用說明在第一個，下面才是提示頻率。基礎與連續分開設定、分開記住。 */
-var settingsMode="basic",settingsReturnFocus=null,currentTab="basic";
+var currentTab="basic";
 var helpTexts={
   basic:[
     "時間本身就可以滑動調整。小時往上滑加一小時，往下滑減一小時，滑到底會繞回另一頭。",
@@ -914,8 +933,9 @@ var helpTexts={
     "加入主畫面後，沒網路也能打開使用。第一次載入和更新才需要網路。",
     "開始計時後切到別的畫面或把畫面鎖起來，結束時刻照原來算，不會往後推。計時器不會出現在鎖定畫面的播放器裡。只是切到背景或鎖起來太久，系統可能讓網頁先休息，提示會晚一點出聲，回到計時器畫面就會馬上補上，已經到時的會補敲鐘。第一次開始可能會問要不要允許通知，允許後在背景也會跳提示。",
     "同時播影片或其他播放軟體時，照聲音裡的音訊迴避設定處理：開著，提醒會把那邊暫時變小聲，播完恢復；關掉，就不影響那邊。計時器這邊不會停。",
-    "在設定頁，兩根手指在螢幕上快速來回掃一個 Z 字，就會返回上一頁，跟按返回按鈕一樣。",
-    "旁白要到第一個項目，用四指點一下螢幕最上方附近。要到最後一個項目，用四指點一下螢幕最下方附近，最後一個是下面的連續定時。兩指往左滑是離開群組，兩指往右滑是進入群組，不是到最後一個。電腦鍵盤按 Home 到第一個，按 End 到最後一個。"
+    "下面有三個選項，基礎定時、連續定時、設定。設定就在下面那一列，點了就進設定頁，設定頁不用返回，點下面其他選項就切過去。基礎和連續的設定在設定頁裡分開放，聲音是共用的。",
+    "在這一頁，兩根手指在螢幕上快速來回掃一個 Z 字，就會返回設定，跟按返回按鈕一樣。",
+    "旁白要到第一個項目，用四指點一下螢幕最上方附近。要到最後一個項目，用四指點一下螢幕最下方附近，最後一個是下面的設定。兩指往左滑是離開群組，兩指往右滑是進入群組，不是到最後一個。電腦鍵盤按 Home 到第一個，按 End 到最後一個。"
   ],
   seq:[
     "連續定時有公司一、公司二、公司三。點公司名稱就展開，再點一次就收合。名稱旁邊的編輯按鈕才改名字，改完按確定。",
@@ -930,8 +950,9 @@ var helpTexts={
     "加入主畫面後，沒網路也能打開使用。第一次載入和更新才需要網路。",
     "已經過的時刻會排到明天。連續定時沒有暫停，每一列就照一開始算好的時刻結束，離開再回來也照目前時刻看進行到哪一列，不會順延。",
     "開始後切到別的畫面或把畫面鎖起來，每一列照原來算好的時刻結束，不會往後推。計時器不會出現在鎖定畫面的播放器裡。只是切到背景或鎖起來太久，系統可能讓網頁先休息，提示會晚一點出聲，回到計時器畫面就會馬上補上，該切的下一列會照時刻切。第一次開始可能會問要不要允許通知，允許後在背景也會跳提示。",
-    "在設定頁，兩根手指在螢幕上快速來回掃一個 Z 字，就會返回上一頁，跟按返回按鈕一樣。改公司名稱時掃 Z，會取消改名，回到名稱那一列。",
-    "旁白要到第一個項目，用四指點一下螢幕最上方附近。要到最後一個項目，用四指點一下螢幕最下方附近，最後一個是下面的連續定時。兩指往左滑是離開群組，兩指往右滑是進入群組，不是到最後一個。電腦鍵盤按 Home 到第一個，按 End 到最後一個。"
+    "下面有三個選項，基礎定時、連續定時、設定。設定就在下面那一列，點了就進設定頁，設定頁不用返回，點下面其他選項就切過去。基礎和連續的設定在設定頁裡分開放，聲音是共用的。",
+    "在這一頁，兩根手指在螢幕上快速來回掃一個 Z 字，就會返回設定，跟按返回按鈕一樣。改公司名稱時掃 Z，會取消改名，回到名稱那一列。",
+    "旁白要到第一個項目，用四指點一下螢幕最上方附近。要到最後一個項目，用四指點一下螢幕最下方附近，最後一個是下面的設定。兩指往左滑是離開群組，兩指往右滑是進入群組，不是到最後一個。電腦鍵盤按 Home 到第一個，按 End 到最後一個。"
   ]
 };
 var freqOptions=[
@@ -939,21 +960,10 @@ var freqOptions=[
   ["mid","中"],
   ["high","高"]
 ];
-var helpRenderedMode="";
-function renderSettings(){
-  $("settingsTitle").textContent=settingsMode==="basic"?"基礎定時設定":"連續定時設定";
-  var ul=$("helpList");ul.hidden=true;$("helpToggle").setAttribute("aria-expanded","false");$("promptSettings").hidden=true;$("promptToggle").setAttribute("aria-expanded","false");$("freqSettings").hidden=true;$("freqToggle").setAttribute("aria-expanded","false");$("audioSettings").hidden=true;$("audioToggle").setAttribute("aria-expanded","false");
-  if(helpRenderedMode!==settingsMode){
-    helpRenderedMode=settingsMode;
-    ul.innerHTML="";
-    helpTexts[settingsMode].forEach(function(t){
-      var li=document.createElement("p");li.tabIndex=0;li.textContent=t;ul.appendChild(li);
-    });
-  }
-  /* 提示頻率直接攤開勾選，不折疊、不加說明，差異寫在使用說明裡 */
-  var box=$("freqOptions");box.innerHTML="";
+function renderSettingsSection(mode){
+  var box=$("freqOptions-"+mode);box.innerHTML="";
   freqOptions.forEach(function(opt){
-    var checked=freqSettings[settingsMode]===opt[0];
+    var checked=freqSettings[mode]===opt[0];
     var b=document.createElement("button");
     b.type="button";b.className="freqOption";
     b.setAttribute("aria-pressed",checked?"true":"false");
@@ -963,11 +973,11 @@ function renderSettings(){
     var label=document.createElement("span");label.textContent=opt[1];
     b.appendChild(mark);b.appendChild(label);
     b.addEventListener("click",function(){
-      freqSettings[settingsMode]=opt[0];saveFreq();
+      freqSettings[mode]=opt[0];saveFreq();
       /* 計時中改頻率，馬上照新頻率排後面的提示 */
-      if(settingsMode==="basic"&&basic.state==="running")
+      if(mode==="basic"&&basic.state==="running")
         basic.pending=pendingFor(basic.totalMs,Math.max(0,basic.endAt-Date.now()),opt[0]);
-      if(settingsMode==="seq"&&seq.state==="running")
+      if(mode==="seq"&&seq.state==="running")
         seq.pending=pendingFor(seq.remainMs,seqRemainMs(),opt[0]);
       box.querySelectorAll(".freqOption").forEach(function(btn,i){
         var on=freqOptions[i][0]===opt[0];
@@ -980,9 +990,18 @@ function renderSettings(){
     });
     box.appendChild(b);
   });
-  $("promptStart").value=promptSettings[settingsMode].start||"";
-  $("promptMiddle").value=promptSettings[settingsMode].middle||"";
-  $("promptEnd").value=promptSettings[settingsMode].end||"";
+  $("promptStart-"+mode).value=promptSettings[mode].start||"";
+  $("promptMiddle-"+mode).value=promptSettings[mode].middle||"";
+  $("promptEnd-"+mode).value=promptSettings[mode].end||"";
+}
+/* 設定頁：基礎與連續分開兩區、各自記住，聲音一區共用。進設定頁時全部先收合。 */
+function renderSettings(){
+  ["basic","seq"].forEach(function(mode){
+    $("freqSettings-"+mode).hidden=true;$("freqToggle-"+mode).setAttribute("aria-expanded","false");
+    $("promptSettings-"+mode).hidden=true;$("promptToggle-"+mode).setAttribute("aria-expanded","false");
+    renderSettingsSection(mode);
+  });
+  $("audioSettings").hidden=true;$("audioToggle").setAttribute("aria-expanded","false");
   renderAudioSettings();
 }
 /* 聲音互動：基礎和連續共用，不分模式各存一份 */
@@ -996,20 +1015,32 @@ function renderAudioSettings(){
   setAttr(vs,"aria-valuenow",audioSettings.vol);
   setAttr(vs,"aria-valuetext","百分之"+audioSettings.vol);
 }
-[["promptStart","start"],["promptMiddle","middle"],["promptEnd","end"]].forEach(function(pair){
-  $(pair[0]).addEventListener("input",function(){
-    promptSettings[settingsMode][pair[1]]=this.value;savePrompt();
+["basic","seq"].forEach(function(mode){
+  [["promptStart","start"],["promptMiddle","middle"],["promptEnd","end"]].forEach(function(pair){
+    $(pair[0]+"-"+mode).addEventListener("input",function(){
+      promptSettings[mode][pair[1]]=this.value;savePrompt();
+    });
   });
-});
-$("freqToggle").addEventListener("click",function(){
-  var open=this.getAttribute("aria-expanded")==="true";
-  this.setAttribute("aria-expanded",open?"false":"true");
-  $("freqSettings").hidden=open;
-});
-$("promptToggle").addEventListener("click",function(){
-  var open=this.getAttribute("aria-expanded")==="true";
-  this.setAttribute("aria-expanded",open?"false":"true");
-  $("promptSettings").hidden=open;
+  $("freqToggle-"+mode).addEventListener("click",function(){
+    var open=this.getAttribute("aria-expanded")==="true";
+    this.setAttribute("aria-expanded",open?"false":"true");
+    $("freqSettings-"+mode).hidden=open;
+  });
+  $("promptToggle-"+mode).addEventListener("click",function(){
+    var open=this.getAttribute("aria-expanded")==="true";
+    this.setAttribute("aria-expanded",open?"false":"true");
+    $("promptSettings-"+mode).hidden=open;
+  });
+  $("helpBtn-"+mode).addEventListener("click",function(){openManual(mode,this)});
+  $("promptPreview-"+mode).addEventListener("click",function(){
+    unlockAudio();
+    var parts=[];
+    [["start","開始"],["middle","中間"],["end","結束"]].forEach(function(pair){
+      var v=promptText(mode,pair[0]);
+      if(v)parts.push(pair[1]+"提示詞，"+v);
+    });
+    speak(parts.length?parts.join("。"):"還沒寫提示詞");
+  });
 });
 $("audioToggle").addEventListener("click",function(){
   var open=this.getAttribute("aria-expanded")==="true";
@@ -1025,15 +1056,6 @@ makeSlider($("volSlider"),function(d){
   var v=Math.min(100,Math.max(0,audioSettings.vol+d*10));
   if(v===audioSettings.vol)return;
   audioSettings.vol=v;saveAudioSettings();renderAudioSettings();
-});
-$("promptPreview").addEventListener("click",function(){
-  unlockAudio();
-  var parts=[];
-  [["start","開始"],["middle","中間"],["end","結束"]].forEach(function(pair){
-    var v=promptText(settingsMode,pair[0]);
-    if(v)parts.push(pair[1]+"提示詞，"+v);
-  });
-  speak(parts.length?parts.join("。"):"還沒寫提示詞");
 });
 /* 旁白兩指掃 Z 返回：網頁收不到這個手勢本身，系統是把它當成瀏覽器上一頁。
    所以每一層進去時先記一筆歷史，掃 Z 或按上一頁就退回上一層，
@@ -1056,7 +1078,7 @@ function cancelEditUI(){
 window.addEventListener("popstate",function(){
   var layer=navStack.pop();
   if(suppressPops>0){suppressPops--;return}
-  if(layer==="settings")closeSettingsUI();
+  if(layer==="manual")closeManualUI();
   else if(layer==="edit")cancelEditUI();
 });
 /* 第一項與最後一項：旁白四指點螢幕最上方到第一項、點最下方到最後一項，
@@ -1089,50 +1111,71 @@ document.addEventListener("keydown",function(e){
 });
 document.addEventListener("keydown",function(e){
   if(e.key!=="Escape")return;
-  if(!$("panel-settings").hidden)closeSettings();
+  if(!$("panel-manual").hidden)closeManual();
   else if(editingGroup>=0){consumeLayer("edit");cancelEditUI()}
 });
-function openSettings(mode,btn){
-  settingsMode=mode;settingsReturnFocus=btn;
-  $("panel-basic").hidden=true;$("panel-seq").hidden=true;
-  $("panel-settings").hidden=false;$("tabs").hidden=true;
-  renderSettings();
-  pushLayer("settings");
-  $("settingsBack").focus();
+/* 使用說明是從設定再進一層的頁面：左上角返回是第一個項目，
+   按返回或掃 Z 回設定頁，焦點回到原來點的那一項。 */
+var manualMode="basic",manualReturnFocus=null;
+function renderManual(){
+  $("manualTitle").textContent=manualMode==="basic"?"基礎定時使用說明":"連續定時使用說明";
+  var ul=$("manualList");ul.innerHTML="";
+  helpTexts[manualMode].forEach(function(t){
+    var li=document.createElement("p");li.tabIndex=0;li.textContent=t;ul.appendChild(li);
+  });
 }
-function closeSettingsUI(){
-  $("panel-settings").hidden=true;$("tabs").hidden=false;
-  showTab(currentTab);
-  if(settingsReturnFocus)settingsReturnFocus.focus();
+function openManual(mode,btn){
+  manualMode=mode;manualReturnFocus=btn;
+  $("panel-settings").hidden=true;$("tabs").hidden=true;
+  $("panel-manual").hidden=false;
+  renderManual();
+  pushLayer("manual");
+  $("manualBack").focus();
 }
-function closeSettings(){
-  consumeLayer("settings");
-  closeSettingsUI();
+function closeManualUI(){
+  $("panel-manual").hidden=true;$("tabs").hidden=false;
+  $("panel-settings").hidden=false;
+  if(manualReturnFocus)manualReturnFocus.focus();
 }
-$("basicSettingsBtn").addEventListener("click",function(){openSettings("basic",this)});
-$("seqSettingsBtn").addEventListener("click",function(){openSettings("seq",this)});
-$("settingsBack").addEventListener("click",closeSettings);
-$("helpToggle").addEventListener("click",function(){
-  var open=this.getAttribute("aria-expanded")==="true";
-  this.setAttribute("aria-expanded",open?"false":"true");
-  $("helpList").hidden=open;
-});
+function closeManual(){
+  consumeLayer("manual");
+  closeManualUI();
+}
+$("manualBack").addEventListener("click",closeManual);
 
-/* 分頁切換 */
+/* 分頁切換：三個分頁常駐，設定也是分頁之一，頁面右上角不再放設定鈕。
+   點進哪一頁，焦點直接落到那一頁第一個要設定的地方，不先停在其他按鈕。 */
+function focusFirstIn(panel){
+  var list=visibleFocusables();
+  for(var i=0;i<list.length;i++){if(panel.contains(list[i])){list[i].focus();return}}
+}
+function focusSeqFirst(){
+  var panel=$("panel-seq"),list=visibleFocusables();
+  for(var i=0;i<list.length;i++){
+    if(panel.contains(list[i])&&list[i].getAttribute("role")==="slider"){list[i].focus();return}
+  }
+  focusFirstIn(panel);
+}
 function showTab(which){
-  if(!$("panel-settings").hidden){consumeLayer("settings");$("panel-settings").hidden=true}
-  if(editingGroup>=0){consumeLayer("edit");editingGroup=-1;renderGroups()}
+  if(!$("panel-manual").hidden){consumeLayer("manual");$("panel-manual").hidden=true;$("tabs").hidden=false}
+  if(editingGroup>=0&&which!=="seq"){consumeLayer("edit");editingGroup=-1;renderGroups()}
   currentTab=which;
-  $("panel-settings").hidden=true;
-  var basicOn=which==="basic";
-  $("panel-basic").hidden=!basicOn;
-  $("panel-seq").hidden=basicOn;
-  $("tab-basic").setAttribute("aria-pressed",basicOn?"true":"false");
-  $("tab-seq").setAttribute("aria-pressed",basicOn?"false":"true");
-  if(!basicOn&&(!groupsRendered||groupsDirty))renderGroups();else if(!basicOn)renderSeqStatus();
+  $("panel-basic").hidden=which!=="basic";
+  $("panel-seq").hidden=which!=="seq";
+  $("panel-settings").hidden=which!=="settings";
+  $("tab-basic").setAttribute("aria-pressed",which==="basic"?"true":"false");
+  $("tab-seq").setAttribute("aria-pressed",which==="seq"?"true":"false");
+  $("tab-settings").setAttribute("aria-pressed",which==="settings"?"true":"false");
+  if(which==="basic")focusFirstIn($("panel-basic"));
+  else if(which==="seq"){
+    if(!groupsRendered||groupsDirty)renderGroups();else renderSeqStatus();
+    focusSeqFirst();
+  }
+  else if(which==="settings"){renderSettings();focusFirstIn($("panel-settings"))}
 }
 $("tab-basic").addEventListener("click",function(){showTab("basic")});
 $("tab-seq").addEventListener("click",function(){showTab("seq")});
+$("tab-settings").addEventListener("click",function(){showTab("settings")});
 
 /* 現在時間與主迴圈 */
 var lastNowMinute=-1;
@@ -1250,6 +1293,8 @@ setInterval(checkUpdate,60000);
 if("serviceWorker" in navigator){
   deferIdle(function(){navigator.serviceWorker.register("sw.js").catch(function(){})});
 }
+/* 一打開就是基礎定時，焦點直接落在小時，跟點進基礎定時一樣 */
+setTimeout(function(){if(currentTab==="basic"&&$("panel-manual").hidden)focusFirstIn($("panel-basic"))},60);
 window.__timerTest={thresholds:thresholds,targetTime:targetTime,fmtRemain:fmtRemain,promptSettings:promptSettings,reminderText:reminderText,startText:startText,promptText:promptText};
 </script>
 </body>
