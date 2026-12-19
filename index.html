@@ -299,19 +299,21 @@ function speak(text){
     speechSynthesis.speak(u);
   }catch(e){}
 }
-var BELL_F0=1568;
-var BELL_P=[[1,1,1.15],[2,0.55,0.8],[3,0.3,0.5],[4.2,0.18,0.32],[5.4,0.1,0.2]];
-var BELL_STRIKES=[0,1.25,2.5,3.75],BELL_LEN=5;
-var bellUrl=null;
-function bellWavUrl(){
-  if(bellUrl)return bellUrl;
-  var sr=22050,n=Math.floor(sr*BELL_LEN),buf=new ArrayBuffer(44+n*2),v=new DataView(buf);
+var BELL_F0=440;
+var BELL_P=[[0.5,0.6,3.2],[1,1,3],[1.19,0.5,1.8],[1.5,0.35,1.4],[2,0.6,2.2],[2.74,0.25,0.9],[3.36,0.18,0.6],[4.2,0.1,0.4]];
+function bellStrikes(mode){return mode==="seq"?[0]:[0,1.2,2.4]}
+function bellLen(mode){return mode==="seq"?3.4:5.8}
+var bellUrl={};
+function bellWavUrl(mode){
+  if(bellUrl[mode])return bellUrl[mode];
+  var strikes=bellStrikes(mode);
+  var sr=22050,n=Math.floor(sr*bellLen(mode)),buf=new ArrayBuffer(44+n*2),v=new DataView(buf);
   function w(o,t){for(var i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i))}
   w(0,"RIFF");v.setUint32(4,36+n*2,true);w(8,"WAVEfmt ");v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
   v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,"data");v.setUint32(40,n*2,true);
   var samples=new Float32Array(n);
-  for(var s=0;s<BELL_STRIKES.length;s++){
-    var off=Math.floor(BELL_STRIKES[s]*sr);
+  for(var s=0;s<strikes.length;s++){
+    var off=Math.floor(strikes[s]*sr);
     for(var i=0;i<n-off;i++){
       var t=i/sr,x=0;
       for(var k=0;k<BELL_P.length;k++){
@@ -335,8 +337,8 @@ function bellWavUrl(){
     var y=Math.max(-1,Math.min(1,proc[i]*norm));
     v.setInt16(44+i*2,y*32767,true);
   }
-  bellUrl=URL.createObjectURL(new Blob([buf],{type:"audio/wav"}));
-  return bellUrl;
+  bellUrl[mode]=URL.createObjectURL(new Blob([buf],{type:"audio/wav"}));
+  return bellUrl[mode];
 }
 var silentUrl=null;
 function silentWavUrl(){
@@ -373,7 +375,7 @@ function resumeCtxIfInterrupted(){
   }catch(e){}
 }
 var bellCtxMaster=null;
-function bellViaContext(scale){
+function bellViaContext(scale,mode){
   try{
     if(!audioCtx)audioCtx=new (window.AudioContext||window.webkitAudioContext)();
     resumeCtxIfInterrupted();
@@ -387,8 +389,9 @@ function bellViaContext(scale){
     var master=audioCtx.createGain();master.gain.value=Math.max(0.0002,scale);
     master.connect(shaper);shaper.connect(comp);comp.connect(audioCtx.destination);
     bellCtxMaster=master;
-    for(var s=0;s<BELL_STRIKES.length;s++){
-      var st=t0+BELL_STRIKES[s];
+    var strikes=bellStrikes(mode);
+    for(var s=0;s<strikes.length;s++){
+      var st=t0+strikes[s];
       for(var i=0;i<BELL_P.length;i++){
         var o=audioCtx.createOscillator(),g=audioCtx.createGain();
         o.type="sine";o.frequency.value=BELL_F0*BELL_P[i][0];
@@ -420,7 +423,7 @@ function bell(mode){
   var scale=audioSettings.vol/100;
   stopBell();
   bellRinging=true;showBellStop();
-  bellStopTimer=setTimeout(function(){bellRinging=false;bellStopTimer=null;hideBellStop()},(BELL_LEN+0.6)*1000);
+  bellStopTimer=setTimeout(function(){bellRinging=false;bellStopTimer=null;hideBellStop()},(bellLen(mode)+0.6)*1000);
   function viaContext(){
     if(!bellRinging)return;
     var tries=0;
@@ -428,7 +431,7 @@ function bell(mode){
       if(!bellRinging)return;
       try{if(!audioCtx)audioCtx=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}
       if(!audioCtx)return;
-      if(audioCtx.state==="running"){bellViaContext(scale);return}
+      if(audioCtx.state==="running"){bellViaContext(scale,mode);return}
       resumeCtxIfInterrupted();
       if(++tries>5)return;
       setTimeout(wait,300);
@@ -436,7 +439,7 @@ function bell(mode){
   }
   try{
     var a=ensureMediaEl();
-    a.src=bellWavUrl();
+    a.src=bellWavUrl(mode);
     a.volume=scale;
     var p=a.play();
     if(p&&p.then)p.then(function(){},function(){viaContext()});
@@ -1031,15 +1034,21 @@ function seqTick(){
 var currentTab="basic";
 var helpTexts={
   basic:[
-    "基礎定時是倒數一段時間，時間到會連續響鈴。",
-    "切到別的畫面或鎖起來，時間照算，回來會補上。"
+    "基礎定時是倒數一段時間。",
+    "時間到會撞鐘三聲。"
   ],
   seq:[
     "連續定時照台北時間，到幾點幾分結束，過了排明天。",
     "第三個以後照第一和第二個的時間差自動帶入。",
-    "每一列到時響鈴，自動接下一列，沒有暫停。"
+    "每一列到時撞鐘一聲，自動接下一列，沒有暫停。"
   ]
 };
+var helpFreq=[
+  "提示頻率。",
+  "低，最後一分鐘才提示。",
+  "中，每十分鐘提示一次，再加最後一分鐘。",
+  "高，每五分鐘提示一次，再加最後一分鐘。"
+];
 var freqOptions=[
   ["low","低"],
   ["mid","中"],
@@ -1243,7 +1252,7 @@ var manualMode="basic",manualReturnFocus=null;
 function renderManual(){
   $("manualTitle").textContent=manualMode==="basic"?"基礎定時使用說明":"連續定時使用說明";
   var ul=$("manualList");ul.innerHTML="";
-  helpTexts[manualMode].forEach(function(t){
+  helpTexts[manualMode].concat(helpFreq).forEach(function(t){
     var li=document.createElement("p");li.tabIndex=0;li.textContent=t;ul.appendChild(li);
   });
 }
