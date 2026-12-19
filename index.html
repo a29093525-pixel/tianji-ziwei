@@ -15,7 +15,7 @@
 *{box-sizing:border-box}
 html,body{margin:0;padding:0;background:#000;color:#fff;font-family:-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif}
 body{min-height:100dvh;display:flex;flex-direction:column}
-.page{flex:1;width:100%;max-width:900px;margin:0 auto;padding:8px 12px 110px}
+.page{flex:1;width:100%;max-width:900px;margin:0 auto;padding:8px 12px 160px}
 .now{font-size:18px;color:#ddd;margin:0 0 10px}
 h2{font-size:22px;margin:0 0 14px}
 button,input,textarea{font:inherit;color:#fff;background:#1c1c1e;border:1px solid #555;border-radius:999px}
@@ -67,8 +67,8 @@ button:disabled{opacity:.45;cursor:default}
 .itemBtns button{flex:1;font-size:19px;padding:12px 4px;min-width:0}
 .addBtn{width:100%;font-size:21px;margin-top:6px}
 .empty{font-size:19px;color:#ddd;margin:4px 0 14px}
-.tabs{position:fixed;left:0;right:0;bottom:0;background:#000;border-top:1px solid #444;display:flex;padding:10px 12px calc(10px + env(safe-area-inset-bottom));gap:12px;z-index:10}
-.tabs button{flex:1;font-size:23px;padding:16px;border-radius:8px}
+.tabs{position:fixed;left:0;right:0;bottom:0;background:#000;border-top:1px solid #444;display:flex;justify-content:center;padding:10px 12px calc(10px + env(safe-area-inset-bottom));gap:14px;z-index:10}
+.tabs button{flex:none;width:96px;height:96px;font-size:20px;line-height:1.25;padding:6px;border-radius:22px}
 .tabs button[aria-pressed="true"]{background:#2c2c2e;color:#fff;border:2px solid #fff;font-weight:700}
 .panelHead{display:flex;align-items:center;justify-content:flex-end;gap:12px;margin:0 0 14px}
 #panel-seq .panelHead{margin:0 0 6px}
@@ -88,13 +88,27 @@ button:disabled{opacity:.45;cursor:default}
 .freqOptions{display:flex;flex-direction:column;gap:12px}
 .freqOption{width:100%;display:flex;align-items:center;gap:16px;text-align:left;font-size:24px;padding:18px 24px;border-radius:999px}
 .freqOption .check{flex:none;width:34px;height:34px;border:2px solid #fff;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:22px;line-height:1}
-.freqOption[aria-pressed="true"]{background:#2c2c2e;border:2px solid #fff;font-weight:700}
+.freqOption[aria-pressed="true"],.freqOption[aria-checked="true"]{background:#2c2c2e;border:2px solid #fff;font-weight:700}
 .promptSettings[hidden],.freqSettings[hidden]{display:none}.freqSettings{margin:0 0 28px}.previewBtn{width:100%;font-size:23px;font-weight:700;padding:17px;margin:28px 0 0}.promptBox{margin:28px 0 0}.promptBox label{display:block;font-size:22px;font-weight:700;margin:0 0 12px}.promptBox input{width:100%;font-size:22px;padding:16px 22px;border-radius:999px}
 .promptBox textarea{width:100%;font-size:20px;padding:16px 22px;border-radius:28px;resize:vertical}
 .volPicker{max-width:240px;margin:0 auto}
 .volPicker .num{font-size:64px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 @media(max-width:480px){.picker.small .num{font-size:40px}.colon.small{font-size:42px}.item .picker.small .num{font-size:23px}.picker .num{font-size:86px}.colon{font-size:72px}.item .picker .num{font-size:38px}.item .colon{font-size:34px}.itemsGrid{gap:9px}.item{padding:12px 7px;border-radius:28px}.itemTitle{font-size:18px}.picker{border-radius:34px;padding:14px 2px 10px}.controls button{min-width:130px}}
+.helpToggle{font-size:22px;padding:14px 20px;margin:0 0 12px}
+.secBody{margin:0 0 20px;padding:0 2px}
+.secBody[hidden]{display:none}
+.rowLabel{font-size:20px;font-weight:700;margin:20px 0 10px}
+.freqRow{display:flex;gap:10px}
+.freqRow .freqOption{flex:1;justify-content:center;font-size:22px;padding:14px 6px}
+.freqRow .freqOption .check{display:none}
+.secBody .freqOption{font-size:22px;padding:14px 20px}
+.secBody .promptBox{margin:14px 0 0}
+.secBody .promptBox label{font-size:18px;margin:0 0 8px}
+.secBody .promptBox input{font-size:20px;padding:12px 18px}
+.secBody .previewBtn{font-size:20px;padding:13px;margin:14px 0 0}
+.secBody .helpToggle{font-size:20px;padding:13px 20px;margin:0 0 4px}
+input[type=range]{width:100%;height:44px;padding:0;border:0;background:transparent;border-radius:0}
 </style>
 </head>
 <body>
@@ -131,46 +145,30 @@ button:disabled{opacity:.45;cursor:default}
 </section>
 
 <section class="panel" id="panel-settings" hidden>
-<p class="settingsSectionTitle" tabindex="0">基礎定時設定</p>
+<button type="button" class="helpToggle" id="secToggle-basic" aria-expanded="false" aria-controls="sec-basic"><span>基礎定時設定</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 9l7 7 7-7" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+<div class="secBody" id="sec-basic" hidden>
 <button type="button" class="helpToggle" id="helpBtn-basic"><span>使用說明</span><svg class="chev navChev" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 9l7 7 7-7" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-<button type="button" class="helpToggle" id="freqToggle-basic" aria-expanded="false" aria-controls="freqSettings-basic"><span>提示頻率</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 9l7 7 7-7" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-<div class="freqSettings" id="freqSettings-basic" hidden>
-<div class="freqOptions" id="freqOptions-basic"></div>
-</div>
-<button type="button" class="helpToggle" id="promptToggle-basic" aria-expanded="false" aria-controls="promptSettings-basic"><span>提示詞</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 9l7 7 7-7" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-<div class="promptSettings" id="promptSettings-basic" hidden>
-<div class="promptBox"><label for="promptStart-basic">開始提示詞</label><input id="promptStart-basic" type="text" autocomplete="off" placeholder="開始時要唸的話"></div>
-<div class="promptBox"><label for="promptMiddle-basic">中間提示詞</label><input id="promptMiddle-basic" type="text" autocomplete="off" placeholder="中間提醒要唸的話"></div>
-<div class="promptBox"><label for="promptEnd-basic">結束提示詞</label><input id="promptEnd-basic" type="text" autocomplete="off" placeholder="結束時要唸的話"></div>
+<p class="rowLabel" tabindex="0">提示頻率</p>
+<div class="freqRow" id="freqOptions-basic"></div>
+<div class="promptBox"><label for="promptStart-basic">開始提示詞</label><input id="promptStart-basic" type="text" autocomplete="off" placeholder="開始要唸的話"></div><div class="promptBox"><label for="promptMiddle-basic">中間提示詞</label><input id="promptMiddle-basic" type="text" autocomplete="off" placeholder="中間要唸的話"></div><div class="promptBox"><label for="promptEnd-basic">結束提示詞</label><input id="promptEnd-basic" type="text" autocomplete="off" placeholder="結束要唸的話"></div>
 <button type="button" class="previewBtn" id="promptPreview-basic">試聽提示詞</button>
 </div>
-<p class="settingsSectionTitle" tabindex="0">連續定時設定</p>
+<button type="button" class="helpToggle" id="secToggle-seq" aria-expanded="false" aria-controls="sec-seq"><span>連續定時設定</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 9l7 7 7-7" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+<div class="secBody" id="sec-seq" hidden>
 <button type="button" class="helpToggle" id="helpBtn-seq"><span>使用說明</span><svg class="chev navChev" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 9l7 7 7-7" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-<button type="button" class="helpToggle" id="freqToggle-seq" aria-expanded="false" aria-controls="freqSettings-seq"><span>提示頻率</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 9l7 7 7-7" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-<div class="freqSettings" id="freqSettings-seq" hidden>
-<div class="freqOptions" id="freqOptions-seq"></div>
-</div>
-<button type="button" class="helpToggle" id="promptToggle-seq" aria-expanded="false" aria-controls="promptSettings-seq"><span>提示詞</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 9l7 7 7-7" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-<div class="promptSettings" id="promptSettings-seq" hidden>
-<div class="promptBox"><label for="promptStart-seq">開始提示詞</label><input id="promptStart-seq" type="text" autocomplete="off" placeholder="開始時要唸的話"></div>
-<div class="promptBox"><label for="promptMiddle-seq">中間提示詞</label><input id="promptMiddle-seq" type="text" autocomplete="off" placeholder="中間提醒要唸的話"></div>
-<div class="promptBox"><label for="promptEnd-seq">結束提示詞</label><input id="promptEnd-seq" type="text" autocomplete="off" placeholder="結束時要唸的話"></div>
+<p class="rowLabel" tabindex="0">提示頻率</p>
+<div class="freqRow" id="freqOptions-seq"></div>
+<div class="promptBox"><label for="promptStart-seq">開始提示詞</label><input id="promptStart-seq" type="text" autocomplete="off" placeholder="開始要唸的話"></div><div class="promptBox"><label for="promptMiddle-seq">中間提示詞</label><input id="promptMiddle-seq" type="text" autocomplete="off" placeholder="中間要唸的話"></div><div class="promptBox"><label for="promptEnd-seq">結束提示詞</label><input id="promptEnd-seq" type="text" autocomplete="off" placeholder="結束要唸的話"></div>
 <button type="button" class="previewBtn" id="promptPreview-seq">試聽提示詞</button>
 </div>
-<p class="settingsSectionTitle" tabindex="0">共用設定</p>
-<button type="button" class="helpToggle" id="audioToggle" aria-expanded="false" aria-controls="audioSettings"><span>聲音</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 9l7 7 7-7" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-<div class="promptSettings" id="audioSettings" hidden>
-<div class="freqOptions">
-<button type="button" class="freqOption" id="duckToggle" aria-pressed="true"><span class="check" aria-hidden="true">✓</span><span>音訊迴避</span></button>
-</div>
-<div class="promptBox"><label id="volLabel">計時器音量</label>
-<div class="picker volPicker" id="volSlider" role="slider" tabindex="0" aria-label="計時器音量" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100" aria-valuetext="百分之100"><div class="num" id="volNum">100</div><div class="unit">百分比</div></div>
-</div>
-</div>
-<button type="button" class="helpToggle" id="backupToggle" aria-expanded="false" aria-controls="backupSettings"><span>備份與還原</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 9l7 7 7-7" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-<div class="promptSettings" id="backupSettings" hidden>
+<button type="button" class="helpToggle" id="secToggle-shared" aria-expanded="false" aria-controls="sec-shared"><span>聲音與備份</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 9l7 7 7-7" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+<div class="secBody" id="sec-shared" hidden>
+<button type="button" class="freqOption" id="duckToggle" role="switch" aria-checked="true"><span class="check" aria-hidden="true">✓</span><span>音訊迴避</span></button>
+<div class="promptBox"><label for="volRange">計時器音量</label><input type="range" id="volRange" min="0" max="100" step="10" value="100"></div>
+<button type="button" class="previewBtn" id="bellPreview">試聽鐘聲</button>
+<p class="rowLabel" tabindex="0">備份與還原</p>
 <button type="button" class="previewBtn" id="exportBtn" style="margin-top:0">匯出設定</button>
-<div class="promptBox"><label for="backupText">設定文字</label><textarea id="backupText" rows="6" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="匯出後文字會出現在這裡。要還原，貼上文字再按匯入"></textarea></div>
+<div class="promptBox"><label for="backupText">設定文字</label><textarea id="backupText" rows="5" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="匯出後文字會出現在這裡。要還原，貼上文字再按匯入"></textarea></div>
 <button type="button" class="previewBtn" id="copyBtn">複製</button>
 <button type="button" class="previewBtn" id="importBtn">匯入</button>
 </div>
@@ -190,7 +188,7 @@ button:disabled{opacity:.45;cursor:default}
 
 <script>
 "use strict";
-var APP_VERSION="202612191100";
+var APP_VERSION="202612191230";
 var $=function(id){return document.getElementById(id)};
 var live=$("live");
 var announceTimer=null;
@@ -258,6 +256,7 @@ function unlockAudio(){
     if(audioCtx.state==="suspended")audioCtx.resume();
   }catch(e){}
   try{if(window.speechSynthesis)speechSynthesis.getVoices()}catch(e){}
+  primeBellElement();
 }
 var zhVoice=null;
 function pickZhVoice(){
@@ -286,62 +285,97 @@ function speak(text){
     speechSynthesis.speak(u);
   }catch(e){}
 }
+var BELL_BASE=523,BELL_R=[1,2.76,5.4,8.93],BELL_A=[0.5,0.35,0.2,0.12],BELL_D=[1,0.7,0.45,0.3];
+var bellUrls={};
+function bellWav(dur){
+  if(bellUrls[dur])return bellUrls[dur];
+  var sr=22050,n=Math.floor(sr*dur),buf=new ArrayBuffer(44+n*2),v=new DataView(buf);
+  function w(o,t){for(var i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i))}
+  w(0,"RIFF");v.setUint32(4,36+n*2,true);w(8,"WAVEfmt ");v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
+  v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,"data");v.setUint32(40,n*2,true);
+  for(var i=0;i<n;i++){
+    var t=i/sr,x=0;
+    for(var k=0;k<BELL_R.length;k++)x+=BELL_A[k]*Math.exp(-t*6.9/(dur*BELL_D[k]))*Math.sin(2*Math.PI*BELL_BASE*BELL_R[k]*t);
+    x=Math.max(-1,Math.min(1,x*Math.min(1,t/0.004)*1.4));
+    v.setInt16(44+i*2,x*32767,true);
+  }
+  bellUrls[dur]=URL.createObjectURL(new Blob([buf],{type:"audio/wav"}));
+  return bellUrls[dur];
+}
+var bellEls={};
+function bellElement(dur){
+  if(!bellEls[dur]){
+    var a=new Audio(bellWav(dur));
+    a.preload="auto";
+    bellEls[dur]=a;
+  }
+  return bellEls[dur];
+}
+function primeBellElement(){
+  try{
+    [2,4].forEach(function(d){
+      var a=bellElement(d);
+      a.volume=0;
+      var p=a.play();
+      if(p&&p.then)p.then(function(){a.pause();a.currentTime=0;a.volume=audioSettings.vol/100},function(){});
+    });
+  }catch(e){}
+}
+function bellViaContext(dur,scale){
+  try{
+    var t=audioCtx.currentTime+0.03;
+    var comp=audioCtx.createDynamicsCompressor();
+    comp.threshold.value=-12;comp.knee.value=10;comp.ratio.value=4;
+    var master=audioCtx.createGain();master.gain.value=Math.max(0.0002,scale);
+    comp.connect(master);master.connect(audioCtx.destination);
+    for(var i=0;i<BELL_R.length;i++){
+      var o=audioCtx.createOscillator(),g=audioCtx.createGain();
+      o.type="sine";o.frequency.value=BELL_BASE*BELL_R[i];
+      var end=Math.max(0.6,dur*BELL_D[i]);
+      g.gain.setValueAtTime(0.0001,t);
+      g.gain.exponentialRampToValueAtTime(BELL_A[i]*1.4,t+0.005);
+      g.gain.exponentialRampToValueAtTime(0.0001,t+end);
+      o.connect(g);g.connect(comp);o.start(t);o.stop(t+end+0.05);
+    }
+    return true;
+  }catch(e){return false}
+}
 function bell(mode){
   mixAudioSession();
+  try{if(navigator.audioSession)navigator.audioSession.type="playback"}catch(e){}
   notifyBackground("時間到");
-  try{
-    if(!audioCtx)audioCtx=new (window.AudioContext||window.webkitAudioContext)();
-  }catch(e){}
-  if(!audioCtx)return;
-  var dur=mode==="seq"?2:4;
-  var rung=false,tries=0;
-  var tryRing=function(){
-    if(rung)return;
-    if(audioCtx.state!=="running"){
-      tries++;
+  var dur=mode==="seq"?2:4,scale=audioSettings.vol/100,done=false;
+  function viaContext(){
+    if(done)return;
+    try{if(!audioCtx)audioCtx=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}
+    if(!audioCtx)return;
+    var tries=0;
+    (function wait(){
+      if(done)return;
+      if(audioCtx.state==="running"){if(bellViaContext(dur,scale))done=true;return}
       try{audioCtx.resume()}catch(e){}
-      if(tries<=6)setTimeout(tryRing,300);
-      return;
+      if(++tries>5)return;
+      setTimeout(wait,300);
+    })();
+  }
+  try{
+    var a=bellElement(dur);
+    a.volume=scale;
+    try{a.currentTime=0}catch(e){}
+    var p=a.play();
+    if(p&&p.then){
+      p.then(function(){done=true},function(){viaContext()});
+    }else{
+      done=true;
     }
-    rung=true;
-    var t=audioCtx.currentTime+0.05;
-    var scale=audioSettings.vol/100;
-    var comp=audioCtx.createDynamicsCompressor();
-    comp.threshold.value=-14;comp.knee.value=12;comp.ratio.value=8;
-    comp.attack.value=0.002;comp.release.value=0.25;
-    var master=audioCtx.createGain();
-    master.gain.value=Math.max(0.0002,scale);
-    comp.connect(master);master.connect(audioCtx.destination);
-    var base=262;
-    var ratios=[1,2.76,5.4,8.93];
-    var amps=[0.9,0.6,0.35,0.2];
-    var decays=[1,0.7,0.45,0.3];
-    ratios.forEach(function(r,i){
-      var o=audioCtx.createOscillator(),g=audioCtx.createGain();
-      o.type="sine";o.frequency.value=base*r;
-      var peak=amps[i];
-      var end=Math.max(0.6,dur*decays[i]);
-      g.gain.setValueAtTime(0.0001,t);
-      g.gain.exponentialRampToValueAtTime(peak,t+0.008);
-      g.gain.exponentialRampToValueAtTime(0.0001,t+end);
-      o.connect(g);g.connect(comp);
-      o.start(t);o.stop(t+end+0.05);
-    });
-    var lo=audioCtx.createOscillator(),lg=audioCtx.createGain();
-    lo.type="sine";lo.frequency.value=base/2;
-    lg.gain.setValueAtTime(0.0001,t);
-    lg.gain.exponentialRampToValueAtTime(0.6,t+0.01);
-    lg.gain.exponentialRampToValueAtTime(0.0001,t+dur);
-    lo.connect(lg);lg.connect(comp);lo.start(t);lo.stop(t+dur+0.05);
-  };
-  tryRing();
+  }catch(e){viaContext()}
 }
-function waitSpeechDone(cb){
+function waitSpeechDone(cb,maxMs){
   var start=Date.now();
   var check=function(){
     var speaking=false;
     try{speaking=!!(window.speechSynthesis&&(speechSynthesis.speaking||speechSynthesis.pending))}catch(e){}
-    if(!speaking||Date.now()-start>8000){cb();return}
+    if(!speaking||Date.now()-start>(maxMs||1200)){cb();return}
     setTimeout(check,100);
   };
   setTimeout(check,150);
@@ -402,7 +436,7 @@ function speakEndThenBell(mode){
   var custom=promptText(mode,"end");
   if(custom)speak(custom);
   vibrate();
-  waitSpeechDone(function(){bell(mode)});
+  waitSpeechDone(function(){bell(mode)},custom?8000:1200);
 }
 function thresholds(totalMs,mode){
   var out=[];
@@ -452,11 +486,7 @@ function renderBasic(){
     if(bm.tabIndex!==-1)bm.tabIndex=-1;
     setAttr(box,"role","timer");
     if(box.tabIndex!==0)box.tabIndex=0;
-    var minuteKey=dispH*60+dispM;
-    if(minuteKey!==lastBasicAriaMinute){
-      lastBasicAriaMinute=minuteKey;
-      box.setAttribute("aria-label",basicRemainText());
-    }
+    if(document.activeElement!==box)box.setAttribute("aria-label",basicRemainText());
   }else{
     lastBasicAriaMinute=-1;
     setText($("basicHourNum"),pad(basic.h));
@@ -591,6 +621,7 @@ function makeSlider(el,onAdjust){
 $("basicTimeDisplay").addEventListener("focus",function(){
   if(basic.state!=="idle")this.setAttribute("aria-label",basicRemainText());
 });
+$("basicTimeDisplay").addEventListener("click",function(){if(basic.state!=="idle")speak(basicRemainText())});
 makeSlider($("basicHour"),function(d){adjustBasic("h",d)});
 makeSlider($("basicMin"),function(d){adjustBasic("m",d)});
 document.querySelectorAll(".quickBtn").forEach(function(btn){
@@ -697,6 +728,12 @@ function renderGroups(){
       title.textContent="第"+(ii+1)+"個";
       item.appendChild(title);
       var pickers=document.createElement("div");pickers.className="pickers";
+      if(isCurrent){
+        pickers.tabIndex=0;pickers.setAttribute("role","timer");pickers.setAttribute("data-seq-box","1");
+        pickers.setAttribute("aria-label","第"+(ii+1)+"個，"+seqRemainText());
+        pickers.addEventListener("focus",function(){pickers.setAttribute("aria-label","第"+(ii+1)+"個，"+seqRemainText())});
+        pickers.addEventListener("click",function(){speak(seqRemainText())});
+      }
       var segCfgs=[["h","點",23],["m","分",59]];
       if(isCurrent){
         var remSec=Math.ceil(seqRemainMs()/1000);
@@ -708,14 +745,7 @@ function renderGroups(){
         if(isCurrent){
           p.setAttribute("data-seq-current",segIdx);
           if(segIdx===segCfgs.length-1)p.className="picker small";
-          if(segIdx===0){
-            p.setAttribute("aria-label","第"+(ii+1)+"個，"+seqRemainText());
-            p.addEventListener("focus",function(){
-              p.setAttribute("aria-label","第"+(ii+1)+"個，"+seqRemainText());
-            });
-          }else{
-            p.tabIndex=-1;p.setAttribute("aria-hidden","true");
-          }
+          p.tabIndex=-1;p.setAttribute("aria-hidden","true");
         }else{
           p.setAttribute("role","slider");
           p.setAttribute("aria-label","第"+(ii+1)+"個，"+cfg[1]);
@@ -812,9 +842,7 @@ function renderSeqStatus(){
     var part=parts[idx];if(!part)return;
     setText(p.querySelector(".num"),pad(part[0]));
     setText(p.querySelector(".unit"),part[1]);
-    if(idx===0&&document.activeElement!==p){
-      p.setAttribute("aria-label","第"+(seq.itemIdx+1)+"個，"+seqRemainText());
-    }
+    if(idx===0){var bx=p.parentNode;if(bx&&bx.getAttribute("data-seq-box")&&document.activeElement!==bx)bx.setAttribute("aria-label","第"+(seq.itemIdx+1)+"個，"+seqRemainText())}
   });
 }
 function buildSeqTargets(gi,ii,fromTime){
@@ -897,16 +925,16 @@ var helpTexts={
   basic:[
     "基礎定時顯示的是剩餘時間，從你設定的長度往下倒數。連續定時設定的是時鐘時間，到幾點幾分結束，兩個不一樣。",
     "時間本身就可以滑動調整。小時往上滑加一小時，往下滑減一小時，滑到底會繞回另一頭。",
-    "分鐘往上滑加一分鐘，往下滑減一分鐘，滑到底會繞回另一頭。開始計時後，同一組時間直接倒數剩餘時間，秒會縮小放在分鐘後面，滑到時間會唸完整的剩餘小時、分鐘、秒。",
+    "分鐘往上滑加一分鐘，往下滑減一分鐘，滑到底會繞回另一頭。開始計時後，同一組時間直接倒數剩餘時間，秒會縮小放在分鐘後面，滑到時間會唸完整的剩餘小時、分鐘、秒。雙擊時間，會馬上用語音唸一次剩餘時間。",
     "設定好時間，下面就是開始計時和重新計時。開始計時和暫停計時是同一個按鈕，兩個交換。暫停後再按開始計時，就接著倒數。",
     "開始計時下面是加15分鐘、加30分鐘、加1小時，按下去是往上堆疊。按兩次加15分鐘，就變30分鐘。",
     "重新計時會全部歸零。每次打開基礎定時，也都從零開始。",
-    "點提示頻率才展開，勾選低、中、高其中一個就好。低，只在最後一分鐘提示。中，每十分鐘提示一次，再加最後一分鐘。高，每五分鐘提示一次，再加最後一分鐘。",
+    "提示頻率直接在設定裡，點低、中、高其中一個就好。低，只在最後一分鐘提示。中，每十分鐘提示一次，再加最後一分鐘。高，每五分鐘提示一次，再加最後一分鐘。",
     "三種頻率最後三秒都會倒數三、二、一。結束提示詞沒寫時，倒數唸完後只敲鐘一聲，基礎定時的鐘聲比較長，約四秒。",
     "開始計時時，沒寫開始提示詞，就唸開始計時加總時間，例如開始計時，15分鐘。有寫，就唸你寫的話加總時間，例如我們準備開始按摩，15分鐘。",
-    "點提示詞才展開。提示詞分開始、中間、結束三格，可以自己寫。開始時唸開始提示詞，中間依頻率唸中間提示詞加剩餘時間，結束唸結束提示詞，唸完再敲鐘。沒寫就照原本。寫完按試聽提示詞，可以先聽一次。",
-    "點聲音才展開，基礎和連續共用一份。音訊迴避開著，提示出聲時會把其他正在播的聲音壓小，播完自動恢復；關掉，提示就照常播，不去壓別人的聲音。計時器音量調提示語音和鐘聲的大小，往上滑變大、往下滑變小，一次百分之十，會記住。",
-    "備份與還原在設定最下面，基礎和連續共用。按匯出設定，會產生一段文字，按複製就能貼到備忘錄存起來。換手機時，把文字貼進設定文字，按匯入，所有設定和連續定時的時刻就回來了。計時進行中不能匯入。",
+    "提示詞分開始、中間、結束三格，可以自己寫。開始時唸開始提示詞，中間依頻率唸中間提示詞加剩餘時間，結束唸結束提示詞，唸完再敲鐘。沒寫就照原本。寫完按試聽提示詞，可以先聽一次。",
+    "聲音與備份在設定最後一區，基礎和連續共用。音訊迴避是開關，點一下切換。音訊迴避開著，提示出聲時會把其他正在播的聲音壓小，播完自動恢復；關掉，提示就照常播，不去壓別人的聲音。計時器音量是滑桿，往上滑變大、往下滑變小，一次百分之十，會記住。按試聽鐘聲可以先聽鐘聲。",
+    "備份與還原在聲音與備份那一區。按匯出設定，會產生一段文字，按複製就能貼到備忘錄存起來。換手機時，把文字貼進設定文字，按匯入，所有設定和連續定時的時刻就回來了。計時進行中不能匯入。",
     "加入主畫面後，沒網路也能打開使用。第一次載入和更新才需要網路。",
     "開始計時後切到別的畫面或把畫面鎖起來，結束時刻照原來算，不會往後推。計時器不會出現在鎖定畫面的播放器裡。只是切到背景或鎖起來太久，系統可能讓網頁先休息，提示會晚一點出聲，回到計時器畫面就會馬上補上，已經到時的會補敲鐘。第一次開始可能會問要不要允許通知，允許後在背景也會跳提示。",
     "同時播影片或其他播放軟體時，照聲音裡的音訊迴避設定處理：開著，提醒會把那邊暫時變小聲，播完恢復；關掉，就不影響那邊。計時器這邊不會停。",
@@ -920,12 +948,12 @@ var helpTexts={
     "展開後按加入定時器，就多一列。一排兩個，順序由左到右、由上到下。往右滑會聽到加入定時器，再加入就是下一個。加入的時候會自動帶一個建議時刻：間隔照第一個和第二個差幾分鐘來算，例如第一個一點、第二個一點二十分，差二十分鐘，加入第三個就自動帶一點四十分，第四個帶二點。就算中間有哪一個被你改過，間隔還是照第一個和第二個的差，新的時刻是最後一個加上那個間隔。只有一個的時候還沒有間隔，加入第二個先帶第一個加二十分鐘。帶入的時刻一樣可以用上下滑自己改，不會鎖死。",
     "每一列設定的是實際時刻，不是倒數。點往上滑加一小時，往下滑減一小時，零再往下滑會變二十三。分往上滑加一分鐘，往下滑減一分鐘，五十九再往上滑會變零。",
     "點第一個的開始，就依序跑到每個設定的時刻。例如現在兩點四十五分，第一個設定三點，按開始就倒數十五分鐘。開始後同一顆按鈕變成結束，按下去就停，焦點還在同一顆按鈕上，旁邊是刪除。連續定時是照時刻跑的，沒有暫停。",
-    "開始後，目前那一列直接顯示剩餘時間，秒縮小放在分鐘後面，滑到它會唸完整的剩餘時間，一小時以上唸小時、分鐘、秒，不滿一小時唸分鐘、秒，不會再唸原本設定的時刻。",
-    "點提示頻率才展開，勾選低、中、高其中一個就好。低，只在最後一分鐘提示。中，每十分鐘提示一次，再加最後一分鐘。高，每五分鐘提示一次，再加最後一分鐘。",
+    "開始後，目前那一列直接顯示剩餘時間，秒縮小放在分鐘後面，滑到它會唸完整的剩餘時間，一小時以上唸小時、分鐘、秒，不滿一小時唸分鐘、秒，不會再唸原本設定的時刻。雙擊時間，會馬上用語音唸一次剩餘時間。",
+    "提示頻率直接在設定裡，點低、中、高其中一個就好。低，只在最後一分鐘提示。中，每十分鐘提示一次，再加最後一分鐘。高，每五分鐘提示一次，再加最後一分鐘。",
     "每一列最後三秒都會倒數三、二、一，到時刻唸結束提示詞再敲鐘，沒寫只敲鐘，鐘聲約兩秒，然後自己跑下一列。全部指定時刻一開始就先算好，第一個到時馬上切第二個，第二個照原本指定時刻準時結束，不會因為切換慢幾秒就往後推。",
-    "點提示詞才展開。提示詞分開始、中間、結束三格，可以自己寫。開始時唸開始提示詞，中間依頻率唸中間提示詞加剩餘時間，結束唸結束提示詞，唸完再敲鐘。沒寫就照原本。寫完按試聽提示詞，可以先聽一次。",
-    "點聲音才展開，基礎和連續共用一份。音訊迴避開著，每一列提示出聲時會把其他正在播的聲音壓小，播完自動恢復；關掉，提示就照常播，不去壓別人的聲音。計時器音量調提示語音和鐘聲的大小，往上滑變大、往下滑變小，一次百分之十，會記住。",
-    "備份與還原在設定最下面，基礎和連續共用。按匯出設定，會產生一段文字，按複製就能貼到備忘錄存起來。換手機時，把文字貼進設定文字，按匯入，所有設定和連續定時的時刻就回來了。計時進行中不能匯入。",
+    "提示詞分開始、中間、結束三格，可以自己寫。開始時唸開始提示詞，中間依頻率唸中間提示詞加剩餘時間，結束唸結束提示詞，唸完再敲鐘。沒寫就照原本。寫完按試聽提示詞，可以先聽一次。",
+    "聲音與備份在設定最後一區，基礎和連續共用。音訊迴避是開關，點一下切換。音訊迴避開著，每一列提示出聲時會把其他正在播的聲音壓小，播完自動恢復；關掉，提示就照常播，不去壓別人的聲音。計時器音量是滑桿，往上滑變大、往下滑變小，一次百分之十，會記住。按試聽鐘聲可以先聽鐘聲。",
+    "備份與還原在聲音與備份那一區。按匯出設定，會產生一段文字，按複製就能貼到備忘錄存起來。換手機時，把文字貼進設定文字，按匯入，所有設定和連續定時的時刻就回來了。計時進行中不能匯入。",
     "加入主畫面後，沒網路也能打開使用。第一次載入和更新才需要網路。",
     "已經過的時刻會排到明天。連續定時沒有暫停，每一列就照一開始算好的時刻結束，離開再回來也照目前時刻看進行到哪一列，不會順延。",
     "開始後切到別的畫面或把畫面鎖起來，每一列照原來算好的時刻結束，不會往後推。計時器不會出現在鎖定畫面的播放器裡。只是切到背景或鎖起來太久，系統可能讓網頁先休息，提示會晚一點出聲，回到計時器畫面就會馬上補上，該切的下一列會照時刻切。第一次開始可能會問要不要允許通知，允許後在背景也會跳提示。",
@@ -973,40 +1001,22 @@ function renderSettingsSection(mode){
   $("promptEnd-"+mode).value=promptSettings[mode].end||"";
 }
 function renderSettings(){
-  ["basic","seq"].forEach(function(mode){
-    $("freqSettings-"+mode).hidden=true;$("freqToggle-"+mode).setAttribute("aria-expanded","false");
-    $("promptSettings-"+mode).hidden=true;$("promptToggle-"+mode).setAttribute("aria-expanded","false");
-    renderSettingsSection(mode);
-  });
-  $("audioSettings").hidden=true;$("audioToggle").setAttribute("aria-expanded","false");
-  $("backupSettings").hidden=true;$("backupToggle").setAttribute("aria-expanded","false");
+  ["basic","seq","shared"].forEach(function(k){$("sec-"+k).hidden=true;$("secToggle-"+k).setAttribute("aria-expanded","false")});
+  ["basic","seq"].forEach(renderSettingsSection);
   renderAudioSettings();
 }
 function renderAudioSettings(){
   var on=audioSettings.duck,b=$("duckToggle");
-  b.setAttribute("aria-pressed",on?"true":"false");
-  b.setAttribute("aria-label","音訊迴避"+(on?"，已開啟":"，已關閉"));
+  b.setAttribute("aria-checked",on?"true":"false");
+  b.setAttribute("aria-label","音訊迴避");
   b.querySelector(".check").textContent=on?"✓":"";
-  setText($("volNum"),String(audioSettings.vol));
-  var vs=$("volSlider");
-  setAttr(vs,"aria-valuenow",audioSettings.vol);
-  setAttr(vs,"aria-valuetext","百分之"+audioSettings.vol);
+  var r=$("volRange");r.value=audioSettings.vol;r.setAttribute("aria-valuetext","百分之"+audioSettings.vol);
 }
 ["basic","seq"].forEach(function(mode){
   [["promptStart","start"],["promptMiddle","middle"],["promptEnd","end"]].forEach(function(pair){
     $(pair[0]+"-"+mode).addEventListener("input",function(){
       promptSettings[mode][pair[1]]=this.value;savePrompt();
     });
-  });
-  $("freqToggle-"+mode).addEventListener("click",function(){
-    var open=this.getAttribute("aria-expanded")==="true";
-    this.setAttribute("aria-expanded",open?"false":"true");
-    $("freqSettings-"+mode).hidden=open;
-  });
-  $("promptToggle-"+mode).addEventListener("click",function(){
-    var open=this.getAttribute("aria-expanded")==="true";
-    this.setAttribute("aria-expanded",open?"false":"true");
-    $("promptSettings-"+mode).hidden=open;
   });
   $("helpBtn-"+mode).addEventListener("click",function(){openManual(mode,this)});
   $("promptPreview-"+mode).addEventListener("click",function(){
@@ -1019,26 +1029,23 @@ function renderAudioSettings(){
     speak(parts.length?parts.join("。"):"還沒寫提示詞");
   });
 });
-$("audioToggle").addEventListener("click",function(){
-  var open=this.getAttribute("aria-expanded")==="true";
-  this.setAttribute("aria-expanded",open?"false":"true");
-  $("audioSettings").hidden=open;
-});
-$("backupToggle").addEventListener("click",function(){
-  var open=this.getAttribute("aria-expanded")==="true";
-  this.setAttribute("aria-expanded",open?"false":"true");
-  $("backupSettings").hidden=open;
-});
 $("duckToggle").addEventListener("click",function(){
   audioSettings.duck=!audioSettings.duck;saveAudioSettings();
   mixAudioSession();renderAudioSettings();
   announce("音訊迴避，"+(audioSettings.duck?"已開啟":"已關閉"));
 });
-makeSlider($("volSlider"),function(d){
-  var v=Math.min(100,Math.max(0,audioSettings.vol+d*10));
-  if(v===audioSettings.vol)return;
-  audioSettings.vol=v;saveAudioSettings();renderAudioSettings();
+["basic","seq","shared"].forEach(function(k){
+  $("secToggle-"+k).addEventListener("click",function(){
+    var open=this.getAttribute("aria-expanded")==="true";
+    this.setAttribute("aria-expanded",open?"false":"true");
+    $("sec-"+k).hidden=open;
+  });
 });
+$("volRange").addEventListener("input",function(){
+  audioSettings.vol=clampInt(this.value,0,100,100);saveAudioSettings();
+  this.setAttribute("aria-valuetext","百分之"+audioSettings.vol);
+});
+$("bellPreview").addEventListener("click",function(){unlockAudio();bell("basic")});
 function exportSettings(){
   var data={app:"timer",v:1,audio:audioSettings,freq:freqSettings,prompt:promptSettings,groups:groups};
   $("backupText").value=JSON.stringify(data);
