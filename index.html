@@ -88,6 +88,8 @@ button:disabled{opacity:.45;cursor:default}
 .freqOption .check{flex:none;width:34px;height:34px;border:2px solid #fff;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:22px;line-height:1}
 .freqOption[aria-pressed="true"]{background:#2c2c2e;border:2px solid #fff;font-weight:700}
 .promptSettings[hidden],.freqSettings[hidden]{display:none}.freqSettings{margin:0 0 28px}.previewBtn{width:100%;font-size:23px;font-weight:700;padding:17px;margin:28px 0 0}.promptBox{margin:28px 0 0}.promptBox label{display:block;font-size:22px;font-weight:700;margin:0 0 12px}.promptBox input{width:100%;font-size:22px;padding:16px 22px;border-radius:999px}
+.volPicker{max-width:240px;margin:0 auto}
+.volPicker .num{font-size:64px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 @media(max-width:480px){.picker.small .num{font-size:40px}.colon.small{font-size:42px}.item .picker.small .num{font-size:23px}.picker .num{font-size:86px}.colon{font-size:72px}.item .picker .num{font-size:38px}.item .colon{font-size:34px}.itemsGrid{gap:9px}.item{padding:12px 7px;border-radius:28px}.itemTitle{font-size:18px}.picker{border-radius:34px;padding:14px 2px 10px}.controls button{min-width:130px}}
 </style>
@@ -143,6 +145,15 @@ button:disabled{opacity:.45;cursor:default}
 <div class="promptBox"><label for="promptEnd">結束提示詞</label><input id="promptEnd" type="text" autocomplete="off" placeholder="結束時要唸的話"></div>
 <button type="button" class="previewBtn" id="promptPreview">試聽提示詞</button>
 </div>
+<button type="button" class="helpToggle" id="audioToggle" aria-expanded="false" aria-controls="audioSettings"><span>聲音</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 9l7 7 7-7" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+<div class="promptSettings" id="audioSettings" hidden>
+<div class="freqOptions">
+<button type="button" class="freqOption" id="duckToggle" aria-pressed="true"><span class="check" aria-hidden="true">✓</span><span>音訊迴避</span></button>
+</div>
+<div class="promptBox"><label id="volLabel">計時器音量</label>
+<div class="picker volPicker" id="volSlider" role="slider" tabindex="0" aria-label="計時器音量" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100" aria-valuetext="百分之100"><div class="num" id="volNum">100</div><div class="unit">百分比</div></div>
+</div>
+</div>
 </section>
 <p class="sr" id="live" aria-live="polite"></p>
 </div>
@@ -154,7 +165,7 @@ button:disabled{opacity:.45;cursor:default}
 
 <script>
 "use strict";
-var APP_VERSION="202612190809";
+var APP_VERSION="202612190823";
 var $=function(id){return document.getElementById(id)};
 var live=$("live");
 var announceTimer=null;
@@ -170,7 +181,7 @@ function speakText(ms){
   if(mins>=60){var h=Math.floor(mins/60),m=mins%60;return "剩餘"+h+"小時"+(m?m+"分鐘":"")}
   return "剩餘"+mins+"分鐘";
 }
-/* 語音與提示音：用短暫提示音模式，其他播放只會暫時變小，不會被停掉 */
+/* 語音與提示音：不註冊媒體播放、不佔鎖定畫面播放器，只在出聲當下照聲音互動設定處理 */
 function timerRunning(){
   return (typeof basic!=="undefined"&&basic&&basic.state==="running")||
          (typeof seq!=="undefined"&&seq&&seq.state==="running");
@@ -183,118 +194,21 @@ function timerActive(){return timerRunning()||timerPaused()}
 function setAudioSessionType(t){
   try{if(navigator.audioSession)navigator.audioSession.type=t}catch(e){}
 }
+/* 聲音互動設定：基礎和連續共用一份，存在 timer-audio。
+   音訊迴避開：提示出聲時用暫時類別，系統會把其他正在播的聲音壓小，播完恢復。
+   音訊迴避關：提示用混播類別，和別的聲音一起播，不去壓別人。
+   計時器音量：調計時器自己提示語音和鐘聲的大小，0 到 100。 */
+var audioSettings={duck:true,vol:100};
+try{var savedAudio=JSON.parse(localStorage.getItem("timer-audio")||"null");
+  if(savedAudio){
+    audioSettings.duck=savedAudio.duck!==false;
+    if(typeof savedAudio.vol==="number")audioSettings.vol=Math.min(100,Math.max(0,Math.round(savedAudio.vol)));
+  }}catch(e){}
+function saveAudioSettings(){try{localStorage.setItem("timer-audio",JSON.stringify(audioSettings))}catch(e){}}
 function mixAudioSession(){
-  /* 計時中和暫停中都用 playback 類別，切到背景或鎖畫面才不會被系統停掉。
-     暫停時如果把保活聲音停掉，手機會把計時器凍住，鎖畫面按播放的指令
-     可能晚到，繼續的時間就會被往後推，結束也跟著晚。
-     沒計時時用 transient，提醒只讓其他播放暫時變小聲。 */
-  setAudioSessionType(timerActive()?"playback":"transient");
+  setAudioSessionType(audioSettings.duck?"transient":"ambient");
 }
 mixAudioSession();
-/* 背景保活：計時中循環播放一段幾乎聽不到的聲音。
-   iPhone 只讓正在播聲音的網頁在背景和鎖畫面繼續跑，
-   這樣每五分鐘提示、最後一分鐘、最後三秒和敲鐘才會照常出聲。 */
-var keepAlive=null,keepAliveStopTimer=null,lastMediaMinute=-1,lastMediaState="",keepAliveIntentionalPause=false,keepAliveIntentionalPlay=false;
-function silentWavUrl(){
-  var rate=8000,seconds=2,n=rate*seconds;
-  var buf=new ArrayBuffer(44+n*2),v=new DataView(buf);
-  function wstr(off,str){for(var i=0;i<str.length;i++)v.setUint8(off+i,str.charCodeAt(i))}
-  wstr(0,"RIFF");v.setUint32(4,36+n*2,true);wstr(8,"WAVEfmt ");
-  v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
-  v.setUint32(24,rate,true);v.setUint32(28,rate*2,true);
-  v.setUint16(32,2,true);v.setUint16(34,16,true);
-  wstr(36,"data");v.setUint32(40,n*2,true);
-  for(var i=0;i<n;i++){
-    var sample=Math.round(Math.sin(2*Math.PI*440*i/rate)*120);
-    v.setInt16(44+i*2,sample,true);
-  }
-  return URL.createObjectURL(new Blob([buf],{type:"audio/wav"}));
-}
-function currentRemainMs(){
-  if(typeof basic!=="undefined"&&basic&&basic.state==="running")
-    return Math.max(0,basic.endAt-Date.now());
-  if(typeof basic!=="undefined"&&basic&&basic.state==="paused")
-    return Math.max(0,basic.remainMs);
-  if(typeof seq!=="undefined"&&seq&&seq.state==="running")
-    return Math.max(0,seq.endAt-Date.now());
-  if(typeof seq!=="undefined"&&seq&&seq.state==="paused")
-    return Math.max(0,seq.remainMs);
-  return 0;
-}
-function currentRemainText(){
-  if(!timerActive())return "";
-  return speakText(currentRemainMs())+(timerPaused()?"，已暫停":"");
-}
-function updateMediaSession(force){
-  try{
-    if(!("mediaSession" in navigator))return;
-    var remain=currentRemainText();
-    var remainMs=currentRemainMs();
-    var minute=remain?Math.ceil(Math.max(0,remainMs)/60000):-1;
-    var stateKey=timerRunning()?"playing":(timerPaused()?"paused":"none");
-    if(!force&&minute===lastMediaMinute&&stateKey===lastMediaState)return;
-    lastMediaMinute=minute;lastMediaState=stateKey;
-    navigator.mediaSession.metadata=new MediaMetadata({
-      title:"計時器",artist:remain||"計時中",album:"計時器"
-    });
-    /* 暫停中保活聲音還在播，但鎖畫面要顯示播放按鈕，所以明確告訴系統已暫停 */
-    navigator.mediaSession.playbackState=timerRunning()?"playing":"paused";
-    try{
-      if(navigator.mediaSession.setPositionState&&remainMs>0){
-        navigator.mediaSession.setPositionState({
-          duration:Math.max(1,remainMs/1000),position:0,
-          playbackRate:timerRunning()?1:0
-        });
-      }
-    }catch(e){}
-  }catch(e){}
-}
-function startKeepAlive(){
-  if(keepAliveStopTimer){clearTimeout(keepAliveStopTimer);keepAliveStopTimer=null}
-  setAudioSessionType("playback");
-  try{
-    if(!keepAlive){
-      keepAlive=new Audio(silentWavUrl());
-      keepAlive.loop=true;keepAlive.preload="auto";keepAlive.volume=0.01;
-      keepAlive.setAttribute("playsinline","");
-      /* 鎖畫面按鈕有時只停或播這個聲音、沒把指令送到程式。
-         聲音被系統停掉就當按了暫停，聲音被系統播回來就當按了播放，
-         和鎖畫面指令用同一個入口，狀態檢查會避免重複切換。 */
-      keepAlive.addEventListener("pause",function(){
-        if(keepAliveIntentionalPause)return;
-        if(timerRunning())lockPause();
-      });
-      keepAlive.addEventListener("play",function(){
-        /* 自己為了保活重播的，不算使用者按播放，不然暫停會馬上被自己解除 */
-        if(keepAliveIntentionalPlay){keepAliveIntentionalPlay=false;updateMediaSession(true);return}
-        if(timerPaused())lockResume();
-        else updateMediaSession(true);
-      });
-    }
-    if(keepAlive.paused){
-      keepAliveIntentionalPlay=true;
-      setTimeout(function(){keepAliveIntentionalPlay=false},600);
-    }
-    var pr=keepAlive.play();
-    if(pr&&pr.catch)pr.catch(function(){keepAliveIntentionalPlay=false});
-  }catch(e){}
-  updateMediaSession(true);
-}
-function stopKeepAlive(delayMs){
-  var doStop=function(){
-    keepAliveStopTimer=null;
-    /* 暫停中不能停保活聲音，不然手機會凍住計時器，
-       鎖畫面按播放的指令晚到，結束時間就被往後推。 */
-    if(timerActive()){updateMediaSession(true);return}
-    keepAliveIntentionalPause=true;
-    try{if(keepAlive)keepAlive.pause()}catch(e){}
-    setTimeout(function(){keepAliveIntentionalPause=false},300);
-    setAudioSessionType("transient");
-    try{if("mediaSession" in navigator)navigator.mediaSession.playbackState="paused"}catch(e){}
-  };
-  if(delayMs){keepAliveStopTimer=setTimeout(doStop,delayMs)}
-  else doStop();
-}
 function requestNotifyPermission(){
   try{
     if("Notification" in window&&Notification.permission==="default")
@@ -323,7 +237,6 @@ function unlockAudio(){
     if(audioCtx.state==="suspended")audioCtx.resume();
   }catch(e){}
   try{if(window.speechSynthesis)speechSynthesis.getVoices()}catch(e){}
-  if(timerActive())startKeepAlive();
 }
 function beep(times){
   mixAudioSession();
@@ -362,21 +275,17 @@ function speak(text){
     speechSynthesis.cancel();
     var u=new SpeechSynthesisUtterance(text);
     u.lang="zh-TW";u.rate=1.15;
+    u.volume=audioSettings.vol/100;
     if(zhVoice)u.voice=zhVoice;
-    u.onend=u.onerror=function(){
-      if(timerActive())startKeepAlive();
-      updateMediaSession(true);
-    };
     speechSynthesis.speak(u);
   }catch(e){}
 }
 
 function bell(){
-  /* 敲鐘時不要跟著 mixAudioSession 切到暫時類別：
-     結束當下計時已停止，切成 transient 可能讓 iOS 把聲音環境中斷，
-     鐘聲排了卻不出聲（之前只剩三、二、一、沒有鐘聲就是這樣）。
-     改成先切回播放類別，等聲音環境真的回到可播放狀態再排鐘聲，確保響一聲。 */
-  setAudioSessionType("playback");
+  /* 鐘聲的出聲方式照聲音互動設定走：
+     音訊迴避開用暫時類別（系統把其他聲音壓小），關用混播類別（不去壓別人）。
+     等聲音環境真的回到可播放狀態再排鐘聲，確保響一聲，不要被倒數語音蓋掉。 */
+  mixAudioSession();
   notifyBackground("時間到");
   try{
     if(!audioCtx)audioCtx=new (window.AudioContext||window.webkitAudioContext)();
@@ -393,10 +302,12 @@ function bell(){
     }
     rung=true;
     var t=audioCtx.currentTime+0.05;
+    var scale=audioSettings.vol/100;
     [660,990,1320].forEach(function(freq,i){
       var o=audioCtx.createOscillator(),g=audioCtx.createGain();
       o.frequency.value=freq;o.type="sine";
-      var vol=i===0?0.35:(i===1?0.15:0.07);
+      var vol=(i===0?0.35:(i===1?0.15:0.07))*scale;
+      if(vol<0.0002)vol=0.0002;
       g.gain.setValueAtTime(0.0001,t);
       g.gain.exponentialRampToValueAtTime(vol,t+0.02);
       g.gain.exponentialRampToValueAtTime(0.0001,t+1.8);
@@ -609,20 +520,19 @@ function basicTick(){
     speak(reminderText("basic",th));
   }
   countLastThree(ms,basic);
-  saveRunState(false);updateMediaSession(false);
+  saveRunState(false);
   renderBasic();schedulePreciseTick();
 }
 function finishBasic(){
   basic.state="done";basic.remainMs=0;releaseWake();clearRunState();
-  speakEndThenBell("basic");stopKeepAlive(9000);
+  speakEndThenBell("basic");
   renderBasic();schedulePreciseTick();
 }
 $("basicStart").addEventListener("click",function(){
   unlockAudio();requestNotifyPermission();
   if(basic.state==="running"){
     basic.remainMs=Math.max(0,basic.endAt-Date.now());
-    basic.state="paused";releaseWake();saveRunState(true);startKeepAlive();
-    updateMediaSession(true);
+    basic.state="paused";releaseWake();saveRunState(true);
     speak("已暫停，"+speakText(basic.remainMs));
   }else if(basic.state==="paused"||basic.state==="idle"||basic.state==="done"){
     var wasPaused=basic.state==="paused";
@@ -632,8 +542,7 @@ $("basicStart").addEventListener("click",function(){
       stopSeq(false);
     }
     basic.endAt=Date.now()+basic.remainMs;
-    basic.state="running";requestWake();startKeepAlive();saveRunState(true);
-    updateMediaSession(true);
+    basic.state="running";requestWake();saveRunState(true);
     /* 開始和繼續只確認開始，不主動唸剩餘時間；
        剩餘時間在畫面上，旁白滑到時間那一站自己唸得出來 */
     speak(wasPaused?"繼續計時":startText("basic","開始計時"));
@@ -643,7 +552,7 @@ $("basicStart").addEventListener("click",function(){
 $("basicReset").addEventListener("click",function(){
   basic.h=0;basic.m=0;basic.s=0;basic.totalMs=0;
   basic.state="idle";basic.remainMs=0;basic.pending=[];basic.counted={};releaseWake();
-  clearRunState();stopKeepAlive(0);
+  clearRunState();
   try{if(window.speechSynthesis)speechSynthesis.cancel()}catch(e){}
   renderBasic();schedulePreciseTick();announce("已歸零，零小時零分鐘");
 });
@@ -921,8 +830,7 @@ function toggleSeq(gi,ii){
   var isCurrent=seq.groupIdx===gi&&seq.itemIdx===ii&&seq.state!=="idle";
   if(isCurrent&&seq.state==="running"){
     seq.remainMs=Math.max(0,seq.endAt-Date.now());
-    seq.state="paused";releaseWake();saveRunState(true);startKeepAlive();
-    updateMediaSession(true);
+    seq.state="paused";releaseWake();saveRunState(true);
     speak("已暫停，"+speakText(seq.remainMs));
   }else if(isCurrent&&seq.state==="paused"){
     /* 繼續：剩餘時間照走，後面全部預算時刻一起順延暫停的那段時間 */
@@ -942,15 +850,14 @@ function toggleSeq(gi,ii){
         prevT=seq.targets[tj];
       }
     }
-    seq.state="running";requestWake();startKeepAlive();saveRunState(true);
-    updateMediaSession(true);
+    seq.state="running";requestWake();saveRunState(true);
     speak("繼續計時");
   }else{
     if(basic.state==="running"||basic.state==="paused"){
       basic.state="idle";basic.remainMs=basic.totalMs;renderBasic();
     }
     startSeqItem(gi,ii,Date.now());
-    requestWake();startKeepAlive();saveRunState(true);
+    requestWake();saveRunState(true);
     var g=groups[gi],it=g.items[ii];
     speak(startText("seq",g.name+"開始，第"+(ii+1)+"個，"+pad(it.h)+"點"+pad(it.m)+"分"));
   }
@@ -959,7 +866,7 @@ function toggleSeq(gi,ii){
 function stopSeq(announceIt){
   if(seq.state==="idle")return;
   seq.state="idle";seq.groupIdx=-1;seq.itemIdx=-1;seq.targets=[];releaseWake();
-  clearRunState();stopKeepAlive(0);
+  clearRunState();
   if(announceIt)speak("連續定時已停止");
   renderGroups();schedulePreciseTick();
 }
@@ -972,7 +879,7 @@ function seqTick(){
       speak(reminderText("seq",th));
     }
     countLastThree(ms,seq);
-    saveRunState(false);updateMediaSession(false);
+    saveRunState(false);
     renderSeqStatus();schedulePreciseTick();return;
   }
   /* 到指定時刻：敲鐘一聲，馬上切下一列。
@@ -990,7 +897,7 @@ function seqTick(){
       if(!preset)preset=[];
       preset[next]=nextEnd;
       startSeqItem(seq.groupIdx,next,anchor,preset);
-      startKeepAlive();saveRunState(true);
+      saveRunState(true);
       renderGroups();schedulePreciseTick();
       return;
     }
@@ -998,8 +905,7 @@ function seqTick(){
     preset[next]=nextEnd;anchor=nextEnd;next++;
   }
   seq.state="idle";seq.groupIdx=-1;seq.itemIdx=-1;seq.targets=[];releaseWake();
-  /* 保活多留幾秒，讓等倒數語音唸完才敲的鐘聲來得及出聲，不要提早被凍住 */
-  clearRunState();stopKeepAlive(5000);
+  clearRunState();
   renderGroups();schedulePreciseTick();
 }
 
@@ -1016,9 +922,10 @@ var helpTexts={
     "點提示頻率才展開，勾選低、中、高其中一個就好。低，只在最後一分鐘提示。中，每十分鐘提示一次，再加最後一分鐘。高，每五分鐘提示一次，再加最後一分鐘。",
     "三種頻率最後三秒都會倒數三、二、一。結束提示詞沒寫時，只敲鐘一聲。",
     "點提示詞才展開。提示詞分開始、中間、結束三格，可以自己寫。開始時唸開始提示詞，中間依頻率唸中間提示詞加剩餘時間，結束唸結束提示詞再敲鐘。沒寫就照原本。寫完按試聽提示詞，可以先聽一次。",
+    "點聲音才展開，基礎和連續共用一份。音訊迴避開著，提示出聲時會把其他正在播的聲音壓小，播完自動恢復；關掉，提示就照常播，不去壓別人的聲音。計時器音量調提示語音和鐘聲的大小，往上滑變大、往下滑變小，一次百分之十，會記住。",
     "加入主畫面後，沒網路也能打開使用。第一次載入和更新才需要網路。",
-    "開始計時後切到別的畫面，或把畫面鎖起來，都會繼續計時，該提示的剩餘時間、最後三秒和敲鐘照常出聲。鎖畫面按暫停，剩餘時間會停住，鎖畫面按播放就馬上接著倒數，畫面也會跟著跑。第一次開始可能會問要不要允許通知，允許後在背景也會跳提示。",
-    "同時播影片或其他播放軟體時，提醒會讓那邊暫時變小聲，系統也可能讓那邊先暫停，計時器這邊不會停。",
+    "開始計時後切到別的畫面或把畫面鎖起來，結束時刻照原來算，不會往後推。計時器不會出現在鎖定畫面的播放器裡。只是切到背景或鎖起來太久，系統可能讓網頁先休息，提示會晚一點出聲，回到計時器畫面就會馬上補上，已經到時的會補敲鐘。第一次開始可能會問要不要允許通知，允許後在背景也會跳提示。",
+    "同時播影片或其他播放軟體時，照聲音裡的音訊迴避設定處理：開著，提醒會把那邊暫時變小聲，播完恢復；關掉，就不影響那邊。計時器這邊不會停。",
     "在設定頁，兩根手指在螢幕上快速來回掃一個 Z 字，就會返回上一頁，跟按返回按鈕一樣。",
     "旁白要到第一個項目，用四指點一下螢幕最上方附近。要到最後一個項目，用四指點一下螢幕最下方附近，最後一個是下面的連續定時。兩指往左滑是離開群組，兩指往右滑是進入群組，不是到最後一個。電腦鍵盤按 Home 到第一個，按 End 到最後一個。"
   ],
@@ -1031,9 +938,10 @@ var helpTexts={
     "點提示頻率才展開，勾選低、中、高其中一個就好。低，只在最後一分鐘提示。中，每十分鐘提示一次，再加最後一分鐘。高，每五分鐘提示一次，再加最後一分鐘。",
     "每一列最後三秒都會倒數三、二、一，到時刻唸結束提示詞再敲鐘，沒寫只敲鐘，然後自己跑下一列。全部指定時刻一開始就先算好，第一個到時馬上切第二個，第二個照原本指定時刻準時結束，不會因為切換慢幾秒就往後推。",
     "點提示詞才展開。提示詞分開始、中間、結束三格，可以自己寫。開始時唸開始提示詞，中間依頻率唸中間提示詞加剩餘時間，結束唸結束提示詞再敲鐘。沒寫就照原本。寫完按試聽提示詞，可以先聽一次。",
+    "點聲音才展開，基礎和連續共用一份。音訊迴避開著，每一列提示出聲時會把其他正在播的聲音壓小，播完自動恢復；關掉，提示就照常播，不去壓別人的聲音。計時器音量調提示語音和鐘聲的大小，往上滑變大、往下滑變小，一次百分之十，會記住。",
     "加入主畫面後，沒網路也能打開使用。第一次載入和更新才需要網路。",
     "已經過的時刻會排到明天。暫停後繼續，剩餘時間照走，後面的時刻跟著順延。",
-    "開始後切到別的畫面，或把畫面鎖起來，都會繼續跑，剩餘時間提示、最後三秒和敲鐘照常出聲。鎖畫面按暫停，剩餘時間會停住，鎖畫面按播放就馬上接著倒數，畫面也會跟著跑，只差真正暫停的那段時間，不會多延。第一次開始可能會問要不要允許通知，允許後在背景也會跳提示。",
+    "開始後切到別的畫面或把畫面鎖起來，每一列照原來算好的時刻結束，不會往後推。計時器不會出現在鎖定畫面的播放器裡。只是切到背景或鎖起來太久，系統可能讓網頁先休息，提示會晚一點出聲，回到計時器畫面就會馬上補上，該切的下一列會照時刻切。第一次開始可能會問要不要允許通知，允許後在背景也會跳提示。",
     "在設定頁，兩根手指在螢幕上快速來回掃一個 Z 字，就會返回上一頁，跟按返回按鈕一樣。改公司名稱時掃 Z，會取消改名，回到名稱那一列。",
     "旁白要到第一個項目，用四指點一下螢幕最上方附近。要到最後一個項目，用四指點一下螢幕最下方附近，最後一個是下面的連續定時。兩指往左滑是離開群組，兩指往右滑是進入群組，不是到最後一個。電腦鍵盤按 Home 到第一個，按 End 到最後一個。"
   ]
@@ -1046,7 +954,7 @@ var freqOptions=[
 var helpRenderedMode="";
 function renderSettings(){
   $("settingsTitle").textContent=settingsMode==="basic"?"基礎定時設定":"連續定時設定";
-  var ul=$("helpList");ul.hidden=true;$("helpToggle").setAttribute("aria-expanded","false");$("promptSettings").hidden=true;$("promptToggle").setAttribute("aria-expanded","false");$("freqSettings").hidden=true;$("freqToggle").setAttribute("aria-expanded","false");
+  var ul=$("helpList");ul.hidden=true;$("helpToggle").setAttribute("aria-expanded","false");$("promptSettings").hidden=true;$("promptToggle").setAttribute("aria-expanded","false");$("freqSettings").hidden=true;$("freqToggle").setAttribute("aria-expanded","false");$("audioSettings").hidden=true;$("audioToggle").setAttribute("aria-expanded","false");
   if(helpRenderedMode!==settingsMode){
     helpRenderedMode=settingsMode;
     ul.innerHTML="";
@@ -1087,6 +995,18 @@ function renderSettings(){
   $("promptStart").value=promptSettings[settingsMode].start||"";
   $("promptMiddle").value=promptSettings[settingsMode].middle||"";
   $("promptEnd").value=promptSettings[settingsMode].end||"";
+  renderAudioSettings();
+}
+/* 聲音互動：基礎和連續共用，不分模式各存一份 */
+function renderAudioSettings(){
+  var on=audioSettings.duck,b=$("duckToggle");
+  b.setAttribute("aria-pressed",on?"true":"false");
+  b.setAttribute("aria-label","音訊迴避"+(on?"，已開啟":"，已關閉"));
+  b.querySelector(".check").textContent=on?"✓":"";
+  setText($("volNum"),String(audioSettings.vol));
+  var vs=$("volSlider");
+  setAttr(vs,"aria-valuenow",audioSettings.vol);
+  setAttr(vs,"aria-valuetext","百分之"+audioSettings.vol);
 }
 [["promptStart","start"],["promptMiddle","middle"],["promptEnd","end"]].forEach(function(pair){
   $(pair[0]).addEventListener("input",function(){
@@ -1102,6 +1022,21 @@ $("promptToggle").addEventListener("click",function(){
   var open=this.getAttribute("aria-expanded")==="true";
   this.setAttribute("aria-expanded",open?"false":"true");
   $("promptSettings").hidden=open;
+});
+$("audioToggle").addEventListener("click",function(){
+  var open=this.getAttribute("aria-expanded")==="true";
+  this.setAttribute("aria-expanded",open?"false":"true");
+  $("audioSettings").hidden=open;
+});
+$("duckToggle").addEventListener("click",function(){
+  audioSettings.duck=!audioSettings.duck;saveAudioSettings();
+  mixAudioSession();renderAudioSettings();
+  announce("音訊迴避，"+(audioSettings.duck?"已開啟":"已關閉"));
+});
+makeSlider($("volSlider"),function(d){
+  var v=Math.min(100,Math.max(0,audioSettings.vol+d*10));
+  if(v===audioSettings.vol)return;
+  audioSettings.vol=v;saveAudioSettings();renderAudioSettings();
 });
 $("promptPreview").addEventListener("click",function(){
   unlockAudio();
@@ -1253,33 +1188,8 @@ function renderNow(){
     }
   }
 })();
-/* 鎖畫面播放控制：暫停和繼續直接控制計時器。
-   暫停當下就記住剩餘時間，播放當下就用剩餘時間重算結束時刻，
-   中間只差真正暫停的那幾秒，不會因為程式被凍住晚收到指令而多延一分鐘。
-   暫停中保活聲音不停，程式不會被凍住，指令會馬上到。 */
-function lockPause(){
-  if(basic.state==="running")$("basicStart").click();
-  else if(seq.state==="running")toggleSeq(seq.groupIdx,seq.itemIdx);
-  updateMediaSession(true);
-}
-function lockResume(){
-  if(basic.state==="paused")$("basicStart").click();
-  else if(seq.state==="paused")toggleSeq(seq.groupIdx,seq.itemIdx);
-  else if(timerActive())startKeepAlive();
-  updateMediaSession(true);
-  renderBasic();renderSeqStatus();
-}
-try{
-  if("mediaSession" in navigator){
-    navigator.mediaSession.setActionHandler("pause",lockPause);
-    navigator.mediaSession.setActionHandler("play",function(){
-      unlockAudio();lockResume();
-    });
-    navigator.mediaSession.setActionHandler("stop",lockPause);
-  }
-}catch(e){}
 renderNow();renderBasic();
-if(timerActive()){startKeepAlive();if(timerRunning())requestWake()}
+if(timerRunning())requestWake()
 setInterval(function(){renderNow();if(timerRunning()){basicTick();seqTick()}},1000);
 /* 背景時主計時器容易被系統拖慢，多一路工作執行緒對準下一個出聲時刻叫醒檢查。
    主程式把距離下一個提示或到時還有幾毫秒交給它，它到時才回報，不再每五百毫秒亂叫。 */
@@ -1294,12 +1204,12 @@ try{
 schedulePreciseTick();
 document.addEventListener("visibilitychange",function(){
   if(document.visibilityState==="hidden"){
-    if(timerActive()){startKeepAlive();saveRunState(true)}
+    if(timerActive())saveRunState(true)
   }else if(document.visibilityState==="visible"){
     checkUpdate();
-    if(timerActive()){unlockAudio();startKeepAlive();if(timerRunning())requestWake()}
+    if(timerActive()){unlockAudio();if(timerRunning())requestWake()}
     if(timerRunning()){basicTick();seqTick()}
-    renderBasic();renderSeqStatus();updateMediaSession(true);
+    renderBasic();renderSeqStatus();
   }
 });
 window.addEventListener("pagehide",function(){saveRunState(true);if(saveGroupsTimer){clearTimeout(saveGroupsTimer);saveGroupsTimer=null;saveGroups()}});
